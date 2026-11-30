@@ -1636,6 +1636,7 @@ main section[id] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  align-items: end;
 }
 
 .contact-form label {
@@ -1645,8 +1646,18 @@ main section[id] {
   font-weight: 800;
 }
 
-.contact-form label > span {
+.contact-form .field-caption {
+  display: inline-flex;
+  align-items: baseline;
+  column-gap: 0.35em;
+  white-space: nowrap;
+}
+
+.contact-form .optional {
   font-weight: 500;
+  font-size: 0.85em;
+  opacity: 0.72;
+  white-space: nowrap;
 }
 
 .contact-form input,
