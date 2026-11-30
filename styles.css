@@ -3016,6 +3016,33 @@ main section[id] {
     padding: 0;
   }
 
+  /* Korte telefoons: hele hero inclusief beide knoppen boven de vouw, met lucht.
+     Geen tekstwijziging; alleen spacing, kopgrootte en projectstrip. */
+  @media (max-height: 940px) {
+    .hero {
+      padding: clamp(88px, 10svh, 100px) 16px clamp(20px, 3.4svh, 36px);
+    }
+
+    .hero-carousel {
+      --carousel-radius: clamp(150px, 20svh, 184px);
+      height: clamp(128px, 16.5svh, 168px);
+      margin: clamp(8px, 1.5svh, 16px) 0;
+    }
+
+    .hero-carousel-panel {
+      width: clamp(132px, 18svh, 160px);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.25rem, 11vw, 3.1rem);
+      margin-bottom: 16px;
+    }
+
+    .hero-content > .hero-facts {
+      margin-top: 14px;
+    }
+  }
+
   .ai-hero-actions,
   .ai-contact-actions {
     margin-top: 28px;
