@@ -1636,6 +1636,7 @@ main section[id] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  align-items: end;
 }
 
 .contact-form label {
@@ -1645,8 +1646,18 @@ main section[id] {
   font-weight: 800;
 }
 
-.contact-form label > span {
+.contact-form .field-caption {
+  display: inline-flex;
+  align-items: baseline;
+  column-gap: 0.35em;
+  white-space: nowrap;
+}
+
+.contact-form .optional {
   font-weight: 500;
+  font-size: 0.85em;
+  opacity: 0.72;
+  white-space: nowrap;
 }
 
 .contact-form input,
@@ -1715,7 +1726,8 @@ main section[id] {
   display: none;
 }
 
-.contact-section .form-status {
+.contact-section .form-status,
+.contact-layout .form-status {
   margin: 0;
   padding: 14px 16px;
   color: var(--ink);
@@ -1725,12 +1737,14 @@ main section[id] {
   font-size: 1rem;
 }
 
-.contact-section .form-status:focus {
+.contact-section .form-status:focus,
+.contact-layout .form-status:focus {
   outline: 3px solid var(--amber);
   outline-offset: 4px;
 }
 
-.contact-section .form-status.is-success {
+.contact-section .form-status.is-success,
+.contact-layout .form-status.is-success {
   display: grid;
   min-height: 330px;
   align-content: center;
@@ -1766,20 +1780,23 @@ main section[id] {
   text-transform: uppercase;
 }
 
-.contact-section .form-status.is-success strong {
+.contact-section .form-status.is-success strong,
+.contact-layout .form-status.is-success strong {
   max-width: 520px;
   font-size: clamp(1.65rem, 3vw, 2.35rem);
   line-height: 1.05;
 }
 
-.contact-section .form-status.is-success > span:last-child {
+.contact-section .form-status.is-success > span:last-child,
+.contact-layout .form-status.is-success > span:last-child {
   max-width: 520px;
   color: var(--muted);
   font-size: 1.05rem;
   line-height: 1.55;
 }
 
-.contact-section .form-status.is-error {
+.contact-section .form-status.is-error,
+.contact-layout .form-status.is-error {
   background: #ffe0dc;
   border-color: rgba(161, 54, 43, 0.22);
   box-shadow: none;
@@ -1885,13 +1902,12 @@ main section[id] {
 
 .legal-content.contact-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   grid-template-areas:
-    "reach details"
-    "map details";
+    "form side";
   align-items: start;
   column-gap: clamp(32px, 6vw, 96px);
-  row-gap: 20px;
+  row-gap: 28px;
   max-width: var(--site-max);
 }
 
@@ -1899,16 +1915,66 @@ main section[id] {
   margin-top: 0;
 }
 
+.contact-form-block {
+  grid-area: form;
+  min-width: 0;
+}
+
+.contact-form-block > p {
+  max-width: 40rem;
+}
+
+.contact-form-block .contact-promise {
+  margin: 16px 0 0;
+  color: var(--green-dark);
+  font-weight: 850;
+}
+
+.contact-layout .contact-form label,
+.contact-layout .contact-form .form-consent {
+  color: var(--ink);
+}
+
+.contact-layout .contact-form input,
+.contact-layout .contact-form textarea {
+  border: 1px solid var(--line);
+}
+
+.contact-layout .contact-form .field-error {
+  color: #a1362b;
+}
+
+.contact-layout .contact-form :is(input, textarea)[aria-invalid="true"] {
+  border-color: #a1362b;
+  box-shadow: 0 0 0 2px rgba(161, 54, 43, 0.18);
+}
+
+.contact-layout .form-status {
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.contact-form-block .contact-reach {
+  margin-top: 36px;
+}
+
 .contact-reach {
-  grid-area: reach;
+  min-width: 0;
+}
+
+.contact-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
 }
 
 .contact-details {
-  grid-area: details;
+  min-width: 0;
 }
 
 .contact-map-block {
-  grid-area: map;
   min-width: 0;
 }
 
@@ -2021,9 +2087,8 @@ main section[id] {
   .legal-content.contact-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "reach"
-      "details"
-      "map";
+      "form"
+      "side";
     row-gap: 34px;
   }
 

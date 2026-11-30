@@ -38,7 +38,7 @@ function input_length(string $value): int
 function contact_return_path(): string
 {
     $returnPath = (string) ($_POST['return_to'] ?? '/');
-    $allowedPaths = ['/', '/digitale-opname/', '/website-installatiebedrijf/'];
+    $allowedPaths = ['/', '/contact/', '/digitale-opname/', '/website-installatiebedrijf/'];
 
     return in_array($returnPath, $allowedPaths, true) ? $returnPath : '/';
 }
@@ -193,6 +193,7 @@ if (is_file($rateLimitFile) && (time() - (int) filemtime($rateLimitFile)) < 30) 
 
 $safeEmail = str_replace(["\r", "\n"], '', $email);
 $subjectLabels = [
+    '/contact/' => 'Nieuwe aanvraag via de contactpagina (jpwebcreation.nl)',
     '/digitale-opname/' => 'Kennismaking Digitale Opname via jpwebcreation.nl',
     '/website-installatiebedrijf/' => 'Aanvraag via landingspagina installatiebedrijf (jpwebcreation.nl)',
 ];
