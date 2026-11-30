@@ -25,7 +25,7 @@
     <link rel="icon" href="/favicon-32.png?v=20260714" sizes="32x32" type="image/png">
     <link rel="shortcut icon" href="/favicon.ico?v=20260714" type="image/x-icon">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260714">
-    <link rel="stylesheet" href="/styles.css?v=82">
+    <link rel="stylesheet" href="/styles.css?v=83">
       <script type="application/ld+json" id="nap-bedrijf">
       {
         "@context": "https://schema.org",
@@ -120,20 +120,69 @@
         <h1>Contact met JP Web Creation</h1>
         <p>
           Je neemt rechtstreeks contact met mij op. Bel of mail me, of stuur een bericht via het
-          formulier. Hieronder staan ook mijn bedrijfsgegevens.
+          formulier op deze pagina. Hier staan ook mijn bedrijfsgegevens.
         </p>
       </section>
 
       <div class="legal-content contact-layout">
-        <section class="contact-reach">
-          <h2>Bereik mij</h2>
-          <div class="contact-actions">
-            <a class="button primary" href="tel:+31621228884">Bel 06 21 22 88 84</a>
-            <a class="button ghost" href="mailto:info@jpwebcreation.nl">Mail info@jpwebcreation.nl</a>
-            <a class="button ghost" href="/#contact">Stuur een bericht</a>
+        <section class="contact-form-block" id="bericht" aria-labelledby="contact-form-title">
+          <h2 id="contact-form-title">Stuur een bericht</h2>
+          <p>Vertel kort wat je nodig hebt. Heb je al een website, stuur de link mee. Ik neem contact met je op om je vraag te bespreken.</p>
+          <p class="contact-promise">Je ontvangt binnen één werkdag een reactie.</p>
+          <form class="contact-form" action="/contact.php" method="post" accept-charset="UTF-8">
+            <input type="hidden" name="return_to" value="/contact/">
+            <p id="contact-status" class="form-status" role="status" aria-live="polite" hidden></p>
+            <div class="form-row">
+              <label>
+                Naam
+                <input id="contact-name" type="text" name="name" autocomplete="name" maxlength="120" required>
+                <span id="contact-name-error" class="field-error" hidden></span>
+              </label>
+              <label>
+                Bedrijf <span>(optioneel)</span>
+                <input id="contact-company" type="text" name="company" autocomplete="organization" maxlength="160">
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                E-mailadres
+                <input id="contact-email" type="email" name="email" autocomplete="email" maxlength="254" required>
+                <span id="contact-email-error" class="field-error" hidden></span>
+              </label>
+              <label>
+                Telefoonnummer <span>(optioneel)</span>
+                <input id="contact-phone" type="tel" name="phone" autocomplete="tel" maxlength="40">
+              </label>
+            </div>
+            <label>
+              Wat wil je laten maken of verbeteren?
+              <textarea id="contact-message" name="message" rows="6" minlength="10" maxlength="5000" required></textarea>
+              <span id="contact-message-error" class="field-error" hidden></span>
+            </label>
+            <label class="form-honeypot" aria-hidden="true">
+              Website
+              <input type="text" name="website" tabindex="-1" autocomplete="off">
+            </label>
+            <label class="form-consent">
+              <input id="contact-privacy" type="checkbox" name="privacy" value="accepted" required>
+              <span>
+                Ik ga ermee akkoord dat mijn gegevens worden gebruikt om op mijn vraag te reageren.
+                Lees de <a href="/privacyverklaring/">privacyverklaring</a>.
+              </span>
+              <span id="contact-privacy-error" class="field-error form-consent-error" hidden></span>
+            </label>
+            <button class="button primary" type="submit">Verstuur je vraag</button>
+          </form>
+          <div class="contact-reach">
+            <h2>Bereik mij</h2>
+            <div class="contact-actions">
+              <a class="button primary" href="tel:+31621228884">Bel 06 21 22 88 84</a>
+              <a class="button ghost" href="mailto:info@jpwebcreation.nl">Mail info@jpwebcreation.nl</a>
+            </div>
           </div>
         </section>
 
+        <div class="contact-side">
         <section class="contact-details">
           <h2>Bedrijfsgegevens</h2>
           <dl class="nap-list">
@@ -167,6 +216,7 @@
               rel="noopener noreferrer"
             >Bekijk mijn Google-profiel en reviews <span aria-hidden="true">→</span></a>
           </p>
+        </div>
         </div>
       </div>
     </main>
