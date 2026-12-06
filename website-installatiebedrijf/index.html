@@ -31,7 +31,7 @@
     <link rel="icon" href="/favicon-32.png?v=20260714" sizes="32x32" type="image/png">
     <link rel="shortcut icon" href="/favicon.ico?v=20260714" type="image/x-icon">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260714">
-    <link rel="stylesheet" href="../styles.css?v=93">
+    <link rel="stylesheet" href="../styles.css?v=95">
       <script type="application/ld+json" id="nap-bedrijf">
       {
         "@context": "https://schema.org",
@@ -134,16 +134,34 @@
             <a href="https://www.google.nl/search?q=JP+Web+Creation+Haarlem+reviews" target="_blank" rel="noopener">5,0 op Google (11 reviews)</a>
           </p>
         </div>
-        <aside class="ai-process-card" aria-label="Wat je vooraf weet">
-          <p class="eyebrow landing-card-eyebrow">Dit weet je vooraf</p>
-          <ol>
-            <li><span>01</span><strong>Het voorbeeld is gratis. Een complete website daarna vanaf €1.400 excl. btw</strong></li>
-            <li><span>02</span><strong>Eén aanspreekpunt: ik ontwerp, bouw en onderhoud zelf</strong></li>
-            <li><span>03</span><strong>Bevalt het voorbeeld? Dan krijg je een voorstel met prijs en planning. Zo niet, dan stopt het hier</strong></li>
-            <li><span>04</span><strong>Ik neem geen installateur aan die in jouw regio hetzelfde aanbiedt als een bestaande klant</strong></li>
-          </ol>
-          <p>Je hoeft geen verstand van techniek te hebben. Ik vraag alleen wat ik nodig heb voor je voorbeeld.</p>
-        </aside>
+        <div class="landing-hero-aside">
+          <aside class="ai-process-card" aria-label="Wat je vooraf weet">
+            <p class="eyebrow landing-card-eyebrow">Dit weet je vooraf</p>
+            <ol>
+              <li><span>01</span><strong>Het voorbeeld is gratis. Een complete website daarna vanaf €1.400 excl. btw</strong></li>
+              <li><span>02</span><strong>Eén aanspreekpunt: ik ontwerp, bouw en onderhoud zelf</strong></li>
+              <li><span>03</span><strong>Bevalt het voorbeeld? Dan krijg je een voorstel met prijs en planning. Zo niet, dan stopt het hier</strong></li>
+              <li><span>04</span><strong>Ik neem geen installateur aan die in jouw regio hetzelfde aanbiedt als een bestaande klant</strong></li>
+            </ol>
+            <p>Je hoeft geen verstand van techniek te hebben. Ik vraag alleen wat ik nodig heb voor je voorbeeld.</p>
+          </aside>
+          <figure class="landing-hero-phone">
+            <div class="landing-hero-phone-frame" aria-hidden="true">
+              <span class="landing-hero-phone-speaker"></span>
+              <picture>
+                <source srcset="../assets/projects/elderenbos-phone-hero.webp" type="image/webp">
+                <img
+                  src="../assets/projects/elderenbos-phone-hero.jpg"
+                  alt="Website van Elderenbos Installatietechniek op een telefoon"
+                  width="390"
+                  height="844"
+                  decoding="async"
+                  loading="eager"
+                >
+              </picture>
+            </div>
+          </figure>
+        </div>
       </section>
 
       <section id="van-aanvraag-tot-voorbeeld" class="section landing-steps" aria-labelledby="landing-steps-title">
@@ -333,7 +351,6 @@
               <p>
                 Voor Jordy Elderenbos van De Loodgieter Weesp (Heatcare) zorg ik voor deloodgieterweesp.nl.
                 Bezoekers uit Weesp en omgeving zien daar wat hij doet en kunnen direct contact met hem opnemen.
-                Op zijn Google-profiel staan 32 reviews, allemaal 5 sterren.
               </p>
               <div class="work-details" aria-label="Onderdelen">
                 <span>Website</span>
@@ -491,14 +508,14 @@
                 <input type="radio" name="has_website" value="yes" required>
                 <span>Ja, namelijk:</span>
               </label>
+              <label class="form-check">
+                <input type="radio" name="has_website" value="no" required>
+                <span>Nee, nog geen site</span>
+              </label>
               <label class="form-website-url" data-website-url hidden>
                 Url van je huidige website
                 <input id="contact-current-website" type="url" name="current_website" inputmode="url" autocomplete="url" maxlength="300" placeholder="https://">
                 <span id="contact-current_website-error" class="field-error" hidden></span>
-              </label>
-              <label class="form-check">
-                <input type="radio" name="has_website" value="no" required>
-                <span>Nee, nog geen site</span>
               </label>
               <span id="contact-has_website-error" class="field-error" hidden></span>
             </fieldset>
@@ -558,14 +575,7 @@
           </form>
         </div>
         <div class="contact-panel">
-          <figure class="case-testimonial reveal-card">
-            <figcaption><span class="eyebrow">Bereikbaar voor vragen</span></figcaption>
-            <blockquote>“[…] Kan Joris van harte aanbevelen, korte lijntjes, uitmuntende bereikbaarheid, kortom een zeer tevreden klant.”</blockquote>
-            <div class="case-testimonial-person">
-              <strong>Eric Salomons</strong>
-              <span>Google-review · 10 mrt 2025</span>
-            </div>
-          </figure>
+          <p class="eyebrow landing-contact-eyebrow">Bereikbaar voor vragen</p>
           <a href="tel:+31621228884">
             <span>Bel direct</span>
             <strong>06 21 22 88 84</strong>

@@ -3548,6 +3548,10 @@ body.landing-installateur .contact-form .form-fieldset {
   margin-bottom: 8px;
 }
 
+.contact-form .form-website-url[hidden] {
+  display: none;
+}
+
 .contact-form .form-after-submit {
   margin: 0;
   color: rgba(255, 255, 255, 0.78);
@@ -3580,5 +3584,104 @@ body.landing-installateur .contact-form .form-fieldset {
     position: sticky;
     top: 100px;
     align-self: start;
+  }
+}
+
+/* Installateurspagina: hero telefoonmockup + contactkop zonder review. */
+body.landing-installateur .landing-hero-aside {
+  display: grid;
+  gap: clamp(18px, 2.4vw, 28px);
+  align-items: start;
+  min-width: 0;
+}
+
+body.landing-installateur .landing-hero-phone {
+  margin: 0;
+  width: clamp(160px, 15vw, 200px);
+  justify-self: center;
+}
+
+body.landing-installateur .landing-hero-phone-frame {
+  position: relative;
+  padding: 10px 8px 12px;
+  border-radius: 28px;
+  background: linear-gradient(160deg, #1a1f1d 0%, #0d1210 100%);
+  box-shadow:
+    0 18px 40px rgba(6, 24, 19, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+body.landing-installateur .landing-hero-phone-speaker {
+  display: block;
+  width: 34%;
+  height: 5px;
+  margin: 0 auto 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+body.landing-installateur .landing-hero-phone-frame picture,
+body.landing-installateur .landing-hero-phone-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  background: #0d1210;
+}
+
+body.landing-installateur .landing-contact-eyebrow {
+  margin: 0 0 6px;
+}
+
+body.landing-installateur .contact-panel > a:first-of-type {
+  padding-top: 10px;
+}
+
+/* Breed scherm: kopie | kaart | telefoon. */
+@media (min-width: 1200px) {
+  body.landing-installateur .ai-hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 420px) auto;
+    align-items: start;
+  }
+
+  body.landing-installateur .landing-hero-aside {
+    display: contents;
+  }
+
+  body.landing-installateur .landing-hero-phone {
+    justify-self: end;
+    align-self: start;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1199px) {
+  body.landing-installateur .landing-hero-aside {
+    grid-template-columns: 1fr;
+  }
+
+  body.landing-installateur .landing-hero-phone {
+    width: min(180px, 42%);
+  }
+}
+
+/* Mobiel/tablet: mockup verbergen zodat kop, knoppen en scoreregel boven de vouw blijven. */
+@media (max-width: 900px) {
+  body.landing-installateur .landing-hero-phone {
+    display: none;
+  }
+}
+
+@media (max-height: 780px) and (min-width: 1200px) {
+  body.landing-installateur .landing-hero-phone {
+    width: clamp(140px, 12vw, 168px);
+  }
+
+  body.landing-installateur .landing-hero-phone-frame {
+    padding: 8px 7px 10px;
+    border-radius: 24px;
+  }
+
+  body.landing-installateur .landing-hero-phone-speaker {
+    margin-bottom: 6px;
   }
 }
