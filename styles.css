@@ -3397,6 +3397,14 @@ body.landing-installateur .contact-form .form-fieldset {
   margin-inline: auto;
 }
 
+.landing-region-note {
+  max-width: 720px;
+  margin: clamp(28px, 4vw, 40px) 0 0;
+  color: var(--muted);
+  font-size: var(--type-body-large);
+  line-height: 1.5;
+}
+
 .landing-steps .section-heading,
 .landing-reviews .section-heading {
   display: block;

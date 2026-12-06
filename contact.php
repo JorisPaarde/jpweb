@@ -327,7 +327,8 @@ if ($requestMethod !== 'POST') {
 
 $returnPath = contact_return_path();
 
-if (clean_input('website', 200) !== '') {
+// Honeypot: nieuwe naam hp_bevestig (autofill vult 'website' vaak). Oude naam nog meenemen.
+if (clean_input('hp_bevestig', 200) !== '' || clean_input('website', 200) !== '') {
     redirect_with_status('success', $returnPath);
 }
 

@@ -456,7 +456,7 @@ if (contactStatus) {
       <span class="form-status-icon" aria-hidden="true">✓</span>
       <span class="form-status-kicker">Voorbeeld aangevraagd</span>
       <strong>Bedankt, ik heb je aanvraag ontvangen.</strong>
-      <span>Ik controleer eerst of ik in jouw regio, waar in Nederland ook, al voor een concurrent werk. Daarna maak ik een werkende voorbeeld-homepage en stuur ik je de link binnen één werkdag, per e-mail of WhatsApp. Wil je iets laten weten? Bel of app me op 06 21 22 88 84.</span>
+      <span>Ik controleer eerst of ik in jouw regio al voor een concurrent werk. Daarna maak ik een werkende voorbeeld-homepage en stuur ik je de link binnen één werkdag, per e-mail of WhatsApp. Wil je iets laten weten? Bel of app me op 06 21 22 88 84.</span>
     `
       : `
       <span class="form-status-icon" aria-hidden="true">✓</span>
