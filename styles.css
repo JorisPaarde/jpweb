@@ -1152,7 +1152,7 @@ main section[id] {
 .price-label {
   font-size: 1.05rem;
   font-weight: 850;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .price-value {
