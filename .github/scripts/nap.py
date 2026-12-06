@@ -30,6 +30,19 @@ SAME_AS = [
 BEDRIJF_ID = SITE + "#bedrijf"
 PERSON_ID = SITE + "#joris"
 
+# Standaard areaServed: Haarlem + NL. Per pagina overschrijven mag alleen met
+# expliciete marketingkeuze (nu: landingspagina installateurs = heel Nederland).
+AREA_SERVED_DEFAULT = [
+    {"@type": "City", "name": CITY},
+    {"@type": "Country", "name": "NL"},
+]
+AREA_SERVED_OVERRIDE = {
+    "website-installatiebedrijf/index.html": {
+        "@type": "Country",
+        "name": "Nederland",
+    },
+}
+
 # Extra footerlinks per pagina (naast Contact, Privacyverklaring, Algemene voorwaarden).
 FOOTER_EXTRA = {
     "digitale-opname/index.html": [
@@ -73,7 +86,8 @@ def footer_html(rel):
     </footer>"""
 
 
-def bedrijf_graph():
+def bedrijf_graph(rel=""):
+    area_served = AREA_SERVED_OVERRIDE.get(rel, AREA_SERVED_DEFAULT)
     return {
         "@context": "https://schema.org",
         "@graph": [
@@ -94,10 +108,7 @@ def bedrijf_graph():
                     "addressLocality": CITY,
                     "addressCountry": "NL",
                 },
-                "areaServed": [
-                    {"@type": "City", "name": CITY},
-                    {"@type": "Country", "name": "NL"},
-                ],
+                "areaServed": area_served,
                 "founder": {"@id": PERSON_ID},
                 "sameAs": SAME_AS,
             },
@@ -119,8 +130,8 @@ def bedrijf_graph():
     }
 
 
-def jsonld_html():
-    body = json.dumps(bedrijf_graph(), indent=2, ensure_ascii=False)
+def jsonld_html(rel=""):
+    body = json.dumps(bedrijf_graph(rel), indent=2, ensure_ascii=False)
     body = "\n".join("      " + l for l in body.splitlines())
     return f'<script type="application/ld+json" id="nap-bedrijf">\n{body}\n    </script>'
 
@@ -132,7 +143,7 @@ LD_RE = re.compile(r'<script type="application/ld\+json" id="nap-bedrijf">.*?</s
 def transform(rel, s):
     s, n = FOOTER_RE.subn(lambda m: footer_html(rel), s, count=1)
     assert n == 1, f"{rel}: geen site-footer gevonden"
-    ld = jsonld_html()
+    ld = jsonld_html(rel)
     if LD_RE.search(s):
         s = LD_RE.sub(lambda m: ld, s, count=1)
     else:

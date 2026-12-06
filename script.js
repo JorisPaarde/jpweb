@@ -106,11 +106,67 @@ document.querySelectorAll("[data-opname-calculator]").forEach((calculator) => {
 if (contactStatus) {
   const contactResult = new URLSearchParams(window.location.search).get("contact");
   const contactForm = contactStatus.closest(".contact-form");
+  const isInstallatieVoorbeeld = contactForm instanceof HTMLFormElement
+    && contactForm.dataset.form === "installatie-voorbeeld";
   const messages = {
     invalid: "Controleer de ingevulde gegevens en probeer het opnieuw.",
     wait: "Wacht even voordat je het formulier opnieuw verstuurt.",
     error: "Verzenden is niet gelukt. Mail je vraag naar info@jpwebcreation.nl.",
   };
+
+  const syncInstallatieFormUi = () => {
+    if (!(contactForm instanceof HTMLFormElement) || !isInstallatieVoorbeeld) {
+      return;
+    }
+
+    const websiteUrl = contactForm.querySelector("[data-website-url]");
+    const hasWebsiteYes = contactForm.querySelector('input[name="has_website"][value="yes"]');
+    const currentWebsite = contactForm.querySelector("#contact-current-website");
+    const deliveryContact = contactForm.querySelector("#contact-delivery-contact");
+    const deliveryLabel = contactForm.querySelector("[data-delivery-label]");
+    const deliveryMethod = contactForm.querySelector('input[name="delivery_method"]:checked');
+
+    if (websiteUrl instanceof HTMLElement && hasWebsiteYes instanceof HTMLInputElement) {
+      const showUrl = hasWebsiteYes.checked;
+      websiteUrl.hidden = !showUrl;
+
+      if (currentWebsite instanceof HTMLInputElement) {
+        currentWebsite.required = showUrl;
+        if (!showUrl) {
+          currentWebsite.value = "";
+        }
+      }
+    }
+
+    if (
+      deliveryContact instanceof HTMLInputElement
+      && deliveryLabel instanceof HTMLElement
+      && deliveryMethod instanceof HTMLInputElement
+    ) {
+      const useWhatsApp = deliveryMethod.value === "whatsapp";
+      const labelText = deliveryLabel.querySelector("[data-delivery-label-text]");
+      if (labelText instanceof HTMLElement) {
+        labelText.textContent = useWhatsApp ? "06-nummer" : "E-mailadres";
+      }
+      deliveryContact.type = useWhatsApp ? "tel" : "email";
+      deliveryContact.autocomplete = useWhatsApp ? "tel" : "email";
+      deliveryContact.inputMode = useWhatsApp ? "tel" : "email";
+      deliveryContact.maxLength = useWhatsApp ? 40 : 254;
+    }
+  };
+
+  if (contactForm instanceof HTMLFormElement && isInstallatieVoorbeeld) {
+    contactForm.addEventListener("change", (event) => {
+      if (!(event.target instanceof HTMLInputElement)) {
+        return;
+      }
+
+      if (event.target.name === "has_website" || event.target.name === "delivery_method") {
+        syncInstallatieFormUi();
+      }
+    });
+    syncInstallatieFormUi();
+  }
 
   const restoreContactState = async () => {
     if (!(contactForm instanceof HTMLFormElement)) {
@@ -132,45 +188,84 @@ if (contactStatus) {
       const errors = state?.errors ?? {};
 
       Object.entries(values).forEach(([name, value]) => {
+        if (name === "services" && Array.isArray(value)) {
+          value.forEach((service) => {
+            const checkbox = contactForm.querySelector(
+              `input[name="services[]"][value="${CSS.escape(String(service))}"]`
+            );
+            if (checkbox instanceof HTMLInputElement) {
+              checkbox.checked = true;
+            }
+          });
+          return;
+        }
+
         const field = contactForm.elements.namedItem(name);
+
+        if (field instanceof RadioNodeList && typeof value === "string") {
+          Array.from(field).forEach((option) => {
+            if (option instanceof HTMLInputElement && option.value === value) {
+              option.checked = true;
+            }
+          });
+          return;
+        }
 
         if (
           (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
           && typeof value === "string"
           && field.type !== "checkbox"
+          && field.type !== "radio"
+          && field.type !== "file"
         ) {
           field.value = value;
         }
       });
 
+      syncInstallatieFormUi();
+
       let firstInvalidField = null;
 
       Object.entries(errors).forEach(([name, message]) => {
-        const field = contactForm.elements.namedItem(name);
         const error = document.querySelector(`#contact-${name}-error`);
-
-        if (
-          !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-          || !(error instanceof HTMLElement)
-          || typeof message !== "string"
-        ) {
+        if (!(error instanceof HTMLElement) || typeof message !== "string") {
           return;
         }
 
         error.textContent = message;
         error.hidden = false;
-        field.setAttribute("aria-invalid", "true");
-        field.setAttribute("aria-describedby", error.id);
-        firstInvalidField ??= field;
+
+        let field = contactForm.elements.namedItem(name);
+
+        if (name === "services") {
+          field = contactForm.querySelector('input[name="services[]"]');
+        }
+
+        if (field instanceof RadioNodeList) {
+          field = field[0] ?? null;
+        }
+
+        if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+          field.setAttribute("aria-invalid", "true");
+          field.setAttribute("aria-describedby", error.id);
+          firstInvalidField ??= field;
+        } else {
+          firstInvalidField ??= error;
+        }
       });
 
-      if (firstInvalidField) {
+      if (firstInvalidField instanceof HTMLElement) {
         window.requestAnimationFrame(() => {
           firstInvalidField.scrollIntoView({
             block: "center",
             behavior: reduceMotionQuery.matches ? "auto" : "smooth",
           });
-          firstInvalidField.focus({ preventScroll: true });
+          if (
+            firstInvalidField instanceof HTMLInputElement
+            || firstInvalidField instanceof HTMLTextAreaElement
+          ) {
+            firstInvalidField.focus({ preventScroll: true });
+          }
         });
       }
     } catch {
@@ -179,7 +274,14 @@ if (contactStatus) {
   };
 
   if (contactResult === "success") {
-    contactStatus.innerHTML = `
+    contactStatus.innerHTML = isInstallatieVoorbeeld
+      ? `
+      <span class="form-status-icon" aria-hidden="true">✓</span>
+      <span class="form-status-kicker">Voorbeeld aangevraagd</span>
+      <strong>Bedankt, ik heb je aanvraag ontvangen.</strong>
+      <span>Ik controleer eerst of ik in jouw regio, waar in Nederland ook, al voor een concurrent werk. Daarna maak ik een werkende voorbeeld-homepage en stuur ik je de link binnen één werkdag, per e-mail of WhatsApp. Wil je iets laten weten? Bel of app me op 06 21 22 88 84.</span>
+    `
+      : `
       <span class="form-status-icon" aria-hidden="true">✓</span>
       <span class="form-status-kicker">Bericht verzonden</span>
       <strong>Bedankt, ik heb je bericht ontvangen.</strong>

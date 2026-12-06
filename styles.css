@@ -3222,3 +3222,215 @@ main section[id] {
     font-size: min(var(--type-hero), 10.8vw);
   }
 }
+
+/* Landingspagina installatiebedrijf: belofte, stappen, reviews en lang formulier. */
+.landing-hero-note {
+  margin: 18px 0 0;
+  max-width: 640px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.98rem;
+}
+
+.landing-hero-score {
+  margin: 10px 0 0;
+  font-weight: 850;
+}
+
+.landing-hero-score a {
+  color: #f6d9a6;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.landing-steps {
+  display: grid;
+  grid-template-columns: var(--split-columns);
+  justify-content: center;
+  gap: var(--split-gap);
+  align-items: start;
+}
+
+.landing-reviews {
+  display: grid;
+  gap: clamp(28px, 4vw, 48px);
+  width: min(100%, var(--site-max));
+  margin-inline: auto;
+}
+
+.landing-steps .section-heading,
+.landing-reviews .section-heading {
+  display: block;
+  margin-bottom: 0;
+}
+
+.landing-step-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.landing-step-list > li {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 32px);
+  padding: clamp(24px, 3vw, 34px) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.landing-step-number {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid rgba(49, 95, 79, 0.25);
+  border-radius: 50%;
+  color: var(--green-dark);
+  background: rgba(49, 95, 79, 0.08);
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.landing-step-list h3 {
+  margin-bottom: 10px;
+  font-size: var(--type-feature);
+}
+
+.landing-step-list p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.landing-reviews .section-heading {
+  max-width: 720px;
+}
+
+.landing-reviews-score {
+  margin: 14px 0 0;
+  font-weight: 850;
+}
+
+.landing-hero-score a,
+.landing-reviews-score a,
+.landing-reviews-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 10px;
+  margin-block: -10px;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.landing-reviews-score a,
+.landing-reviews-links a {
+  color: var(--green-dark);
+}
+
+.landing-review-quotes {
+  margin: 0;
+}
+
+.landing-reviews .case-testimonial {
+  margin: 0;
+  padding: clamp(20px, 2.4vw, 30px);
+}
+
+.landing-reviews-links {
+  margin: 0;
+  color: var(--muted);
+}
+
+.landing-reviews-links span {
+  margin: 0 8px;
+}
+
+.contact-form .field-hint {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.contact-form .form-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.contact-form .form-fieldset legend {
+  padding: 0;
+  color: var(--white);
+  font-weight: 800;
+}
+
+.contact-form .form-check-grid,
+.contact-form .form-check-row {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.contact-form .form-check-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.contact-form .form-check {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+}
+
+.contact-form .form-check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--amber);
+}
+
+.contact-form .form-website-url {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.contact-form .form-after-submit {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.98rem;
+}
+
+.contact-form input[type="file"] {
+  padding: 12px;
+  color: var(--ink);
+  background: var(--white);
+}
+
+.no-overlap-copy p:last-child {
+  margin-bottom: 0;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .landing-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-form .form-check-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 901px) {
+  .landing-steps .section-heading {
+    position: sticky;
+    top: 100px;
+    align-self: start;
+  }
+}
