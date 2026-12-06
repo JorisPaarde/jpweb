@@ -174,8 +174,8 @@ picture {
 
 .nav-toggle {
   display: none;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border: 1px solid currentColor;
   background: transparent;
   color: inherit;
@@ -1840,8 +1840,15 @@ main section[id] {
 .footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px;
+  gap: 10px 18px;
   font-weight: 750;
+}
+
+.footer-links a,
+.footer-contact a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .site-footer {
@@ -3216,11 +3223,144 @@ main section[id] {
   margin-block: -12px;
 }
 
-/* Landingspagina installatiebedrijf: lange kop past op smalle telefoons. */
-@media (max-width: 560px) {
-  #landing-title {
-    font-size: min(var(--type-hero), 10.8vw);
+/* Landingspagina installatiebedrijf: compacte hero (knoppen + score boven de vouw). */
+body.landing-installateur .ai-hero {
+  min-height: 0;
+  align-items: start;
+  gap: clamp(24px, 3.5vw, 48px);
+  padding: 108px var(--site-gutter) 40px;
+}
+
+body.landing-installateur #landing-title {
+  max-width: 18ch;
+  margin-bottom: 12px;
+  font-size: clamp(2.05rem, 3.1vw, 3.15rem);
+  line-height: 1.04;
+}
+
+body.landing-installateur .ai-hero-copy > p:not(.eyebrow):not(.landing-hero-note):not(.landing-hero-score) {
+  margin: 0 0 0.65em;
+  font-size: clamp(0.98rem, 1.15vw, 1.1rem);
+  line-height: 1.45;
+}
+
+body.landing-installateur .ai-hero-copy > p:not(.eyebrow):not(.landing-hero-note):not(.landing-hero-score):last-of-type {
+  margin-bottom: 0;
+}
+
+body.landing-installateur .ai-hero-actions {
+  margin-top: 16px;
+  gap: 10px;
+}
+
+body.landing-installateur .landing-hero-note {
+  margin-top: 16px;
+  font-size: 0.92rem;
+}
+
+body.landing-installateur .landing-hero-score {
+  margin-top: 4px;
+}
+
+body.landing-installateur .ai-process-card {
+  padding: clamp(18px, 2.2vw, 28px);
+}
+
+body.landing-installateur .ai-process-card ol {
+  margin: 14px 0;
+}
+
+body.landing-installateur .ai-process-card li {
+  padding: 11px 0;
+  gap: 10px;
+}
+
+body.landing-installateur .ai-process-card li strong {
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+body.landing-installateur .ai-process-card > p:last-child {
+  font-size: 0.92rem;
+}
+
+@media (min-width: 1024px) {
+  body.landing-installateur .ai-hero-actions {
+    flex-wrap: nowrap;
+    align-items: stretch;
   }
+
+  body.landing-installateur .ai-hero-actions .button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 14px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+    font-size: 0.94rem;
+  }
+}
+
+@media (max-width: 1023px) {
+  body.landing-installateur .ai-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.landing-installateur .ai-hero-actions .button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  body.landing-installateur .ai-hero {
+    padding: 104px var(--site-gutter) 36px;
+  }
+}
+
+@media (max-width: 560px) {
+  body.landing-installateur #landing-title {
+    max-width: none;
+    font-size: clamp(1.7rem, 7.6vw, 2.15rem);
+  }
+
+  body.landing-installateur .ai-hero {
+    padding: 96px var(--site-gutter) 28px;
+  }
+
+  body.landing-installateur .ai-hero-copy > p:not(.eyebrow):not(.landing-hero-note):not(.landing-hero-score) {
+    font-size: 0.98rem;
+  }
+
+  body.landing-installateur .ai-hero-actions {
+    margin-top: 14px;
+    gap: 8px;
+  }
+
+  body.landing-installateur .ai-hero-actions .button {
+    min-height: 44px;
+    padding-block: 11px;
+  }
+}
+
+@media (max-height: 820px) and (min-width: 1024px) {
+  body.landing-installateur .ai-hero {
+    padding-top: 92px;
+    padding-bottom: 28px;
+  }
+
+  body.landing-installateur #landing-title {
+    font-size: clamp(1.95rem, 2.6vw, 2.7rem);
+  }
+
+  body.landing-installateur .ai-process-card li {
+    padding: 8px 0;
+  }
+}
+
+body.landing-installateur .contact-form label,
+body.landing-installateur .contact-form .form-fieldset {
+  scroll-margin-top: 100px;
 }
 
 /* Landingspagina installatiebedrijf: belofte, stappen, reviews en lang formulier. */

@@ -155,6 +155,172 @@ if (contactStatus) {
     }
   };
 
+  const clearInstallatieFieldErrors = () => {
+    if (!(contactForm instanceof HTMLFormElement)) {
+      return;
+    }
+
+    contactForm.querySelectorAll(".field-error").forEach((error) => {
+      if (error instanceof HTMLElement) {
+        error.textContent = "";
+        error.hidden = true;
+      }
+    });
+
+    contactForm.querySelectorAll("[aria-invalid]").forEach((field) => {
+      field.removeAttribute("aria-invalid");
+      field.removeAttribute("aria-describedby");
+    });
+  };
+
+  const showInstallatieFieldError = (name, message) => {
+    if (!(contactForm instanceof HTMLFormElement)) {
+      return null;
+    }
+
+    const error = document.querySelector(`#contact-${name}-error`);
+    if (!(error instanceof HTMLElement) || typeof message !== "string") {
+      return null;
+    }
+
+    error.textContent = message;
+    error.hidden = false;
+
+    let field = contactForm.elements.namedItem(name);
+
+    if (name === "services") {
+      field = contactForm.querySelector('input[name="services[]"]');
+    }
+
+    if (field instanceof RadioNodeList) {
+      field = field[0] ?? null;
+    }
+
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute("aria-describedby", error.id);
+      return field;
+    }
+
+    return error;
+  };
+
+  const focusInstallatieError = (target) => {
+    if (!(target instanceof HTMLElement)) {
+      return;
+    }
+
+    const scrollTarget = target.closest("label, .form-fieldset") ?? target;
+
+    window.requestAnimationFrame(() => {
+      scrollTarget.scrollIntoView({
+        block: "start",
+        behavior: reduceMotionQuery.matches ? "auto" : "smooth",
+      });
+
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+        target.focus({ preventScroll: true });
+      }
+    });
+  };
+
+  const looksLikePhone = (value) => {
+    const digits = String(value).replace(/\D+/g, "");
+    return digits.length >= 9 && digits.length <= 15;
+  };
+
+  const validateInstallatieForm = () => {
+    if (!(contactForm instanceof HTMLFormElement)) {
+      return true;
+    }
+
+    clearInstallatieFieldErrors();
+
+    const name = contactForm.elements.namedItem("name");
+    const company = contactForm.elements.namedItem("company");
+    const area = contactForm.elements.namedItem("area");
+    const services = Array.from(
+      contactForm.querySelectorAll('input[name="services[]"]:checked')
+    );
+    const hasWebsite = contactForm.querySelector('input[name="has_website"]:checked');
+    const currentWebsite = contactForm.elements.namedItem("current_website");
+    const deliveryMethod = contactForm.querySelector('input[name="delivery_method"]:checked');
+    const deliveryContact = contactForm.elements.namedItem("delivery_contact");
+    const privacy = contactForm.elements.namedItem("privacy");
+
+    let firstInvalid = null;
+
+    const setError = (fieldName, message) => {
+      const target = showInstallatieFieldError(fieldName, message);
+      firstInvalid ??= target;
+    };
+
+    if (!(name instanceof HTMLInputElement) || name.value.trim().length < 2) {
+      setError("name", "Vul je naam in.");
+    }
+
+    if (!(company instanceof HTMLInputElement) || company.value.trim().length < 2) {
+      setError("company", "Vul de naam van je bedrijf in.");
+    }
+
+    if (!(area instanceof HTMLInputElement) || area.value.trim().length < 2) {
+      setError("area", "Vul je plaats of werkgebied in.");
+    }
+
+    if (services.length === 0) {
+      setError("services", "Kies minstens één vakgebied.");
+    }
+
+    if (!(hasWebsite instanceof HTMLInputElement)) {
+      setError("has_website", "Kies of je al een website hebt.");
+    } else if (hasWebsite.value === "yes") {
+      const urlValue = currentWebsite instanceof HTMLInputElement
+        ? currentWebsite.value.trim()
+        : "";
+      let validUrl = false;
+
+      try {
+        validUrl = urlValue !== "" && Boolean(new URL(urlValue));
+      } catch {
+        validUrl = false;
+      }
+
+      if (!validUrl) {
+        setError("current_website", "Vul een geldige url in, of kies \"Nee, nog geen site\".");
+      }
+    }
+
+    if (!(deliveryMethod instanceof HTMLInputElement)) {
+      setError("delivery_method", "Kies e-mail of WhatsApp.");
+    } else if (!(deliveryContact instanceof HTMLInputElement) || deliveryContact.value.trim() === "") {
+      setError(
+        "delivery_contact",
+        deliveryMethod.value === "whatsapp"
+          ? "Vul een geldig 06-nummer in voor WhatsApp."
+          : "Vul een geldig e-mailadres in."
+      );
+    } else if (deliveryMethod.value === "email") {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deliveryContact.value.trim())) {
+        setError("delivery_contact", "Vul een geldig e-mailadres in.");
+      }
+    } else if (deliveryMethod.value === "whatsapp") {
+      if (!looksLikePhone(deliveryContact.value)) {
+        setError("delivery_contact", "Vul een geldig 06-nummer in voor WhatsApp.");
+      }
+    }
+
+    if (!(privacy instanceof HTMLInputElement) || !privacy.checked) {
+      setError("privacy", "Geef toestemming om je voorbeeld te maken en contact op te nemen.");
+    }
+
+    if (firstInvalid) {
+      focusInstallatieError(firstInvalid);
+      return false;
+    }
+
+    return true;
+  };
+
   if (contactForm instanceof HTMLFormElement && isInstallatieVoorbeeld) {
     contactForm.addEventListener("change", (event) => {
       if (!(event.target instanceof HTMLInputElement)) {
@@ -165,6 +331,13 @@ if (contactStatus) {
         syncInstallatieFormUi();
       }
     });
+
+    contactForm.addEventListener("submit", (event) => {
+      if (!validateInstallatieForm()) {
+        event.preventDefault();
+      }
+    });
+
     syncInstallatieFormUi();
   }
 
@@ -255,18 +428,22 @@ if (contactStatus) {
       });
 
       if (firstInvalidField instanceof HTMLElement) {
-        window.requestAnimationFrame(() => {
-          firstInvalidField.scrollIntoView({
-            block: "center",
-            behavior: reduceMotionQuery.matches ? "auto" : "smooth",
+        if (isInstallatieVoorbeeld) {
+          focusInstallatieError(firstInvalidField);
+        } else {
+          window.requestAnimationFrame(() => {
+            firstInvalidField.scrollIntoView({
+              block: "center",
+              behavior: reduceMotionQuery.matches ? "auto" : "smooth",
+            });
+            if (
+              firstInvalidField instanceof HTMLInputElement
+              || firstInvalidField instanceof HTMLTextAreaElement
+            ) {
+              firstInvalidField.focus({ preventScroll: true });
+            }
           });
-          if (
-            firstInvalidField instanceof HTMLInputElement
-            || firstInvalidField instanceof HTMLTextAreaElement
-          ) {
-            firstInvalidField.focus({ preventScroll: true });
-          }
-        });
+        }
       }
     } catch {
       // De algemene foutmelding blijft zichtbaar als herstel niet beschikbaar is.
