@@ -25,8 +25,9 @@ test('contact: honeypot krijgt status received, geen success', static function (
     assert_true($honeypot !== false, 'honeypot gevonden');
     $next = substr($src, (int) $honeypot, 200);
     assert_true(str_contains($next, "redirect_with_status('received', \$returnPath)"), 'honeypot moet naar received');
-    assert_same(1, substr_count($src, "redirect_with_status(\$sent ? 'success' : 'error'"), 'echte verzending blijft success');
-    assert_same(1, substr_count($src, "'success'"), 'success alleen na mail()');
+    // Twee mail-paden: installatie-voorbeeld én algemeen contactformulier.
+    assert_same(2, substr_count($src, "redirect_with_status(\$sent ? 'success' : 'error'"), 'echte verzending blijft success');
+    assert_same(2, substr_count($src, "'success'"), 'success alleen na mail()');
 });
 
 test('consent.js: conversie alleen bij ?contact=success en niet op ingelogde pagina\'s', static function (): void {
