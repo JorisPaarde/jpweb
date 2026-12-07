@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Website voor je installatiebedrijf in regio Haarlem | JP Web Creation</title>
+    <title>Gratis voorbeeld-homepage voor installateurs | JP Web Creation</title>
     <meta
       name="description"
-      content="Loopt de website van je installatiebedrijf achter? Ik bouw een nieuwe site voor aanvragen uit je eigen regio. Eén aanspreekpunt, complete site vanaf €1.400."
+      content="Krijg binnen één werkdag een link naar je nieuwe voorbeeld-homepage. Ik bouw websites voor installatiebedrijven. Complete site vanaf €1.400."
     >
     <meta name="robots" content="max-image-preview:large">
     <link rel="canonical" href="https://jpwebcreation.nl/website-installatiebedrijf/">
     <meta property="og:locale" content="nl_NL">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="JP Web Creation">
-    <meta property="og:title" content="Website voor je installatiebedrijf in regio Haarlem | JP Web Creation">
-    <meta property="og:description" content="Loopt de website van je installatiebedrijf achter? Ik bouw een nieuwe site voor aanvragen uit je eigen regio. Eén aanspreekpunt, complete site vanaf €1.400.">
+    <meta property="og:title" content="Gratis voorbeeld-homepage voor installateurs | JP Web Creation">
+    <meta property="og:description" content="Krijg binnen één werkdag een link naar je nieuwe voorbeeld-homepage. Ik bouw websites voor installatiebedrijven. Complete site vanaf €1.400.">
     <meta property="og:url" content="https://jpwebcreation.nl/website-installatiebedrijf/">
     <meta property="og:image" content="https://jpwebcreation.nl/assets/social/jpwebcreation-og.jpg">
     <meta property="og:image:type" content="image/jpeg">
@@ -22,8 +22,8 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="JP Web Creation: websites die voor je werken">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Website voor je installatiebedrijf in regio Haarlem | JP Web Creation">
-    <meta name="twitter:description" content="Loopt de website van je installatiebedrijf achter? Ik bouw een nieuwe site voor aanvragen uit je eigen regio. Eén aanspreekpunt, complete site vanaf €1.400.">
+    <meta name="twitter:title" content="Gratis voorbeeld-homepage voor installateurs | JP Web Creation">
+    <meta name="twitter:description" content="Krijg binnen één werkdag een link naar je nieuwe voorbeeld-homepage. Ik bouw websites voor installatiebedrijven. Complete site vanaf €1.400.">
     <meta name="twitter:image" content="https://jpwebcreation.nl/assets/social/jpwebcreation-og.jpg">
     <meta name="twitter:image:alt" content="JP Web Creation: websites die voor je werken">
     <link rel="preconnect" href="https://jpwebcreation.nl">
@@ -31,7 +31,28 @@
     <link rel="icon" href="/favicon-32.png?v=20260714" sizes="32x32" type="image/png">
     <link rel="shortcut icon" href="/favicon.ico?v=20260714" type="image/x-icon">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260714">
-    <link rel="stylesheet" href="../styles.css?v=85">
+    <link rel="stylesheet" href="../styles.css?v=100">
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500});
+      (function () {
+        try {
+          var c = JSON.parse(localStorage.getItem('jpwc_consent') || 'null');
+          if (c && c.v === 1 && Date.now() - c.ts < 31536000000) {
+            var ads = c.ads ? 'granted' : 'denied';
+            gtag('consent', 'update', {analytics_storage: c.analytics ? 'granted' : 'denied', ad_storage: ads, ad_user_data: ads, ad_personalization: ads});
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-WQ8RDBNK');</script>
+    <!-- End Google Tag Manager -->
       <script type="application/ld+json" id="nap-bedrijf">
       {
         "@context": "https://schema.org",
@@ -57,16 +78,10 @@
               "addressLocality": "Haarlem",
               "addressCountry": "NL"
             },
-            "areaServed": [
-              {
-                "@type": "City",
-                "name": "Haarlem"
-              },
-              {
-                "@type": "Country",
-                "name": "NL"
-              }
-            ],
+            "areaServed": {
+              "@type": "Country",
+              "name": "Nederland"
+            },
             "founder": {
               "@id": "https://jpwebcreation.nl/#joris"
             },
@@ -97,7 +112,10 @@
       }
     </script>
   </head>
-  <body class="project-page ai-page">
+  <body class="project-page ai-page landing-installateur">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WQ8RDBNK" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
     <header class="site-header">
       <a class="brand" href="../" aria-label="JP Web Creation home">
         <span class="brand-mark" aria-hidden="true">
@@ -111,9 +129,10 @@
       </button>
       <nav id="site-nav" class="site-nav" aria-label="Hoofdnavigatie">
         <a href="#wat-je-krijgt">Wat je krijgt</a>
-        <a href="#voorbeeld">Voorbeeld</a>
+        <a href="#voorbeeld">Voorbeelden</a>
         <a href="#kosten">Kosten</a>
-        <a href="/contact/">Contact</a>
+        <a href="#contact">Gratis voorbeeld</a>
+        <a class="nav-phone" href="tel:+31621228884">Bel 06 21 22 88 84</a>
       </nav>
       <a class="header-phone" href="tel:+31621228884">06 21 22 88 84</a>
     </header>
@@ -121,51 +140,88 @@
     <main>
       <section class="ai-hero" aria-labelledby="landing-title">
         <div class="ai-hero-copy">
-          <p class="eyebrow">Voor installateurs en vakbedrijven · regio Haarlem</p>
-          <h1 id="landing-title">Een nieuwe website voor installateurs</h1>
+          <p class="eyebrow landing-hero-eyebrow">Voor installateurs en vakbedrijven in heel Nederland</p>
+          <h1 id="landing-title">Gratis binnen één werkdag een voorbeeld-homepage voor je installatiebedrijf</h1>
           <p>
-            Je werk is goed, maar je website loopt achter. Ik bouw een nieuwe site waarop klanten uit je eigen regio snel zien wat je doet en makkelijk een aanvraag sturen.
+            Vul in wat je bedrijf doet en waar je werkt. Ik maak een werkende voorbeeld-homepage en stuur je binnen één werkdag de link. Bevalt het niet, dan kost het je niets.
           </p>
           <p>
-            Je werkt rechtstreeks met mij, van het eerste gesprek tot het onderhoud na oplevering. Vooraf weet je wat het kost.
+            Je werkt rechtstreeks met mij, van het eerste voorbeeld tot het onderhoud na oplevering. Vooraf weet je wat een complete website kost.
           </p>
           <div class="hero-actions ai-hero-actions">
-            <a class="button primary" href="#contact">Vraag een voorstel aan</a>
+            <a class="button primary" href="#contact">Vraag mijn gratis voorbeeld aan</a>
             <a class="button ghost" href="tel:+31621228884">Bel 06 21 22 88 84</a>
+            <a class="button ghost" href="https://wa.me/31621228884" target="_blank" rel="noopener">Stuur een WhatsApp</a>
           </div>
+          <p class="landing-hero-note">Gratis en vrijblijvend. Ik gebruik je gegevens alleen voor je voorbeeld.</p>
+          <p class="landing-hero-score">
+            <a href="https://www.google.nl/search?q=JP+Web+Creation+Haarlem+reviews" target="_blank" rel="noopener">5,0 op Google (11 reviews)</a>
+          </p>
         </div>
         <aside class="ai-process-card" aria-label="Wat je vooraf weet">
-          <p class="eyebrow">Dit weet je vooraf</p>
+          <p class="eyebrow landing-card-eyebrow">Dit weet je vooraf</p>
           <ol>
-            <li><span>01</span><strong>Een complete website vanaf €1.400 excl. btw</strong></li>
+            <li><span>01</span><strong>Het voorbeeld is gratis. Een complete website daarna vanaf €1.400 excl. btw</strong></li>
             <li><span>02</span><strong>Eén aanspreekpunt: ik ontwerp, bouw en onderhoud zelf</strong></li>
-            <li><span>03</span><strong>Na één gesprek een voorstel met prijs en planning</strong></li>
+            <li><span>03</span><strong>Bevalt het voorbeeld? Dan krijg je een voorstel met prijs en planning. Zo niet, dan stopt het hier</strong></li>
+            <li><span>04</span><strong>Ik neem geen installateur aan die in jouw regio hetzelfde aanbiedt als een bestaande klant</strong></li>
           </ol>
-          <p>De kennismaking is vrijblijvend. Je hoeft geen verstand van techniek te hebben.</p>
+          <p>Je hoeft geen verstand van techniek te hebben. Ik vraag alleen wat ik nodig heb voor je voorbeeld.</p>
         </aside>
+      </section>
+
+      <section id="van-aanvraag-tot-voorbeeld" class="section landing-steps" aria-labelledby="landing-steps-title">
+        <div class="section-heading">
+          <p class="eyebrow">Hoe het werkt</p>
+          <h2 id="landing-steps-title">Van aanvraag tot voorbeeld</h2>
+        </div>
+        <ol class="landing-step-list">
+          <li class="reveal-card">
+            <span class="landing-step-number" aria-hidden="true">01</span>
+            <div>
+              <h3>Je vraagt het aan</h3>
+              <p>Dat kost je een paar minuten. Heb je al een website? Stuur de url mee. Met die url maak ik een betere versie. Heb je er nog geen, kies dan 'Nee, nog geen site'.</p>
+            </div>
+          </li>
+          <li class="reveal-card">
+            <span class="landing-step-number" aria-hidden="true">02</span>
+            <div>
+              <h3>Ik check jouw regio en maak het voorbeeld</h3>
+              <p>Ik controleer of ik in jouw regio al voor een concurrent werk, en maak een werkende voorbeeld-homepage.</p>
+            </div>
+          </li>
+          <li class="reveal-card">
+            <span class="landing-step-number" aria-hidden="true">03</span>
+            <div>
+              <h3>Je krijgt de link</h3>
+              <p>Je krijgt binnen één werkdag een link naar je voorbeeld-homepage, per e-mail of WhatsApp. Jij beslist of we verder gaan.</p>
+            </div>
+          </li>
+        </ol>
       </section>
 
       <section id="wat-je-krijgt" class="section ai-offers" aria-labelledby="landing-offers-title">
         <div class="section-heading">
           <p class="eyebrow">Wat je krijgt</p>
           <h2 id="landing-offers-title">Wat je nieuwe site voor je bedrijf doet</h2>
+          <p>Een bezoeker wil snel weten of je zijn klus doet en of je in zijn plaats komt. Zo'n site bouw ik voor je, na je gratis voorbeeld.</p>
         </div>
         <div class="ai-offer-list">
           <article class="ai-offer reveal-card">
             <span class="ai-offer-number">01</span>
             <div>
-              <h3>Laten zien wat je doet en waar je werkt</h3>
+              <h3>Aanvragen waar je direct mee verder kunt</h3>
               <p>
-                Een bezoeker wil snel weten of je zijn klus doet en of je in zijn plaats komt. Je diensten, je werkgebied en voorbeelden van je werk krijgen daarom een vaste, duidelijke plek. Ook op een telefoon.
+                Een aanvraag zonder adres, foto of type installatie kost je een extra telefoontje. Het aanvraagformulier vraagt daarom wat jij nodig hebt om te kunnen reageren. Bij een storing wil je klant meteen kunnen bellen. Wie een warmtepomp of airco overweegt, wil eerst uitleg en een prijs. Ik bouw voor beide een eigen route. Voor Haveka Installatie bouwde ik zo een offertemodule voor groepenkasten en laadpalen. Aanvragen komen rechtstreeks bij jou binnen. Je betaalt niet per lead.
               </p>
             </div>
           </article>
           <article class="ai-offer reveal-card">
             <span class="ai-offer-number">02</span>
             <div>
-              <h3>Aanvragen waar je direct mee verder kunt</h3>
+              <h3>Laten zien wat je doet en waar je werkt</h3>
               <p>
-                Een aanvraag zonder adres, foto of type installatie kost je een extra telefoontje. Het aanvraagformulier vraagt daarom wat jij nodig hebt om te kunnen reageren. Bellen blijft op elke pagina één tik.
+                Een bezoeker wil snel weten of je zijn klus doet en of je in zijn plaats komt. Je diensten, je werkgebied en voorbeelden van je werk krijgen daarom een vaste, duidelijke plek. Ook op een telefoon.
               </p>
             </div>
           </article>
@@ -183,7 +239,7 @@
             <div>
               <h3>Hulp na oplevering</h3>
               <p>
-                Hosting, onderhoud en aanpassingen doe ik ook. Komt er een dienst bij of verandert er iets in je bedrijf, dan bel of mail je mij en pas ik het aan.
+                Hosting en onderhoud doe ik ook, en na de oplevering blijf ik je vaste partner. Komt er een dienst bij of verandert er iets in je bedrijf, stuur me dan een appje en ik pas het aan.
               </p>
             </div>
           </article>
@@ -192,9 +248,29 @@
 
       <section id="voorbeeld" class="section work-section" aria-labelledby="landing-case-title">
         <div class="section-heading work-heading">
-          <div><p class="eyebrow">Voorbeeld uit de installatiebranche</p><h2 id="landing-case-title">Zo werkt het bij andere installateurs</h2></div>
-          <p class="work-intro context-link">Voor Haveka Installatie bouwde ik een website met een offertemodule voor groepenkasten en laadpalen. Klanten beantwoorden stap voor stap vragen over hun aansluiting en meterkast en sturen foto's mee. Voor Elderenbos Installatietechniek bouwde ik nuaircolatenplaatsen.nl, een website voor airco-aanvragen. Ik werk ook voor installateur Heatcare.</p>
+          <div><p class="eyebrow">Voorbeelden uit de installatiebranche</p><h2 id="landing-case-title">Zo werkt het bij andere installateurs</h2></div>
+          <p class="work-intro context-link">Voor Haveka Installatie bouwde ik een website met een offertemodule voor groepenkasten en laadpalen. Voor Elderenbos Installatietechniek bouwde ik nuaircolatenplaatsen.nl, een website voor airco-aanvragen.</p>
         </div>
+        <figure class="landing-example-phone">
+          <div class="landing-example-phone-frame">
+            <span class="landing-example-phone-speaker" aria-hidden="true"></span>
+            <picture>
+              <source srcset="../assets/projects/elderenbos-phone-hero.webp" type="image/webp">
+              <img
+                src="../assets/projects/elderenbos-phone-hero.jpg"
+                alt="Website van Elderenbos Installatietechniek op een telefoon"
+                width="390"
+                height="844"
+                decoding="async"
+                loading="lazy"
+              >
+            </picture>
+          </div>
+          <figcaption class="landing-example-phone-caption">
+            Zo ziet een voorbeeld eruit: Elderenbos Installatietechniek, Weesp.
+            <a href="https://nuaircolatenplaatsen.nl/" target="_blank" rel="noopener">Bekijk de site</a>
+          </figcaption>
+        </figure>
         <div class="work-list">
           <a class="work-item reveal-card" href="../projecten/haveka-installatie/">
             <div class="work-shot">
@@ -235,17 +311,34 @@
               </div>
               <h3>Elderenbos Installatietechniek</h3>
               <p>
-                Een site op basis van zoekwoordenonderzoek naar airco laten plaatsen. Die levert
-                Jamie inmiddels aanvragen op, en nu komen er warmtepompen bij.
+                Een site die is opgebouwd rond wat mensen in Google zoeken als ze een airco willen laten plaatsen.
+                Die levert Elderenbos Installatietechniek inmiddels aanvragen op, en nu komen er warmtepompen bij.
+                In een SEO-check van 4 november 2026 stond Elderenbos in Google Maps op positie 2 tot 4 voor zoekopdrachten in Weesp.
               </p>
               <div class="work-details" aria-label="Projectonderdelen">
-                <span>WordPress</span>
-                <span>Zoekwoordenonderzoek</span>
+                <span>Afgestemd op Google</span>
                 <span>Productpagina's</span>
+                <span>Aanvragen via de site</span>
               </div>
               <span class="work-link">Bekijk case <span aria-hidden="true">→</span></span>
             </div>
           </a>
+        </div>
+        <p class="landing-region-note">Ik werk voor installateurs in heel Nederland, maar per regio niet voor twee installateurs met hetzelfde aanbod.</p>
+      </section>
+
+      <section id="geen-overlap" class="section faq no-overlap" aria-labelledby="landing-overlap-title">
+        <div class="section-heading">
+          <p class="eyebrow">Geen overlap in jouw regio</p>
+          <h2 id="landing-overlap-title">Ik werk niet tegen mijn eigen klanten</h2>
+        </div>
+        <div class="no-overlap-copy">
+          <p>
+            Ik kijk per installateur naar het aanbod. Ik neem geen installateur aan die in jouw regio hetzelfde aanbiedt als een bestaande klant. Anders zou ik met mijn eigen klanten concurreren, en dat doe ik niet.
+          </p>
+          <p>
+            In dezelfde plaats kan dat dus wel als het aanbod anders is, bijvoorbeeld airco naast cv-werk. Daarom vraag ik in het formulier om je plaats en wat je aanbiedt: zo zie ik vooraf of er overlap is.
+          </p>
         </div>
       </section>
 
@@ -257,6 +350,12 @@
         <div>
           <p class="price-note">Alle prijzen excl. btw.</p>
           <ul class="price-list">
+            <li>
+              <span class="price-label">Voorbeeld-homepage</span>
+              <span class="price-value">
+                <span class="price-main"><span class="price-amount">gratis</span></span>
+              </span>
+            </li>
             <li>
               <span class="price-label">Complete website</span>
               <span class="price-value">
@@ -275,83 +374,174 @@
                 <span class="price-main">vanaf <span class="price-amount">€30</span> per maand</span>
               </span>
             </li>
+            <li>
+              <span class="price-label">Profielbeheer (Google-bedrijfsprofiel bijhouden)</span>
+              <span class="price-value">
+                <span class="price-main"><span class="price-amount">€79</span> per maand</span>
+              </span>
+            </li>
           </ul>
-          <p>Je krijgt een offerte op basis van de inhoud, het ontwerp en de functies van je site. Hosting en onderhoud benoem ik apart in het voorstel, zodat je vooraf weet wat je eenmalig en per maand betaalt.</p>
+          <p>Het voorbeeld kost niets en verplicht je tot niets. Daarna krijg je een offerte op basis van de inhoud, het ontwerp en de functies van je site. Hosting en onderhoud benoem ik apart in het voorstel, zodat je vooraf weet wat je eenmalig en per maand betaalt.</p>
           <div class="faq-list">
-            <details><summary>Moet ik verstand hebben van techniek?</summary><p>Nee. Vertel wat je bedrijf doet en wat je wilt bereiken. Het platform maakt mij niet zoveel uit: je moet iets krijgen wat voor jou werkt. Standaard bouw ik je site zelf. Werk je liever in WordPress? Dan kan dat ook.</p></details>
-            <details><summary>Moet mijn huidige site helemaal opnieuw?</summary><p>Niet altijd. Soms is aanpassen genoeg. Ik bekijk je huidige site eerst en zeg het eerlijk als opnieuw bouwen niet nodig is.</p></details>
-            <details><summary>Hoe lang duurt het maken van een website?</summary><p>Dat hangt af van de omvang, de benodigde inhoud en de afstemming. Je krijgt de planning bij het voorstel.</p></details>
-            <details><summary>Werk je ook buiten Haarlem?</summary><p>Ja. Ik werk vanuit Haarlem met opdrachtgevers in heel Nederland. Overleg kan op afstand.</p></details>
+            <details>
+              <summary>Wat krijg ik bij het gratis voorbeeld?</summary>
+              <p>Een werkende link naar een voorbeeld-homepage van je eigen bedrijf. Het is een homepage, geen complete website. Met je bedrijfsnaam, je diensten en je werkgebied. Heb je al een website, dan gebruik ik die url om een betere versie te maken.</p>
+            </details>
+            <details>
+              <summary>Zit ik ergens aan vast?</summary>
+              <p>Nee. Je bekijkt het voorbeeld en beslist zelf of we verder gaan. Bevalt het niet, dan kost het je niets.</p>
+            </details>
+            <details>
+              <summary>Hoe snel heb ik het voorbeeld?</summary>
+              <p>Binnen één werkdag nadat je het formulier hebt verstuurd.</p>
+            </details>
+            <details><summary>Moet ik verstand hebben van techniek?</summary><p>Nee. Je hoeft geen verstand van techniek te hebben. Ik regel het voor je. Ook na de oplevering blijf ik je vaste partner. Ik help je om beter gevonden te worden in Google. Wil je iets aangepast hebben? Stuur me gewoon een appje.</p></details>
+            <details><summary>Moet mijn huidige site helemaal opnieuw?</summary><p>Niet altijd. Soms is aanpassen genoeg. Stuur de link van je huidige site mee met je aanvraag: met die url maak ik een betere versie. Ik bekijk hem eerst en zeg het eerlijk als opnieuw bouwen niet nodig is.</p></details>
+            <details><summary>Hoe lang duurt het maken van een website?</summary><p>De complete website duurt langer dan het voorbeeld; de planning staat in het voorstel.</p></details>
+            <details><summary>Werk je in één plaats voor meer installateurs?</summary><p>Als het aanbod elkaar niet in de weg zit, kan dat. Ik kijk per installateur naar diensten en werkgebied.</p></details>
+            <details><summary>Werk je in heel Nederland?</summary><p>Ja. Ik werk met installateurs in heel Nederland. Overleg kan op afstand.</p></details>
           </div>
         </div>
       </section>
 
       <section id="contact" class="contact-section" aria-labelledby="landing-contact-title">
         <div>
-          <p class="eyebrow">Voorstel aanvragen</p>
-          <h2 id="landing-contact-title">Vertel wat je bedrijf doet</h2>
+          <p class="eyebrow">Gratis voorbeeld</p>
+          <h2 id="landing-contact-title">Vraag je gratis voorbeeld aan</h2>
           <p>
-            Stuur de link van je huidige website mee en vertel kort wat je anders wilt. Ik neem contact met je op om het te bespreken. Daarna krijg je een voorstel met prijs en planning.
+            Vul in wat ik nodig heb om je homepage te maken. Heb je al een website, stuur de url mee: met die url maak ik een betere versie. Daarna stuur ik je de link naar een werkende voorbeeld-homepage van je eigen bedrijf, per e-mail of WhatsApp. Je betaalt niets en zit nergens aan vast.
           </p>
-          <p class="contact-promise">Je ontvangt binnen één werkdag een reactie.</p>
 
-          <form class="contact-form" action="/contact.php" method="post" accept-charset="UTF-8">
+          <form
+            class="contact-form"
+            action="/contact.php"
+            method="post"
+            accept-charset="UTF-8"
+            enctype="multipart/form-data"
+            data-form="installatie-voorbeeld"
+            novalidate
+          >
             <input type="hidden" name="return_to" value="/website-installatiebedrijf/">
+            <input type="hidden" name="form_type" value="installatie-voorbeeld">
             <p id="contact-status" class="form-status" role="status" aria-live="polite" hidden></p>
-            <div class="form-row">
-              <label>
-                Naam
-                <input id="contact-name" type="text" name="name" autocomplete="name" maxlength="120" required>
-                <span id="contact-name-error" class="field-error" hidden></span>
-              </label>
-              <label>
-                <span class="field-caption">Bedrijf <span class="optional">(optioneel)</span></span>
-                <input id="contact-company" type="text" name="company" autocomplete="organization" maxlength="160">
-              </label>
-            </div>
-            <div class="form-row">
-              <label>
-                E-mailadres
-                <input id="contact-email" type="email" name="email" autocomplete="email" maxlength="254" required>
-                <span id="contact-email-error" class="field-error" hidden></span>
-              </label>
-              <label>
-                <span class="field-caption">Telefoonnummer <span class="optional">(optioneel)</span></span>
-                <input id="contact-phone" type="tel" name="phone" autocomplete="tel" maxlength="40">
-              </label>
-            </div>
             <label>
-              Wat doet je bedrijf en wat wil je met je website bereiken?
-              <textarea id="contact-message" name="message" rows="6" minlength="10" maxlength="5000" required></textarea>
-              <span id="contact-message-error" class="field-error" hidden></span>
+              Je naam
+              <span class="field-hint">Zodat ik je kan aanspreken in het bericht waarmee ik de link stuur.</span>
+              <input id="contact-name" type="text" name="name" autocomplete="name" maxlength="120" required>
+              <span id="contact-name-error" class="field-error" hidden></span>
             </label>
+
+            <label>
+              Naam van je bedrijf
+              <span class="field-hint">Staat in de kop en in de tekst van je voorbeeld-homepage.</span>
+              <input id="contact-company" type="text" name="company" autocomplete="organization" maxlength="160" required>
+              <span id="contact-company-error" class="field-error" hidden></span>
+            </label>
+
+            <label>
+              Plaats of werkgebied
+              <span class="field-hint">Komt in de tekst van de homepage. Zo zie ik ook of ik in jouw regio al voor een concurrent werk.</span>
+              <input id="contact-area" type="text" name="area" autocomplete="address-level2" maxlength="160" required>
+              <span id="contact-area-error" class="field-error" hidden></span>
+            </label>
+
+            <fieldset class="form-fieldset">
+              <legend>Wat doe je?</legend>
+              <p class="field-hint">Dit komt op je voorbeeld-homepage. Het telt ook mee bij die check.</p>
+              <div class="form-check-grid" role="group" aria-describedby="contact-services-error">
+                <label class="form-check"><input type="checkbox" name="services[]" value="cv en ketel"> <span>cv en ketel</span></label>
+                <label class="form-check"><input type="checkbox" name="services[]" value="warmtepomp"> <span>warmtepomp</span></label>
+                <label class="form-check"><input type="checkbox" name="services[]" value="airco"> <span>airco</span></label>
+                <label class="form-check"><input type="checkbox" name="services[]" value="zonnepanelen"> <span>zonnepanelen</span></label>
+                <label class="form-check"><input type="checkbox" name="services[]" value="laadpaal en elektra"> <span>laadpaal en elektra</span></label>
+                <label class="form-check"><input type="checkbox" name="services[]" value="loodgieterswerk"> <span>loodgieterswerk</span></label>
+                <label class="form-check"><input type="checkbox" name="services[]" value="anders"> <span>anders</span></label>
+              </div>
+              <span id="contact-services-error" class="field-error" hidden></span>
+            </fieldset>
+
+            <fieldset class="form-fieldset" data-website-choice>
+              <legend>Heb je al een website?</legend>
+              <p class="field-hint">Dit veld is belangrijk: met die url maak ik een betere versie. Heb je er nog geen, kies dan 'Nee, nog geen site'.</p>
+              <label class="form-check">
+                <input type="radio" name="has_website" value="yes" required>
+                <span>Ja, namelijk:</span>
+              </label>
+              <label class="form-check">
+                <input type="radio" name="has_website" value="no" required>
+                <span>Nee, nog geen site</span>
+              </label>
+              <label class="form-website-url" data-website-url hidden>
+                Url van je huidige website
+                <input id="contact-current-website" type="url" name="current_website" inputmode="url" autocomplete="url" maxlength="300" placeholder="https://">
+                <span id="contact-current_website-error" class="field-error" hidden></span>
+              </label>
+              <span id="contact-has_website-error" class="field-error" hidden></span>
+            </fieldset>
+
+            <fieldset class="form-fieldset" data-delivery-choice>
+              <legend>Waar mag ik je voorbeeld naartoe sturen?</legend>
+              <p class="field-hint">Je krijgt de link naar je werkende voorbeeld-homepage per e-mail of WhatsApp.</p>
+              <div class="form-check-row">
+                <label class="form-check"><input type="radio" name="delivery_method" value="email" required checked> <span>E-mail</span></label>
+                <label class="form-check"><input type="radio" name="delivery_method" value="whatsapp" required> <span>WhatsApp</span></label>
+              </div>
+              <label data-delivery-label>
+                <span data-delivery-label-text>E-mailadres</span>
+                <input id="contact-delivery-contact" type="email" name="delivery_contact" autocomplete="email" maxlength="254" required>
+                <span id="contact-delivery_contact-error" class="field-error" hidden></span>
+              </label>
+              <span id="contact-delivery_method-error" class="field-error" hidden></span>
+            </fieldset>
+
+            <label>
+              Telefoonnummer (optioneel)
+              <span class="field-hint">Alleen als ik een korte vraag heb over je aanvraag. Liever appen? Kies WhatsApp hierboven.</span>
+              <input id="contact-phone" type="tel" name="phone" autocomplete="tel" maxlength="40">
+              <span id="contact-phone-error" class="field-error" hidden></span>
+            </label>
+
+            <label>
+              Logo en foto's van je werk (optioneel)
+              <span class="field-hint">Zo wordt het voorbeeld herkenbaarder. Kan ook later per mail of WhatsApp.</span>
+              <input id="contact-assets" type="file" name="assets[]" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" multiple>
+              <span id="contact-assets-error" class="field-error" hidden></span>
+            </label>
+
+            <label>
+              Wat moet je website vooral doen? (optioneel)
+              <span class="field-hint">Bijvoorbeeld: meer aanvragen voor warmtepompen.</span>
+              <textarea id="contact-goal" name="goal" rows="4" maxlength="2000"></textarea>
+              <span id="contact-goal-error" class="field-error" hidden></span>
+            </label>
+
             <label class="form-honeypot" aria-hidden="true">
-              Website
-              <input type="text" name="website" tabindex="-1" autocomplete="off">
+              Laat dit veld leeg
+              <input type="text" name="hp_bevestig" tabindex="-1" autocomplete="off">
             </label>
+
             <label class="form-consent">
               <input id="contact-privacy" type="checkbox" name="privacy" value="accepted" required>
               <span>
-                Ik ga ermee akkoord dat mijn gegevens worden gebruikt om op mijn vraag te reageren.
+                Ik ga ermee akkoord dat mijn gegevens worden gebruikt om je voorbeeld te maken en contact met je op te nemen.
                 Lees de <a href="../privacyverklaring/">privacyverklaring</a>.
               </span>
               <span id="contact-privacy-error" class="field-error form-consent-error" hidden></span>
             </label>
-            <button class="button primary" type="submit">Vraag een voorstel aan</button>
+
+            <button class="button primary" type="submit">Vraag mijn gratis voorbeeld aan</button>
+            <p class="form-after-submit">Je krijgt de link binnen één werkdag.</p>
           </form>
         </div>
         <div class="contact-panel">
-          <figure class="case-testimonial reveal-card">
-            <figcaption><span class="eyebrow">Bereikbaar voor vragen</span></figcaption>
-            <blockquote>“[…] Kan Joris van harte aanbevelen, korte lijntjes, uitmuntende bereikbaarheid, kortom een zeer tevreden klant.”</blockquote>
-            <div class="case-testimonial-person">
-              <strong>Eric Salomons</strong>
-              <span><a href="https://www.trustindex.io/reviews/jpwebcreation.nl" target="_blank" rel="noopener">Google-review via Trustindex</a></span>
-            </div>
-          </figure>
+          <p class="eyebrow landing-contact-eyebrow">Bereikbaar voor vragen</p>
           <a href="tel:+31621228884">
             <span>Bel direct</span>
             <strong>06 21 22 88 84</strong>
+          </a>
+          <a href="https://wa.me/31621228884" target="_blank" rel="noopener">
+            <span>App me</span>
+            <strong>WhatsApp</strong>
           </a>
           <a href="mailto:info@jpwebcreation.nl">
             <span>Mail</span>
@@ -373,8 +563,10 @@
         <a href="/contact/">Contact</a>
         <a href="/privacyverklaring/">Privacyverklaring</a>
         <a href="/algemene-voorwaarden/">Algemene voorwaarden</a>
+        <button type="button" class="footer-cookie-link" data-cookie-settings>Cookie-instellingen</button>
       </nav>
     </footer>
-    <script src="../script.js?v=20"></script>
+    <script src="../script.js?v=24"></script>
+    <script src="/consent.js?v=2" defer></script>
   </body>
 </html>

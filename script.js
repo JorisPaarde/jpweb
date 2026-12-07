@@ -106,11 +106,240 @@ document.querySelectorAll("[data-opname-calculator]").forEach((calculator) => {
 if (contactStatus) {
   const contactResult = new URLSearchParams(window.location.search).get("contact");
   const contactForm = contactStatus.closest(".contact-form");
+  const isInstallatieVoorbeeld = contactForm instanceof HTMLFormElement
+    && contactForm.dataset.form === "installatie-voorbeeld";
   const messages = {
     invalid: "Controleer de ingevulde gegevens en probeer het opnieuw.",
     wait: "Wacht even voordat je het formulier opnieuw verstuurt.",
     error: "Verzenden is niet gelukt. Mail je vraag naar info@jpwebcreation.nl.",
   };
+
+  const syncInstallatieFormUi = () => {
+    if (!(contactForm instanceof HTMLFormElement) || !isInstallatieVoorbeeld) {
+      return;
+    }
+
+    const websiteUrl = contactForm.querySelector("[data-website-url]");
+    const hasWebsiteYes = contactForm.querySelector('input[name="has_website"][value="yes"]');
+    const currentWebsite = contactForm.querySelector("#contact-current-website");
+    const deliveryContact = contactForm.querySelector("#contact-delivery-contact");
+    const deliveryLabel = contactForm.querySelector("[data-delivery-label]");
+    const deliveryMethod = contactForm.querySelector('input[name="delivery_method"]:checked');
+
+    if (websiteUrl instanceof HTMLElement && hasWebsiteYes instanceof HTMLInputElement) {
+      const showUrl = hasWebsiteYes.checked;
+      websiteUrl.hidden = !showUrl;
+
+      if (currentWebsite instanceof HTMLInputElement) {
+        currentWebsite.required = showUrl;
+        if (!showUrl) {
+          currentWebsite.value = "";
+        }
+      }
+    }
+
+    if (
+      deliveryContact instanceof HTMLInputElement
+      && deliveryLabel instanceof HTMLElement
+      && deliveryMethod instanceof HTMLInputElement
+    ) {
+      const useWhatsApp = deliveryMethod.value === "whatsapp";
+      const labelText = deliveryLabel.querySelector("[data-delivery-label-text]");
+      if (labelText instanceof HTMLElement) {
+        labelText.textContent = useWhatsApp ? "06-nummer" : "E-mailadres";
+      }
+      deliveryContact.type = useWhatsApp ? "tel" : "email";
+      deliveryContact.autocomplete = useWhatsApp ? "tel" : "email";
+      deliveryContact.inputMode = useWhatsApp ? "tel" : "email";
+      deliveryContact.maxLength = useWhatsApp ? 40 : 254;
+    }
+  };
+
+  const clearInstallatieFieldErrors = () => {
+    if (!(contactForm instanceof HTMLFormElement)) {
+      return;
+    }
+
+    contactForm.querySelectorAll(".field-error").forEach((error) => {
+      if (error instanceof HTMLElement) {
+        error.textContent = "";
+        error.hidden = true;
+      }
+    });
+
+    contactForm.querySelectorAll("[aria-invalid]").forEach((field) => {
+      field.removeAttribute("aria-invalid");
+      field.removeAttribute("aria-describedby");
+    });
+  };
+
+  const showInstallatieFieldError = (name, message) => {
+    if (!(contactForm instanceof HTMLFormElement)) {
+      return null;
+    }
+
+    const error = document.querySelector(`#contact-${name}-error`);
+    if (!(error instanceof HTMLElement) || typeof message !== "string") {
+      return null;
+    }
+
+    error.textContent = message;
+    error.hidden = false;
+
+    let field = contactForm.elements.namedItem(name);
+
+    if (name === "services") {
+      field = contactForm.querySelector('input[name="services[]"]');
+    }
+
+    if (field instanceof RadioNodeList) {
+      field = field[0] ?? null;
+    }
+
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute("aria-describedby", error.id);
+      return field;
+    }
+
+    return error;
+  };
+
+  const focusInstallatieError = (target) => {
+    if (!(target instanceof HTMLElement)) {
+      return;
+    }
+
+    const scrollTarget = target.closest("label, .form-fieldset") ?? target;
+
+    window.requestAnimationFrame(() => {
+      scrollTarget.scrollIntoView({
+        block: "start",
+        behavior: reduceMotionQuery.matches ? "auto" : "smooth",
+      });
+
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+        target.focus({ preventScroll: true });
+      }
+    });
+  };
+
+  const looksLikePhone = (value) => {
+    const digits = String(value).replace(/\D+/g, "");
+    return digits.length >= 9 && digits.length <= 15;
+  };
+
+  const validateInstallatieForm = () => {
+    if (!(contactForm instanceof HTMLFormElement)) {
+      return true;
+    }
+
+    clearInstallatieFieldErrors();
+
+    const name = contactForm.elements.namedItem("name");
+    const company = contactForm.elements.namedItem("company");
+    const area = contactForm.elements.namedItem("area");
+    const services = Array.from(
+      contactForm.querySelectorAll('input[name="services[]"]:checked')
+    );
+    const hasWebsite = contactForm.querySelector('input[name="has_website"]:checked');
+    const currentWebsite = contactForm.elements.namedItem("current_website");
+    const deliveryMethod = contactForm.querySelector('input[name="delivery_method"]:checked');
+    const deliveryContact = contactForm.elements.namedItem("delivery_contact");
+    const privacy = contactForm.elements.namedItem("privacy");
+
+    let firstInvalid = null;
+
+    const setError = (fieldName, message) => {
+      const target = showInstallatieFieldError(fieldName, message);
+      firstInvalid ??= target;
+    };
+
+    if (!(name instanceof HTMLInputElement) || name.value.trim().length < 2) {
+      setError("name", "Vul je naam in.");
+    }
+
+    if (!(company instanceof HTMLInputElement) || company.value.trim().length < 2) {
+      setError("company", "Vul de naam van je bedrijf in.");
+    }
+
+    if (!(area instanceof HTMLInputElement) || area.value.trim().length < 2) {
+      setError("area", "Vul je plaats of werkgebied in.");
+    }
+
+    if (services.length === 0) {
+      setError("services", "Kies minstens één vakgebied.");
+    }
+
+    if (!(hasWebsite instanceof HTMLInputElement)) {
+      setError("has_website", "Kies of je al een website hebt.");
+    } else if (hasWebsite.value === "yes") {
+      const urlValue = currentWebsite instanceof HTMLInputElement
+        ? currentWebsite.value.trim()
+        : "";
+      let validUrl = false;
+
+      try {
+        validUrl = urlValue !== "" && Boolean(new URL(urlValue));
+      } catch {
+        validUrl = false;
+      }
+
+      if (!validUrl) {
+        setError("current_website", "Vul een geldige url in, of kies \"Nee, nog geen site\".");
+      }
+    }
+
+    if (!(deliveryMethod instanceof HTMLInputElement)) {
+      setError("delivery_method", "Kies e-mail of WhatsApp.");
+    } else if (!(deliveryContact instanceof HTMLInputElement) || deliveryContact.value.trim() === "") {
+      setError(
+        "delivery_contact",
+        deliveryMethod.value === "whatsapp"
+          ? "Vul een geldig 06-nummer in voor WhatsApp."
+          : "Vul een geldig e-mailadres in."
+      );
+    } else if (deliveryMethod.value === "email") {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deliveryContact.value.trim())) {
+        setError("delivery_contact", "Vul een geldig e-mailadres in.");
+      }
+    } else if (deliveryMethod.value === "whatsapp") {
+      if (!looksLikePhone(deliveryContact.value)) {
+        setError("delivery_contact", "Vul een geldig 06-nummer in voor WhatsApp.");
+      }
+    }
+
+    if (!(privacy instanceof HTMLInputElement) || !privacy.checked) {
+      setError("privacy", "Geef toestemming om je voorbeeld te maken en contact op te nemen.");
+    }
+
+    if (firstInvalid) {
+      focusInstallatieError(firstInvalid);
+      return false;
+    }
+
+    return true;
+  };
+
+  if (contactForm instanceof HTMLFormElement && isInstallatieVoorbeeld) {
+    contactForm.addEventListener("change", (event) => {
+      if (!(event.target instanceof HTMLInputElement)) {
+        return;
+      }
+
+      if (event.target.name === "has_website" || event.target.name === "delivery_method") {
+        syncInstallatieFormUi();
+      }
+    });
+
+    contactForm.addEventListener("submit", (event) => {
+      if (!validateInstallatieForm()) {
+        event.preventDefault();
+      }
+    });
+
+    syncInstallatieFormUi();
+  }
 
   const restoreContactState = async () => {
     if (!(contactForm instanceof HTMLFormElement)) {
@@ -132,54 +361,105 @@ if (contactStatus) {
       const errors = state?.errors ?? {};
 
       Object.entries(values).forEach(([name, value]) => {
+        if (name === "services" && Array.isArray(value)) {
+          value.forEach((service) => {
+            const checkbox = contactForm.querySelector(
+              `input[name="services[]"][value="${CSS.escape(String(service))}"]`
+            );
+            if (checkbox instanceof HTMLInputElement) {
+              checkbox.checked = true;
+            }
+          });
+          return;
+        }
+
         const field = contactForm.elements.namedItem(name);
+
+        if (field instanceof RadioNodeList && typeof value === "string") {
+          Array.from(field).forEach((option) => {
+            if (option instanceof HTMLInputElement && option.value === value) {
+              option.checked = true;
+            }
+          });
+          return;
+        }
 
         if (
           (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
           && typeof value === "string"
           && field.type !== "checkbox"
+          && field.type !== "radio"
+          && field.type !== "file"
         ) {
           field.value = value;
         }
       });
 
+      syncInstallatieFormUi();
+
       let firstInvalidField = null;
 
       Object.entries(errors).forEach(([name, message]) => {
-        const field = contactForm.elements.namedItem(name);
         const error = document.querySelector(`#contact-${name}-error`);
-
-        if (
-          !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-          || !(error instanceof HTMLElement)
-          || typeof message !== "string"
-        ) {
+        if (!(error instanceof HTMLElement) || typeof message !== "string") {
           return;
         }
 
         error.textContent = message;
         error.hidden = false;
-        field.setAttribute("aria-invalid", "true");
-        field.setAttribute("aria-describedby", error.id);
-        firstInvalidField ??= field;
+
+        let field = contactForm.elements.namedItem(name);
+
+        if (name === "services") {
+          field = contactForm.querySelector('input[name="services[]"]');
+        }
+
+        if (field instanceof RadioNodeList) {
+          field = field[0] ?? null;
+        }
+
+        if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+          field.setAttribute("aria-invalid", "true");
+          field.setAttribute("aria-describedby", error.id);
+          firstInvalidField ??= field;
+        } else {
+          firstInvalidField ??= error;
+        }
       });
 
-      if (firstInvalidField) {
-        window.requestAnimationFrame(() => {
-          firstInvalidField.scrollIntoView({
-            block: "center",
-            behavior: reduceMotionQuery.matches ? "auto" : "smooth",
+      if (firstInvalidField instanceof HTMLElement) {
+        if (isInstallatieVoorbeeld) {
+          focusInstallatieError(firstInvalidField);
+        } else {
+          window.requestAnimationFrame(() => {
+            firstInvalidField.scrollIntoView({
+              block: "center",
+              behavior: reduceMotionQuery.matches ? "auto" : "smooth",
+            });
+            if (
+              firstInvalidField instanceof HTMLInputElement
+              || firstInvalidField instanceof HTMLTextAreaElement
+            ) {
+              firstInvalidField.focus({ preventScroll: true });
+            }
           });
-          firstInvalidField.focus({ preventScroll: true });
-        });
+        }
       }
     } catch {
       // De algemene foutmelding blijft zichtbaar als herstel niet beschikbaar is.
     }
   };
 
-  if (contactResult === "success") {
-    contactStatus.innerHTML = `
+  // "received" is de honeypot-status: zelfde bevestiging, maar consent.js telt die niet als conversie.
+  if (contactResult === "success" || contactResult === "received") {
+    contactStatus.innerHTML = isInstallatieVoorbeeld
+      ? `
+      <span class="form-status-icon" aria-hidden="true">✓</span>
+      <span class="form-status-kicker">Voorbeeld aangevraagd</span>
+      <strong>Bedankt, ik heb je aanvraag ontvangen.</strong>
+      <span>Ik controleer eerst of ik in jouw regio al voor een concurrent werk. Daarna maak ik een werkende voorbeeld-homepage en stuur ik je de link binnen één werkdag, per e-mail of WhatsApp. Wil je iets laten weten? Bel of app me op 06 21 22 88 84.</span>
+    `
+      : `
       <span class="form-status-icon" aria-hidden="true">✓</span>
       <span class="form-status-kicker">Bericht verzonden</span>
       <strong>Bedankt, ik heb je bericht ontvangen.</strong>

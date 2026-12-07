@@ -6,6 +6,8 @@ require_once __DIR__ . '/lib/http.php';
 require_once __DIR__ . '/lib/normalize.php';
 
 const CONTACT_STATE_TTL = 600;
+const CONTACT_ASSET_MAX_FILES = 5;
+const CONTACT_ASSET_MAX_BYTES = 3_145_728; // 3 MB per file
 
 function redirect_with_status(string $status, string $returnPath = '/'): void
 {
@@ -41,6 +43,12 @@ function contact_return_path(): string
     $allowedPaths = ['/', '/contact/', '/digitale-opname/', '/website-installatiebedrijf/', '/website-vernieuwen/'];
 
     return in_array($returnPath, $allowedPaths, true) ? $returnPath : '/';
+}
+
+function is_installatie_voorbeeld_form(): bool
+{
+    return clean_input('form_type', 40) === 'installatie-voorbeeld'
+        || contact_return_path() === '/website-installatiebedrijf/';
 }
 
 function start_form_session(): bool
@@ -107,6 +115,189 @@ function send_contact_state(): void
     exit;
 }
 
+function contact_allowed_services(): array
+{
+    return [
+        'cv en ketel',
+        'warmtepomp',
+        'airco',
+        'zonnepanelen',
+        'laadpaal en elektra',
+        'loodgieterswerk',
+        'anders',
+    ];
+}
+
+function contact_selected_services(): array
+{
+    $raw = $_POST['services'] ?? [];
+    if (!is_array($raw)) {
+        return [];
+    }
+
+    $allowed = contact_allowed_services();
+    $selected = [];
+
+    foreach ($raw as $value) {
+        $value = trim((string) $value);
+        if (in_array($value, $allowed, true) && !in_array($value, $selected, true)) {
+            $selected[] = $value;
+        }
+    }
+
+    return $selected;
+}
+
+function contact_looks_like_phone(string $value): bool
+{
+    $digits = preg_replace('/\D+/', '', $value) ?? '';
+
+    return strlen($digits) >= 9 && strlen($digits) <= 15;
+}
+
+/**
+ * @return list<array{name:string,type:string,content:string}>
+ */
+function contact_collect_assets(array &$errors): array
+{
+    if (!isset($_FILES['assets'])) {
+        return [];
+    }
+
+    $names = $_FILES['assets']['name'] ?? null;
+    $types = $_FILES['assets']['type'] ?? null;
+    $tmpNames = $_FILES['assets']['tmp_name'] ?? null;
+    $errorsList = $_FILES['assets']['error'] ?? null;
+    $sizes = $_FILES['assets']['size'] ?? null;
+
+    if (!is_array($names) || !is_array($tmpNames) || !is_array($errorsList) || !is_array($sizes)) {
+        return [];
+    }
+
+    $allowedMime = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        'image/gif' => 'gif',
+    ];
+
+    $attachments = [];
+    $count = count($names);
+
+    if ($count > CONTACT_ASSET_MAX_FILES) {
+        $errors['assets'] = 'Je kunt maximaal ' . CONTACT_ASSET_MAX_FILES . ' bestanden meesturen.';
+
+        return [];
+    }
+
+    for ($i = 0; $i < $count; $i++) {
+        $errorCode = (int) ($errorsList[$i] ?? UPLOAD_ERR_NO_FILE);
+
+        if ($errorCode === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+
+        if ($errorCode !== UPLOAD_ERR_OK) {
+            $errors['assets'] = 'Een of meer bestanden konden niet worden geüpload. Probeer het opnieuw.';
+
+            return [];
+        }
+
+        $size = (int) ($sizes[$i] ?? 0);
+        $tmp = (string) ($tmpNames[$i] ?? '');
+        $originalName = basename((string) ($names[$i] ?? 'bestand'));
+
+        if ($tmp === '' || !is_uploaded_file($tmp)) {
+            $errors['assets'] = 'Een of meer bestanden konden niet worden geüpload. Probeer het opnieuw.';
+
+            return [];
+        }
+
+        if ($size <= 0 || $size > CONTACT_ASSET_MAX_BYTES) {
+            $errors['assets'] = 'Elk bestand mag maximaal 3 MB zijn.';
+
+            return [];
+        }
+
+        $mime = '';
+        if (class_exists('finfo')) {
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $mime = (string) $finfo->file($tmp);
+        } elseif (function_exists('mime_content_type')) {
+            $mime = (string) mime_content_type($tmp);
+        }
+
+        if (!isset($allowedMime[$mime])) {
+            $errors['assets'] = 'Stuur alleen afbeeldingen (jpg, png, webp of gif).';
+
+            return [];
+        }
+
+        $content = file_get_contents($tmp);
+        if ($content === false) {
+            $errors['assets'] = 'Een of meer bestanden konden niet worden gelezen. Probeer het opnieuw.';
+
+            return [];
+        }
+
+        $safeName = preg_replace('/[^A-Za-z0-9._-]+/', '-', $originalName) ?? 'bestand';
+        $safeName = trim($safeName, '-') ?: ('bestand.' . $allowedMime[$mime]);
+
+        $attachments[] = [
+            'name' => $safeName,
+            'type' => $mime,
+            'content' => $content,
+        ];
+    }
+
+    return $attachments;
+}
+
+/**
+ * @param list<array{name:string,type:string,content:string}> $attachments
+ */
+function contact_send_mail(string $to, string $subject, string $body, ?string $replyTo, array $attachments = []): bool
+{
+    $headers = [
+        'MIME-Version: 1.0',
+        'From: JP Web Creation website <info@jpwebcreation.nl>',
+    ];
+
+    if ($replyTo !== null && $replyTo !== '') {
+        $headers[] = 'Reply-To: ' . str_replace(["\r", "\n"], '', $replyTo);
+    }
+
+    if ($attachments === []) {
+        $headers[] = 'Content-Type: text/plain; charset=UTF-8';
+
+        return mail($to, $subject, $body, implode("\r\n", $headers));
+    }
+
+    $boundary = 'jpweb_' . bin2hex(random_bytes(12));
+    $headers[] = 'Content-Type: multipart/mixed; boundary="' . $boundary . '"';
+
+    $parts = [];
+    $parts[] = '--' . $boundary;
+    $parts[] = 'Content-Type: text/plain; charset=UTF-8';
+    $parts[] = 'Content-Transfer-Encoding: 8bit';
+    $parts[] = '';
+    $parts[] = $body;
+
+    foreach ($attachments as $attachment) {
+        $parts[] = '--' . $boundary;
+        $parts[] = 'Content-Type: ' . $attachment['type'] . '; name="' . $attachment['name'] . '"';
+        $parts[] = 'Content-Transfer-Encoding: base64';
+        $parts[] = 'Content-Disposition: attachment; filename="' . $attachment['name'] . '"';
+        $parts[] = '';
+        $parts[] = chunk_split(base64_encode($attachment['content']));
+    }
+
+    $parts[] = '--' . $boundary . '--';
+    $parts[] = '';
+
+    return mail($to, $subject, implode("\r\n", $parts), implode("\r\n", $headers));
+}
+
 $allowedHosts = ['jpwebcreation.nl', 'www.jpwebcreation.nl', 'test.jpwebcreation.nl'];
 $requestHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
 $requestHost = preg_replace('/:\d+$/', '', $requestHost) ?? '';
@@ -136,8 +327,142 @@ if ($requestMethod !== 'POST') {
 
 $returnPath = contact_return_path();
 
-if (clean_input('website', 200) !== '') {
-    redirect_with_status('success', $returnPath);
+// Honeypot: nieuwe naam hp_bevestig (autofill vult 'website' vaak). Oude naam nog meenemen.
+// Bot krijgt een gewone bevestiging met status "received", zodat de conversie
+// (contact_form_success) alleen na een echte verzending afgaat.
+if (clean_input('hp_bevestig', 200) !== '' || clean_input('website', 200) !== '') {
+    redirect_with_status('received', $returnPath);
+}
+
+$privacyAccepted = (string) ($_POST['privacy'] ?? '') === 'accepted';
+$errors = [];
+
+if (is_installatie_voorbeeld_form()) {
+    $name = clean_input('name', 120);
+    $company = clean_input('company', 160);
+    $area = clean_input('area', 160);
+    $services = contact_selected_services();
+    $hasWebsite = clean_input('has_website', 10);
+    $currentWebsite = clean_input('current_website', 300);
+    $deliveryMethod = clean_input('delivery_method', 20);
+    $deliveryContact = clean_input('delivery_contact', 254);
+    $phone = clean_input('phone', 40);
+    $goal = clean_input('goal', 2000);
+    $attachments = contact_collect_assets($errors);
+
+    if (input_length($name) < 2) {
+        $errors['name'] = 'Vul je naam in.';
+    }
+
+    if (input_length($company) < 2) {
+        $errors['company'] = 'Vul de naam van je bedrijf in.';
+    }
+
+    if (input_length($area) < 2) {
+        $errors['area'] = 'Vul je plaats of werkgebied in.';
+    }
+
+    if ($services === []) {
+        $errors['services'] = 'Kies minstens één vakgebied.';
+    }
+
+    if ($hasWebsite !== 'yes' && $hasWebsite !== 'no') {
+        $errors['has_website'] = 'Kies of je al een website hebt.';
+    }
+
+    if ($hasWebsite === 'yes') {
+        if ($currentWebsite === '' || !filter_var($currentWebsite, FILTER_VALIDATE_URL)) {
+            $errors['current_website'] = 'Vul een geldige url in, of kies "Nee, nog geen site".';
+        }
+    } else {
+        $currentWebsite = '';
+    }
+
+    if ($deliveryMethod !== 'email' && $deliveryMethod !== 'whatsapp') {
+        $errors['delivery_method'] = 'Kies e-mail of WhatsApp.';
+    }
+
+    $replyTo = null;
+
+    if ($deliveryMethod === 'email') {
+        if (!filter_var($deliveryContact, FILTER_VALIDATE_EMAIL)) {
+            $errors['delivery_contact'] = 'Vul een geldig e-mailadres in.';
+        } else {
+            $replyTo = $deliveryContact;
+        }
+    } elseif ($deliveryMethod === 'whatsapp') {
+        if (!contact_looks_like_phone($deliveryContact)) {
+            $errors['delivery_contact'] = 'Vul een geldig 06-nummer in voor WhatsApp.';
+        }
+    }
+
+    if (!$privacyAccepted) {
+        $errors['privacy'] = 'Geef toestemming om je voorbeeld te maken en contact op te nemen.';
+    }
+
+    if ($errors !== []) {
+        store_contact_state([
+            'name' => $name,
+            'company' => $company,
+            'area' => $area,
+            'services' => $services,
+            'has_website' => $hasWebsite,
+            'current_website' => $currentWebsite,
+            'delivery_method' => $deliveryMethod,
+            'delivery_contact' => $deliveryContact,
+            'phone' => $phone,
+            'goal' => $goal,
+        ], $errors);
+        redirect_with_status('invalid', $returnPath);
+    }
+
+    $clientIp = ai_scan_client_ip();
+
+    if (random_int(1, 50) === 1) {
+        contact_rate_cleanup(sys_get_temp_dir(), 86400);
+    }
+
+    $rateLimitFile = sys_get_temp_dir() . '/jpweb-contact-' . ai_scan_ip_hash($clientIp);
+
+    if (is_file($rateLimitFile) && (time() - (int) filemtime($rateLimitFile)) < 30) {
+        redirect_with_status('wait', $returnPath);
+    }
+
+    @touch($rateLimitFile);
+
+    $subjectLabel = 'Voorbeeldaanvraag: ' . $company . ', ' . $area;
+    $subject = $subjectLabel;
+
+    if (function_exists('mb_encode_mimeheader')) {
+        $subject = mb_encode_mimeheader($subject, 'UTF-8');
+    }
+
+    $websiteLine = $hasWebsite === 'yes'
+        ? $currentWebsite
+        : 'Nee, nog geen site';
+
+    $deliveryLabel = $deliveryMethod === 'whatsapp' ? 'WhatsApp' : 'E-mail';
+    $attachmentNames = array_map(static fn(array $file): string => $file['name'], $attachments);
+
+    $body = implode("\n", [
+        $subjectLabel,
+        '',
+        'Naam: ' . $name,
+        'Bedrijf: ' . $company,
+        'Plaats of werkgebied: ' . $area,
+        'Wat doe je?: ' . implode(', ', $services),
+        'Huidige website: ' . $websiteLine,
+        'Voorbeeld sturen via: ' . $deliveryLabel,
+        'Contact voor voorbeeld: ' . $deliveryContact,
+        'Telefoon (optioneel): ' . ($phone !== '' ? $phone : '-'),
+        'Bijlagen: ' . ($attachmentNames !== [] ? implode(', ', $attachmentNames) : '-'),
+        '',
+        'Wat moet de website vooral doen?:',
+        $goal !== '' ? $goal : '-',
+    ]);
+
+    $sent = contact_send_mail('info@jpwebcreation.nl', $subject, $body, $replyTo, $attachments);
+    redirect_with_status($sent ? 'success' : 'error', $returnPath);
 }
 
 $name = clean_input('name', 120);
@@ -145,9 +470,6 @@ $company = clean_input('company', 160);
 $email = clean_input('email', 254);
 $phone = clean_input('phone', 40);
 $message = clean_input('message', 5000);
-$privacyAccepted = (string) ($_POST['privacy'] ?? '') === 'accepted';
-
-$errors = [];
 
 if (input_length($name) < 2) {
     $errors['name'] = 'Vul je naam in.';
@@ -217,13 +539,6 @@ $body = implode("\n", [
     $message,
 ]);
 
-$headers = implode("\r\n", [
-    'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8',
-    'From: JP Web Creation website <info@jpwebcreation.nl>',
-    'Reply-To: ' . $safeEmail,
-]);
-
-$sent = mail('info@jpwebcreation.nl', $subject, $body, $headers);
+$sent = contact_send_mail('info@jpwebcreation.nl', $subject, $body, $safeEmail);
 
 redirect_with_status($sent ? 'success' : 'error', $returnPath);
