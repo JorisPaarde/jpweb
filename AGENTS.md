@@ -58,8 +58,9 @@ Alle pagina's gebruiken hetzelfde hoofdmenu: Websites (`/#diensten`), Werk
 (`/#werk`), Prijzen (`/#kosten`), Over mij (`/#over-mij`), AI (`/ai/`), Blog
 (`/blog/`), Contact (`/contact/`, op de homepage `#contact`). Uitzondering:
 `/website-installatiebedrijf/` heeft voor Google Ads een eigen menu met
-alleen ankers binnen de pagina. AI-vindbaarheid en Digitale Opname zijn
-bereikbaar via `/ai/` en de homepage, niet via het hoofdmenu.
+alleen ankers binnen de pagina. AI-vindbaarheid, Digitale Opname en `/website-vernieuwen/` zijn
+bereikbaar via de homepage (en `/website-vernieuwen/` ook via Meer werk
+en het blogartikel over WordPress verbeteren), niet via het hoofdmenu.
 
 ## Project Screenshot Carousels
 

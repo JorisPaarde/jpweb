@@ -490,7 +490,28 @@
             <input type="hidden" name="return_to" value="/website-installatiebedrijf/">
             <input type="hidden" name="form_type" value="installatie-voorbeeld">
             <p id="contact-status" class="form-status" role="status" aria-live="polite" hidden></p>
-
+            <div class="form-row">
+              <label>
+                Naam
+                <input id="contact-name" type="text" name="name" autocomplete="name" maxlength="120" required>
+                <span id="contact-name-error" class="field-error" hidden></span>
+              </label>
+              <label>
+                <span class="field-caption">Bedrijf <span class="optional">(optioneel)</span></span>
+                <input id="contact-company" type="text" name="company" autocomplete="organization" maxlength="160">
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                E-mailadres
+                <input id="contact-email" type="email" name="email" autocomplete="email" maxlength="254" required>
+                <span id="contact-email-error" class="field-error" hidden></span>
+              </label>
+              <label>
+                <span class="field-caption">Telefoonnummer <span class="optional">(optioneel)</span></span>
+                <input id="contact-phone" type="tel" name="phone" autocomplete="tel" maxlength="40">
+              </label>
+            </div>
             <label>
               Je naam
               <span class="field-hint">Zodat ik je kan aanspreken in het bericht waarmee ik de link stuur.</span>

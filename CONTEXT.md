@@ -367,3 +367,21 @@ Opbouw en vaste regels staan in `AGENTS.md` (secties Homepage en Menu). De
 vier projectrijen koos Joris zelf: Haveka Installatie, Mike's Pianoshow,
 Supper omzetdashboard en Gratis planten. Joris bevestigde dat "AI-workshops
 voor gemeente Leiden en gemeente Haarlem" bij de klantnamen mag staan.
+
+## Dienstpagina website laten maken of vernieuwen (4 december 2026)
+
+`/website-vernieuwen/` is de dienstpagina waar Google-bedrijfsprofielposts
+naartoe linken: website laten maken of vernieuwen voor zzp'ers en kleine
+bedrijven (1–5 pagina's) in Amsterdam, Haarlem, Hoofddorp, Heemstede en
+Beverwijk. De pagina is indexeerbaar en staat in de sitemap.
+
+Interne links: op de homepage in de dienstenblokken websites en onderhoud,
+als compacte link onder Meer werk, en in het blogartikel over een WordPress-
+website verbeteren of opnieuw laten maken. Bewust niet in het hoofdmenu.
+
+Prijzen op de pagina zijn de algemene vanafprijzen van de site: website
+vanaf €750, complete site vanaf €1.400, maatwerk vanaf €2.000, excl. btw.
+In de paginatekst geen extra huisadres of telefoon als oproep tot actie;
+contact loopt via het formulier en mail. Het standaardhoofdmenu, de
+telefoonlink in de header en de sitebrede footer blijven staan.
+
