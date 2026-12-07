@@ -450,7 +450,8 @@ if (contactStatus) {
     }
   };
 
-  if (contactResult === "success") {
+  // "received" is de honeypot-status: zelfde bevestiging, maar consent.js telt die niet als conversie.
+  if (contactResult === "success" || contactResult === "received") {
     contactStatus.innerHTML = isInstallatieVoorbeeld
       ? `
       <span class="form-status-icon" aria-hidden="true">✓</span>

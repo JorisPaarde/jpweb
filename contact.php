@@ -328,8 +328,10 @@ if ($requestMethod !== 'POST') {
 $returnPath = contact_return_path();
 
 // Honeypot: nieuwe naam hp_bevestig (autofill vult 'website' vaak). Oude naam nog meenemen.
+// Bot krijgt een gewone bevestiging met status "received", zodat de conversie
+// (contact_form_success) alleen na een echte verzending afgaat.
 if (clean_input('hp_bevestig', 200) !== '' || clean_input('website', 200) !== '') {
-    redirect_with_status('success', $returnPath);
+    redirect_with_status('received', $returnPath);
 }
 
 $privacyAccepted = (string) ($_POST['privacy'] ?? '') === 'accepted';
