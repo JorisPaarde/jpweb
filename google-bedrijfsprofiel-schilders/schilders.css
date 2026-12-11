@@ -32,11 +32,17 @@ body.landing-schilders .brand {
   min-height: 44px;
 }
 
-body.landing-schilders .site-nav a,
-body.landing-schilders .header-phone,
+/* Geen display-override op .header-phone / .nav-phone: die volgen de
+   sitebrede headerregels (desktop telefoon rechts, mobiel alleen in menu). */
+body.landing-schilders .site-nav a:not(.nav-phone),
 body.landing-schilders .footer-cookie-link,
 body.landing-schilders .footer-links a {
   display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+body.landing-schilders .header-phone {
   align-items: center;
   min-height: 44px;
 }
@@ -54,8 +60,28 @@ body.landing-schilders .gbp-map-frame {
   overflow-x: clip;
 }
 
+/* Eyebrow + H2 gestapeld, niet naast elkaar in een smalle flexkolom */
+body.landing-schilders .gbp-map-section .section-heading,
+body.landing-schilders #reviews .section-heading {
+  display: block;
+  max-width: 720px;
+}
+
+body.landing-schilders .gbp-map-section .section-heading > p:not(.eyebrow),
+body.landing-schilders #reviews .section-heading > p:not(.eyebrow) {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: var(--type-body-large);
+}
+
 body.landing-schilders .ai-hero {
   align-items: start;
+}
+
+@media (max-width: 1199px) {
+  body.landing-schilders .ai-hero {
+    padding-top: clamp(128px, 30vw, 156px);
+  }
 }
 
 body.landing-schilders #landing-title {
@@ -74,6 +100,10 @@ body.landing-schilders .landing-hero-note {
 
 body.landing-schilders .section {
   padding-bottom: clamp(56px, 8vw, 96px);
+}
+
+body.landing-schilders main section[id] {
+  scroll-margin-top: 110px;
 }
 
 .gbp-price-pill {
@@ -477,7 +507,7 @@ body.landing-schilders .section {
 
 .gbp-link-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 1fr;
   gap: 10px;
   align-items: stretch;
 }
@@ -490,7 +520,9 @@ body.landing-schilders .section {
   background: var(--paper);
   color: var(--ink);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
+  letter-spacing: 0;
+  overflow-x: auto;
 }
 
 .gbp-link-row button,
@@ -583,6 +615,17 @@ body.landing-schilders .section {
   border-top: 1px solid var(--line);
   box-shadow: 0 -10px 30px rgba(24, 32, 29, 0.08);
   pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity 180ms ease, transform 180ms ease, visibility 180ms ease;
+}
+
+.gbp-float-cta.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
 }
 
 .gbp-float-cta-inner {
@@ -592,7 +635,6 @@ body.landing-schilders .section {
   align-items: center;
   justify-content: space-between;
   width: min(100%, 920px);
-  pointer-events: auto;
 }
 
 .gbp-float-cta-copy {
@@ -673,10 +715,6 @@ body.landing-schilders .section {
 }
 
 @media (max-width: 520px) {
-  .gbp-link-row {
-    grid-template-columns: 1fr;
-  }
-
   .gbp-map-center-label {
     font-size: 0.66rem;
   }
@@ -695,6 +733,10 @@ body.landing-schilders .section {
 
 @media (prefers-reduced-motion: reduce) {
   .gbp-map-dot {
+    transition: none;
+  }
+
+  .gbp-float-cta {
     transition: none;
   }
 }

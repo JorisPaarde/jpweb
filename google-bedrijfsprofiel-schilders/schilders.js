@@ -371,16 +371,37 @@
     var bar = document.querySelector(".gbp-float-cta");
     if (!bar) return;
 
-    var sync = function () {
+    var heroCta = document.querySelector(".ai-hero-actions .button.primary");
+    var syncHeight = function () {
       var h = Math.ceil(bar.getBoundingClientRect().height);
-      document.documentElement.style.setProperty("--gbp-float-h", h + "px");
+      document.documentElement.style.setProperty("--gbp-float-h", Math.max(h, 64) + "px");
     };
 
-    sync();
-    window.addEventListener("resize", sync);
+    var setVisible = function (visible) {
+      bar.classList.toggle("is-visible", !!visible);
+      bar.setAttribute("aria-hidden", visible ? "false" : "true");
+    };
+
+    setVisible(false);
+    syncHeight();
+    window.addEventListener("resize", syncHeight);
     if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(sync).observe(bar);
+      new ResizeObserver(syncHeight).observe(bar);
     }
+
+    if (!heroCta || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        var entry = entries[0];
+        setVisible(!(entry && entry.isIntersecting));
+      },
+      { threshold: 0, rootMargin: "0px" }
+    );
+    observer.observe(heroCta);
   }
 
   document.addEventListener("DOMContentLoaded", function () {
