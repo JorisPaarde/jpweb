@@ -5,6 +5,32 @@ declare(strict_types=1);
 require_once __DIR__ . '/http.php';
 require_once __DIR__ . '/normalize.php';
 
+/** Validate an optional public domain URL without fetching or rewriting it. */
+function profielcheck_valid_website(string $value): bool
+{
+    if ($value === '') {
+        return true;
+    }
+    if (strlen($value) > 2048
+        || preg_match('/[^A-Za-z0-9\-._~:\/?#\[\]@!$&\x27()*+,;=%]/', $value)
+        || preg_match('/%(?![0-9a-f]{2})|%(?:0[0-9a-f]|1[0-9a-f]|7f)/i', $value)) {
+        return false;
+    }
+    $url = preg_match('~^https?://~i', $value) ? $value : 'https://' . $value;
+    if (!filter_var($url, FILTER_VALIDATE_URL)) {
+        return false;
+    }
+    $parts = parse_url($url);
+    if ($parts === false || isset($parts['user']) || isset($parts['pass'])) {
+        return false;
+    }
+    $host = $parts['host'] ?? '';
+    return strlen($host) <= 253 && (bool) preg_match(
+        '/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/i',
+        $host
+    );
+}
+
 /** No form data is stored: only a timestamp per hashed IP (IPv6 /64). */
 function profielcheck_reserve(string $ip): bool
 {
@@ -40,6 +66,7 @@ function profielcheck_mail(array $values): bool
         'Nieuwe aanvraag via /profielcheck/.', '',
         'Bedrijfsnaam: ' . $values['company'],
         'Plaats: ' . $values['place'],
+        'Website: ' . (($values['website'] ?? '') !== '' ? $values['website'] : '(niet ingevuld)'),
         'E-mail: ' . $replyTo, '',
         'Het rapport wordt later door Joris gemaakt en verstuurd.',
     ]);
@@ -65,12 +92,10 @@ function profielcheck_mail(array $values): bool
 /** Inline errors preserve values without sessions, URLs, analytics or browser storage. */
 function profielcheck_submit(array $post, string $ip): array
 {
-    foreach (['hp_bevestig', 'website'] as $key) {
-        if (isset($post[$key]) && (!is_string($post[$key]) || trim($post[$key]) !== '')) {
-            return ['received' => true, 'values' => [], 'errors' => []];
-        }
+    if (isset($post['hp_bevestig']) && (!is_string($post['hp_bevestig']) || trim($post['hp_bevestig']) !== '')) {
+        return ['received' => true, 'values' => [], 'errors' => []];
     }
-    $values = [];
+    $values = ['company' => '', 'place' => '', 'website' => '', 'email' => ''];
     $errors = [];
     foreach (['company' => 160, 'place' => 160, 'email' => 254] as $key => $max) {
         $raw = is_string($post[$key] ?? null) ? trim($post[$key]) : '';
@@ -86,6 +111,11 @@ function profielcheck_submit(array $post, string $ip): array
     }
     if (!filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
         $errors['email'] = 'Vul een geldig e-mailadres in.';
+    }
+    $values['website'] = is_string($post['website'] ?? null) ? trim($post['website']) : '';
+    if ((isset($post['website']) && !is_string($post['website']))
+        || !profielcheck_valid_website($values['website'])) {
+        $errors['website'] = 'Vul een geldig websiteadres in, bijvoorbeeld https://mijnbedrijf.nl.';
     }
     if ($errors !== []) {
         return ['received' => false, 'values' => $values, 'errors' => $errors];
