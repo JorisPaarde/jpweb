@@ -45,7 +45,7 @@ $firstError = isset($errors['form']) ? 'form' : array_key_first(array_intersect_
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg?v=20260714" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css?v=101">
-  <link rel="stylesheet" href="/profielcheck/profielcheck.css?v=1">
+  <link rel="stylesheet" href="/profielcheck/profielcheck.css?v=2">
 </head>
 <body class="profielcheck-page">
   <header class="check-header">
@@ -60,6 +60,7 @@ $firstError = isset($errors['form']) ? 'form' : array_key_first(array_intersect_
       <p class="check-eyebrow">Aanvraag ontvangen</p>
       <h1 id="check-title">Bedankt voor je aanvraag.</h1>
       <p class="check-intro">Ik maak je vindbaarheidsrapport en stuur het naar je e-mailadres. Je hoeft nu niets meer te doen.</p>
+      <p class="check-next">Wil je dat ik je Google-bedrijfsprofiel voortaan bijhoud? <a href="/profielbeheer/">Bekijk Profielbeheer</a>.</p>
       <a class="check-home" href="/">Naar JP Web Creation <span aria-hidden="true">↗</span></a>
       <?php else: ?>
       <p class="check-eyebrow">Gratis · Zonder verplichtingen</p>

@@ -70,6 +70,13 @@
 }
 .check-card .button:hover { background: #eeb966; }
 .check-privacy { margin: 16px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.check-next {
+  margin: 0 0 26px;
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+  line-height: 1.65;
+}
+.check-next a { font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 .check-privacy a, .check-home { text-decoration: underline; text-underline-offset: 3px; }
 .check-footer { padding: 0 24px 28px; color: var(--muted); font-size: 12px; text-align: center; }
 .check-error-summary { padding: 14px; background: var(--paper); border-left: 3px solid var(--coral); }
