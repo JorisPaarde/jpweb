@@ -59,6 +59,8 @@ for url in urls:
     assert u.scheme == "https" and u.netloc == "jpwebcreation.nl", url
     p = root / u.path.lstrip("/")
     p = p / "index.html" if u.path.endswith("/") else p
+    if not p.exists() and p.name == "index.html" and p.with_name("index.php").exists():
+        p = p.with_name("index.php")
     s = p.read_text()
     h = Head()
     h.feed(s)
