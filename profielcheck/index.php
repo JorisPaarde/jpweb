@@ -44,7 +44,7 @@ $firstError = isset($errors['form']) ? 'form' : array_key_first(array_intersect_
   <meta property="og:image" content="https://jpwebcreation.nl/assets/social/jpwebcreation-og.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg?v=20260714" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css?v=101">
+  <link rel="stylesheet" href="/styles.css?v=102">
   <link rel="stylesheet" href="/profielcheck/profielcheck.css?v=2">
 </head>
 <body class="profielcheck-page">

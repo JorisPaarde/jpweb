@@ -65,7 +65,7 @@ $fields = [
     <link rel="icon" href="/favicon-32.png?v=20260714" sizes="32x32" type="image/png">
     <link rel="shortcut icon" href="/favicon.ico?v=20260714" type="image/x-icon">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260714">
-    <link rel="stylesheet" href="/styles.css?v=100">
+    <link rel="stylesheet" href="/styles.css?v=102">
     <link rel="stylesheet" href="/profielbeheer/profielbeheer.css?v=1">
     <script type="application/ld+json">
       {
