@@ -48,6 +48,9 @@ RedirectMatch 404 (?i)^/assets/wie-ik-ben(?:/|$)
   # Alleen een expliciet aangevraagde index.html, nooit de interne DirectoryIndex.
   RewriteCond %{THE_REQUEST} \s/+(.*/)?index\.html(?:[?\s]) [NC]
   RewriteRule ^(.*/)?index\.html$ /$1 [R=301,L,NE]
+
+  # Branded korte links: /s/<slug> -> s/index.php.
+  RewriteRule ^s/([a-z0-9_-]+)/?$ s/index.php?slug=$1 [L,QSA,NC]
 </IfModule>
 
 # Oude WordPress-routes gaan rechtstreeks naar hun definitieve bestemming.
