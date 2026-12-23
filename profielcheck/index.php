@@ -43,11 +43,35 @@ $firstError = isset($errors['form']) ? 'form' : array_key_first(array_intersect_
   <meta property="og:url" content="https://jpwebcreation.nl/profielcheck/">
   <meta property="og:image" content="https://jpwebcreation.nl/assets/social/jpwebcreation-og.jpg">
   <meta name="twitter:card" content="summary_large_image">
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500});
+    (function () {
+      try {
+        var c = JSON.parse(localStorage.getItem('jpwc_consent') || 'null');
+        if (c && c.v === 1 && Date.now() - c.ts < 31536000000) {
+          var ads = c.ads ? 'granted' : 'denied';
+          gtag('consent', 'update', {analytics_storage: c.analytics ? 'granted' : 'denied', ad_storage: ads, ad_user_data: ads, ad_personalization: ads});
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-WQ8RDBNK');</script>
+  <!-- End Google Tag Manager -->
   <link rel="icon" href="/favicon.svg?v=20260714" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css?v=102">
   <link rel="stylesheet" href="/profielcheck/profielcheck.css?v=2">
 </head>
 <body class="profielcheck-page">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WQ8RDBNK" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
   <header class="check-header">
     <a class="brand" href="/" aria-label="JP Web Creation home">
       <img src="/assets/logo/logo-mark.svg" alt="" width="38" height="38">
@@ -90,5 +114,6 @@ $firstError = isset($errors['form']) ? 'form' : array_key_first(array_intersect_
     </section>
   </main>
   <footer class="check-footer">Een persoonlijke check door Joris · JP Web Creation</footer>
+  <script defer src="/assets/js/jpwc-meet.js" data-pagina="profielcheck"></script>
 </body>
 </html>

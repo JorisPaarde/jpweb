@@ -828,6 +828,7 @@ require __DIR__ . '/housekeeping_routes_test.php';
 require __DIR__ . '/password_reset_test.php';
 require __DIR__ . '/client_ip_test.php';
 require __DIR__ . '/login_next_test.php';
+require __DIR__ . '/test-jpwc-meting.php';
 require __DIR__ . '/internal_test_emails_test.php';
 require __DIR__ . '/testronde_1019_test.php';
 require __DIR__ . '/wie_ik_ben_gate_test.php';

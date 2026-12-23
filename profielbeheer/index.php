@@ -67,6 +67,27 @@ $fields = [
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260714">
     <link rel="stylesheet" href="/styles.css?v=102">
     <link rel="stylesheet" href="/profielbeheer/profielbeheer.css?v=1">
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500});
+      (function () {
+        try {
+          var c = JSON.parse(localStorage.getItem('jpwc_consent') || 'null');
+          if (c && c.v === 1 && Date.now() - c.ts < 31536000000) {
+            var ads = c.ads ? 'granted' : 'denied';
+            gtag('consent', 'update', {analytics_storage: c.analytics ? 'granted' : 'denied', ad_storage: ads, ad_user_data: ads, ad_personalization: ads});
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-WQ8RDBNK');</script>
+    <!-- End Google Tag Manager -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -92,6 +113,9 @@ $fields = [
     </script>
   </head>
   <body class="project-page profielbeheer-page">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WQ8RDBNK" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
     <header class="site-header">
       <a class="brand" href="/" aria-label="JP Web Creation home">
         <span class="brand-mark" aria-hidden="true">
@@ -270,5 +294,6 @@ $fields = [
     </footer>
     <script src="/script.js?v=24"></script>
     <script src="/consent.js?v=2" defer></script>
+    <script defer src="/assets/js/jpwc-meet.js" data-pagina="profielbeheer"></script>
   </body>
 </html>
