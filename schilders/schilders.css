@@ -86,8 +86,21 @@ body.landing-schilders .schilders-hero {
   padding: 108px var(--site-gutter) clamp(48px, 6vw, 72px);
 }
 
+/* Single-column hero: full-bleed green band; constrain only the copy. */
 body.landing-schilders .schilders-hero-single {
-  grid-template-columns: minmax(0, 1fr);
+  display: block;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  grid-template-columns: none;
+  justify-content: start;
+  /* Even dark band edge-to-edge — avoid a pale right glow that reads as empty white. */
+  background:
+    radial-gradient(circle at 18% 20%, rgba(231, 173, 82, 0.16), transparent 28%),
+    linear-gradient(135deg, var(--green-dark) 0%, #1f453a 55%, #244f42 100%);
+}
+
+body.landing-schilders .schilders-hero-single .ai-hero-copy {
   max-width: 48rem;
 }
 
@@ -468,6 +481,23 @@ body.landing-schilders .schilders-voorbeeld-button {
   cursor: default;
 }
 
+/* Leesbare contrast in licht voorbeeldblok (niet de witte ghost-stijl van de donkere hero). */
+body.landing-schilders .schilders-voorbeeld-actions .button.ghost,
+body.landing-schilders .schilders-voorbeeld-actions .schilders-voorbeeld-button {
+  color: #1c2b22;
+  background: #fff;
+  border: 1px solid rgba(28, 43, 34, 0.28);
+  opacity: 1;
+  cursor: default;
+}
+
+body.landing-schilders .schilders-voorbeeld-actions .button.ghost:first-child,
+body.landing-schilders .schilders-voorbeeld-actions .schilders-voorbeeld-button:first-child {
+  color: #1c2b22;
+  background: #e5ad4d;
+  border-color: #e5ad4d;
+}
+
 body.landing-schilders .schilders-voorbeeld-note {
   margin: 10px 0 0;
   color: var(--muted);
@@ -550,13 +580,15 @@ body.landing-schilders .schilders-product-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(16px, 2.5vw, 28px);
+  align-items: stretch;
   max-width: 52rem;
 }
 
 body.landing-schilders .schilders-product-card {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
-  align-content: start;
+  height: 100%;
   padding: 20px 18px;
   border: 1px solid rgba(20, 48, 36, 0.14);
   border-radius: 14px;
@@ -582,8 +614,8 @@ body.landing-schilders .schilders-product-price {
 }
 
 body.landing-schilders .schilders-product-card .button {
-  justify-self: start;
-  margin-top: 4px;
+  align-self: flex-start;
+  margin-top: auto;
 }
 
 body.landing-schilders .schilders-voorbeeld-actions {
