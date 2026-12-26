@@ -1,0 +1,126 @@
+/* Voorrangslijst schilders — page-specific layout on top of styles.css */
+
+body.landing-schilders .schilders-hero {
+  min-height: auto;
+  padding-bottom: clamp(56px, 8vw, 96px);
+}
+
+body.landing-schilders .schilders-hero .ai-hero-copy > p:not(.eyebrow):not(.landing-hero-note) {
+  max-width: 38rem;
+}
+
+body.landing-schilders .ai-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+body.landing-schilders .ai-hero-actions .button {
+  min-height: 48px;
+}
+
+body.landing-schilders .ai-process-card ol {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+body.landing-schilders .ai-process-card li {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+body.landing-schilders .ai-process-card li span {
+  color: var(--amber);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+body.landing-schilders .ai-process-card li strong {
+  font-size: 1.02rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+body.landing-schilders .schilders-waitlist {
+  scroll-margin-top: 96px;
+}
+
+body.landing-schilders .schilders-waitlist[hidden] {
+  display: none;
+}
+
+body.landing-schilders .schilders-waitlist.is-open {
+  animation: schilders-waitlist-in 420ms ease-out both;
+}
+
+body.landing-schilders .schilders-waitlist-intro {
+  max-width: 40rem;
+  margin-bottom: 28px;
+}
+
+body.landing-schilders .contact-form .form-check-grid-single {
+  grid-template-columns: 1fr;
+}
+
+body.landing-schilders .contact-form .form-check {
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+body.landing-schilders .contact-form .form-check:has(input:checked) {
+  border-color: rgba(231, 173, 82, 0.7);
+  background: rgba(231, 173, 82, 0.12);
+}
+
+body.landing-schilders .landing-contact-eyebrow {
+  margin-bottom: 8px;
+}
+
+@keyframes schilders-waitlist-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.landing-schilders .schilders-waitlist.is-open {
+    animation: none;
+  }
+}
+
+@media (max-width: 900px) {
+  body.landing-schilders .schilders-hero {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    padding-top: clamp(112px, 22vw, 140px);
+  }
+
+  body.landing-schilders .ai-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.landing-schilders .ai-hero-actions .button {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  body.landing-schilders #schilders-title {
+    font-size: clamp(2.35rem, 11vw, 3.1rem);
+  }
+}

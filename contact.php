@@ -40,7 +40,14 @@ function input_length(string $value): int
 function contact_return_path(): string
 {
     $returnPath = (string) ($_POST['return_to'] ?? '/');
-    $allowedPaths = ['/', '/contact/', '/digitale-opname/', '/website-installatiebedrijf/', '/website-vernieuwen/'];
+    $allowedPaths = [
+        '/',
+        '/contact/',
+        '/digitale-opname/',
+        '/website-installatiebedrijf/',
+        '/website-vernieuwen/',
+        '/schilders/',
+    ];
 
     return in_array($returnPath, $allowedPaths, true) ? $returnPath : '/';
 }
@@ -49,6 +56,52 @@ function is_installatie_voorbeeld_form(): bool
 {
     return clean_input('form_type', 40) === 'installatie-voorbeeld'
         || contact_return_path() === '/website-installatiebedrijf/';
+}
+
+function is_schilders_voorrang_form(): bool
+{
+    return clean_input('form_type', 40) === 'schilders-voorrang'
+        || contact_return_path() === '/schilders/';
+}
+
+/**
+ * @return array<string, array<string, string>>
+ */
+function schilders_voorrang_options(): array
+{
+    return [
+        'situatie' => [
+            'zzp' => 'Zzp-schilder',
+            'team-2-5' => '2–5 schilders',
+            'team-meer-5' => 'Meer dan 5 schilders',
+        ],
+        'uitkomst' => [
+            'vollere-agenda' => 'Vollere agenda in rustige maanden',
+            'betere-klussen' => 'Betere particuliere klussen',
+            'minder-tijd-offertes' => 'Minder tijd kwijt aan opnames & offertes',
+            'google-op-orde' => 'Alles op orde via Google',
+        ],
+        'obstakel' => [
+            'werkspot-trustoo' => 'Werkspot of Trustoo te duur of prijsvechters',
+            'geen-tijd' => 'Geen tijd voor Google of social',
+            'mond-tot-mond' => 'Te afhankelijk van mond-tot-mond',
+            'heen-en-weer-appen' => 'Te veel heen-en-weer appen voor offertes',
+        ],
+        'budget' => [
+            'rond-79' => 'Rond €79/mnd',
+            '150-250' => '€150–€250/mnd',
+            'eenmalig' => 'Liever eenmalig',
+            'geen-idee' => 'Nog geen idee',
+        ],
+    ];
+}
+
+function schilders_voorrang_choice(string $field): string
+{
+    $options = schilders_voorrang_options();
+    $value = clean_input($field, 40);
+
+    return isset($options[$field][$value]) ? $value : '';
 }
 
 function start_form_session(): bool
@@ -336,6 +389,108 @@ if (clean_input('hp_bevestig', 200) !== '' || clean_input('website', 200) !== ''
 
 $privacyAccepted = (string) ($_POST['privacy'] ?? '') === 'accepted';
 $errors = [];
+
+if (is_schilders_voorrang_form()) {
+    $name = clean_input('name', 120);
+    $company = clean_input('company', 160);
+    $email = clean_input('email', 254);
+    $phone = clean_input('phone', 40);
+    $situatie = schilders_voorrang_choice('situatie');
+    $uitkomst = schilders_voorrang_choice('uitkomst');
+    $obstakel = schilders_voorrang_choice('obstakel');
+    $budget = schilders_voorrang_choice('budget');
+    $openVraag = clean_input('open_vraag', 2000);
+    $optionLabels = schilders_voorrang_options();
+
+    if (input_length($name) < 2) {
+        $errors['name'] = 'Vul je naam in.';
+    }
+
+    if (input_length($company) < 2) {
+        $errors['company'] = 'Vul de naam van je bedrijf in.';
+    }
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors['email'] = 'Vul een geldig e-mailadres in.';
+    }
+
+    if ($situatie === '') {
+        $errors['situatie'] = 'Kies je situatie.';
+    }
+
+    if ($uitkomst === '') {
+        $errors['uitkomst'] = 'Kies wat je vooral wilt bereiken.';
+    }
+
+    if ($obstakel === '') {
+        $errors['obstakel'] = 'Kies wat eerder niet werkte.';
+    }
+
+    if ($budget === '') {
+        $errors['budget'] = 'Kies welk budget past.';
+    }
+
+    if (!$privacyAccepted) {
+        $errors['privacy'] = 'Geef toestemming om je op de voorrangslijst te zetten.';
+    }
+
+    if ($errors !== []) {
+        store_contact_state([
+            'name' => $name,
+            'company' => $company,
+            'email' => $email,
+            'phone' => $phone,
+            'situatie' => $situatie,
+            'uitkomst' => $uitkomst,
+            'obstakel' => $obstakel,
+            'budget' => $budget,
+            'open_vraag' => $openVraag,
+        ], $errors);
+        redirect_with_status('invalid', $returnPath);
+    }
+
+    $clientIp = ai_scan_client_ip();
+
+    if (random_int(1, 50) === 1) {
+        contact_rate_cleanup(sys_get_temp_dir(), 86400);
+    }
+
+    $rateLimitFile = sys_get_temp_dir() . '/jpweb-contact-' . ai_scan_ip_hash($clientIp);
+
+    if (is_file($rateLimitFile) && (time() - (int) filemtime($rateLimitFile)) < 30) {
+        redirect_with_status('wait', $returnPath);
+    }
+
+    @touch($rateLimitFile);
+
+    $safeEmail = str_replace(["\r", "\n"], '', $email);
+    $subjectLabel = '[Voorrangslijst Schilders] ' . $company;
+    $subject = $subjectLabel;
+
+    if (function_exists('mb_encode_mimeheader')) {
+        $subject = mb_encode_mimeheader($subject, 'UTF-8');
+    }
+
+    $body = implode("\n", [
+        $subjectLabel,
+        '',
+        'Naam: ' . $name,
+        'Bedrijf: ' . $company,
+        'E-mail: ' . $email,
+        'Telefoon: ' . ($phone !== '' ? $phone : '-'),
+        '',
+        'Situatie: ' . $optionLabels['situatie'][$situatie],
+        'Gewenste uitkomst: ' . $optionLabels['uitkomst'][$uitkomst],
+        'Wat eerder niet werkte: ' . $optionLabels['obstakel'][$obstakel],
+        'Budget: ' . $optionLabels['budget'][$budget],
+        '',
+        'Waar verlies je nu de meeste tijd of klussen op?:',
+        $openVraag !== '' ? $openVraag : '-',
+    ]);
+
+    $sent = contact_send_mail('info@jpwebcreation.nl', $subject, $body, $safeEmail);
+    redirect_with_status($sent ? 'success' : 'error', $returnPath);
+}
 
 if (is_installatie_voorbeeld_form()) {
     $name = clean_input('name', 120);

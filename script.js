@@ -103,16 +103,71 @@ document.querySelectorAll("[data-opname-calculator]").forEach((calculator) => {
   updateCalculator();
 });
 
+const openWaitlist = (options = {}) => {
+  const panel = document.querySelector("#voorrang");
+  const triggers = document.querySelectorAll("[data-open-waitlist]");
+
+  if (!(panel instanceof HTMLElement)) {
+    return;
+  }
+
+  panel.hidden = false;
+  panel.classList.add("is-open");
+  triggers.forEach((trigger) => {
+    if (trigger instanceof HTMLElement) {
+      trigger.setAttribute("aria-expanded", "true");
+    }
+  });
+
+  if (options.scroll === false) {
+    return;
+  }
+
+  window.requestAnimationFrame(() => {
+    panel.scrollIntoView({
+      block: "start",
+      behavior: reduceMotionQuery.matches ? "auto" : "smooth",
+    });
+  });
+};
+
+document.querySelectorAll("[data-open-waitlist]").forEach((trigger) => {
+  if (!(trigger instanceof HTMLElement)) {
+    return;
+  }
+
+  trigger.addEventListener("click", () => {
+    openWaitlist();
+    const firstField = document.querySelector(
+      '#voorrang input[type="radio"], #voorrang input:not([type="hidden"]):not([type="radio"]), #voorrang textarea'
+    );
+    if (
+      firstField instanceof HTMLInputElement
+      || firstField instanceof HTMLTextAreaElement
+    ) {
+      window.requestAnimationFrame(() => {
+        firstField.focus({ preventScroll: true });
+      });
+    }
+  });
+});
+
 if (contactStatus) {
   const contactResult = new URLSearchParams(window.location.search).get("contact");
   const contactForm = contactStatus.closest(".contact-form");
   const isInstallatieVoorbeeld = contactForm instanceof HTMLFormElement
     && contactForm.dataset.form === "installatie-voorbeeld";
+  const isSchildersVoorrang = contactForm instanceof HTMLFormElement
+    && contactForm.dataset.form === "schilders-voorrang";
   const messages = {
     invalid: "Controleer de ingevulde gegevens en probeer het opnieuw.",
     wait: "Wacht even voordat je het formulier opnieuw verstuurt.",
     error: "Verzenden is niet gelukt. Mail je vraag naar info@jpwebcreation.nl.",
   };
+
+  if (isSchildersVoorrang && contactResult) {
+    openWaitlist({ scroll: false });
+  }
 
   const syncInstallatieFormUi = () => {
     if (!(contactForm instanceof HTMLFormElement) || !isInstallatieVoorbeeld) {
@@ -321,6 +376,62 @@ if (contactStatus) {
     return true;
   };
 
+  const validateSchildersForm = () => {
+    if (!(contactForm instanceof HTMLFormElement) || !isSchildersVoorrang) {
+      return true;
+    }
+
+    clearInstallatieFieldErrors();
+
+    const name = contactForm.elements.namedItem("name");
+    const company = contactForm.elements.namedItem("company");
+    const email = contactForm.elements.namedItem("email");
+    const privacy = contactForm.elements.namedItem("privacy");
+    const requiredChoices = [
+      ["situatie", "Kies je situatie."],
+      ["uitkomst", "Kies wat je vooral wilt bereiken."],
+      ["obstakel", "Kies wat eerder niet werkte."],
+      ["budget", "Kies welk budget past."],
+    ];
+
+    let firstInvalid = null;
+
+    const setError = (fieldName, message) => {
+      const target = showInstallatieFieldError(fieldName, message);
+      firstInvalid ??= target;
+    };
+
+    requiredChoices.forEach(([fieldName, message]) => {
+      const selected = contactForm.querySelector(`input[name="${fieldName}"]:checked`);
+      if (!(selected instanceof HTMLInputElement)) {
+        setError(fieldName, message);
+      }
+    });
+
+    if (!(name instanceof HTMLInputElement) || name.value.trim().length < 2) {
+      setError("name", "Vul je naam in.");
+    }
+
+    if (!(company instanceof HTMLInputElement) || company.value.trim().length < 2) {
+      setError("company", "Vul de naam van je bedrijf in.");
+    }
+
+    if (!(email instanceof HTMLInputElement) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+      setError("email", "Vul een geldig e-mailadres in.");
+    }
+
+    if (!(privacy instanceof HTMLInputElement) || !privacy.checked) {
+      setError("privacy", "Geef toestemming om je op de voorrangslijst te zetten.");
+    }
+
+    if (firstInvalid) {
+      focusInstallatieError(firstInvalid);
+      return false;
+    }
+
+    return true;
+  };
+
   if (contactForm instanceof HTMLFormElement && isInstallatieVoorbeeld) {
     contactForm.addEventListener("change", (event) => {
       if (!(event.target instanceof HTMLInputElement)) {
@@ -339,6 +450,14 @@ if (contactStatus) {
     });
 
     syncInstallatieFormUi();
+  }
+
+  if (contactForm instanceof HTMLFormElement && isSchildersVoorrang) {
+    contactForm.addEventListener("submit", (event) => {
+      if (!validateSchildersForm()) {
+        event.preventDefault();
+      }
+    });
   }
 
   const restoreContactState = async () => {
@@ -428,7 +547,7 @@ if (contactStatus) {
       });
 
       if (firstInvalidField instanceof HTMLElement) {
-        if (isInstallatieVoorbeeld) {
+        if (isInstallatieVoorbeeld || isSchildersVoorrang) {
           focusInstallatieError(firstInvalidField);
         } else {
           window.requestAnimationFrame(() => {
@@ -452,19 +571,28 @@ if (contactStatus) {
 
   // "received" is de honeypot-status: zelfde bevestiging, maar consent.js telt die niet als conversie.
   if (contactResult === "success" || contactResult === "received") {
-    contactStatus.innerHTML = isInstallatieVoorbeeld
-      ? `
+    if (isSchildersVoorrang) {
+      contactStatus.innerHTML = `
+      <span class="form-status-icon" aria-hidden="true">✓</span>
+      <span class="form-status-kicker">Aanmelding ontvangen</span>
+      <strong>Bedankt, ik heb je aanmelding ontvangen.</strong>
+      <span>Ik zet je op de voorrangslijst en neem contact met je op. Je hoeft niets meer te doen.</span>
+    `;
+    } else if (isInstallatieVoorbeeld) {
+      contactStatus.innerHTML = `
       <span class="form-status-icon" aria-hidden="true">✓</span>
       <span class="form-status-kicker">Voorbeeld aangevraagd</span>
       <strong>Bedankt, ik heb je aanvraag ontvangen.</strong>
       <span>Ik controleer eerst of ik in jouw regio al voor een concurrent werk. Daarna maak ik een werkende voorbeeld-homepage en stuur ik je de link binnen één werkdag, per e-mail of WhatsApp. Wil je iets laten weten? Bel of app me op 06 21 22 88 84.</span>
-    `
-      : `
+    `;
+    } else {
+      contactStatus.innerHTML = `
       <span class="form-status-icon" aria-hidden="true">✓</span>
       <span class="form-status-kicker">Bericht verzonden</span>
       <strong>Bedankt, ik heb je bericht ontvangen.</strong>
       <span>Ik reageer binnen één werkdag. Je hoeft niets meer te doen.</span>
     `;
+    }
     contactStatus.classList.add("is-success");
     contactStatus.setAttribute("tabindex", "-1");
     contactStatus.hidden = false;

@@ -833,6 +833,7 @@ require __DIR__ . '/internal_test_emails_test.php';
 require __DIR__ . '/testronde_1019_test.php';
 require __DIR__ . '/wie_ik_ben_gate_test.php';
 require __DIR__ . '/consent_tracking_test.php';
+require __DIR__ . '/schilders_waitlist_test.php';
 
 require __DIR__ . '/profielcheck_test.php';
 require __DIR__ . '/profielbeheer_test.php';
