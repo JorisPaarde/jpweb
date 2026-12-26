@@ -58,7 +58,6 @@ function schilders_contact_post(array $post): array
 {
     $root = dirname(__DIR__);
     $host = '127.0.0.1';
-    $port = random_int(18100, 18900);
     $router = sys_get_temp_dir() . '/jpweb-schilders-router-' . bin2hex(random_bytes(4)) . '.php';
     $rateFile = sys_get_temp_dir() . '/jpweb-contact-' . ai_scan_ip_hash('127.0.0.1');
     @unlink($rateFile);
@@ -68,35 +67,55 @@ function schilders_contact_post(array $post): array
         require ' . var_export($root . '/contact.php', true) . ';
     ');
 
-    $cmd = escapeshellarg(PHP_BINARY)
-        . ' -d display_errors=0 -d sendmail_path=/bin/true'
-        . ' -S ' . escapeshellarg($host . ':' . $port)
-        . ' ' . escapeshellarg($router);
-    $descriptors = [
-        0 => ['file', '/dev/null', 'r'],
-        1 => ['file', '/dev/null', 'w'],
-        2 => ['file', '/dev/null', 'w'],
-    ];
-    $proc = proc_open($cmd, $descriptors, $pipes, $root);
-    assert_true(is_resource($proc), 'php server startte niet');
+    $proc = null;
+    $port = 0;
+    $stderr = sys_get_temp_dir() . '/jpweb-schilders-stderr-' . bin2hex(random_bytes(4)) . '.log';
 
-    $ready = false;
-    for ($i = 0; $i < 40; $i++) {
-        usleep(50000);
-        $errno = 0;
-        $errstr = '';
-        $socket = @fsockopen($host, $port, $errno, $errstr, 0.2);
-        if (is_resource($socket)) {
-            fclose($socket);
-            $ready = true;
+    // Poortbotsingen met achtergebleven php -S processen geven anders 500 van een vreemde server.
+    for ($attempt = 0; $attempt < 8; $attempt++) {
+        $port = random_int(19000, 19999);
+        @unlink($stderr);
+        $cmd = escapeshellarg(PHP_BINARY)
+            . ' -d display_errors=0 -d sendmail_path=/bin/true'
+            . ' -S ' . escapeshellarg($host . ':' . $port)
+            . ' ' . escapeshellarg($router);
+        $descriptors = [
+            0 => ['file', '/dev/null', 'r'],
+            1 => ['file', '/dev/null', 'w'],
+            2 => ['file', $stderr, 'w'],
+        ];
+        $proc = proc_open($cmd, $descriptors, $pipes, $root);
+        assert_true(is_resource($proc), 'php server startte niet');
+
+        $ready = false;
+        for ($i = 0; $i < 40; $i++) {
+            usleep(50000);
+            $status = proc_get_status($proc);
+            if (!$status['running']) {
+                break;
+            }
+            $errno = 0;
+            $errstr = '';
+            $socket = @fsockopen($host, $port, $errno, $errstr, 0.2);
+            if (is_resource($socket)) {
+                fclose($socket);
+                $ready = true;
+                break;
+            }
+        }
+
+        if ($ready) {
             break;
         }
-    }
 
-    if (!$ready) {
         proc_terminate($proc);
         proc_close($proc);
+        $proc = null;
+    }
+
+    if ($proc === null || $port === 0) {
         @unlink($router);
+        @unlink($stderr);
         throw new RuntimeException('php server werd niet bereikbaar');
     }
 
@@ -132,6 +151,7 @@ function schilders_contact_post(array $post): array
     proc_close($proc);
     @unlink($router);
     @unlink($rateFile);
+    @unlink($stderr);
 
     return [
         'code' => $code,
@@ -188,9 +208,11 @@ test('schilders pagina\'s: alle slugs, noindex, formulier en UTM-velden aanwezig
         assert_true(str_contains($html, 'Zet me op de lijst'), $rel . ': cta');
         assert_true(str_contains($html, 'Waar het misgaat'), $rel . ': misgaat');
         assert_true(str_contains($html, 'Zo pak ik het aan'), $rel . ': aanpak');
-        assert_true(str_contains($html, 'heel Nederland'), $rel . ': landelijk');
+        assert_true(!str_contains($html, 'Voor schilders in heel Nederland'), $rel . ': geen doelgroep-eyebrow');
+        assert_true(!str_contains($html, 'heel Nederland'), $rel . ': geen heel Nederland');
         assert_true(!str_contains($html, 'Kennemerland'), $rel . ': geen Kennemerland');
-        assert_true(str_contains($html, 'Gratis. Ik reageer zelf binnen één werkdag.'), $rel . ': microcopy');
+        assert_true(!str_contains($html, 'class="eyebrow">Voorrangslijst'), $rel . ': geen form-eyebrow');
+        assert_true(str_contains($html, 'Gratis. Ik reageer binnen één werkdag.'), $rel . ': microcopy');
         assert_true(str_contains($html, 'name="situatie"'), $rel . ': situatie');
         assert_true(str_contains($html, 'name="kanalen[]"'), $rel . ': kanalen');
         assert_true(str_contains($html, 'name="maanden[]"'), $rel . ': maanden');

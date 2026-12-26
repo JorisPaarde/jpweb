@@ -13,17 +13,13 @@ body.landing-schilders .schilders-hero {
 
 body.landing-schilders #schilders-title {
   max-width: 18ch;
+  margin-top: 0;
   margin-bottom: 14px;
   font-size: clamp(2.05rem, 3.1vw, 3.15rem);
   line-height: 1.04;
 }
 
-/* Zelfde leesbare amber als process-card / contact-eyebrow op donkergroen. */
-body.landing-schilders .schilders-hero .ai-hero-copy > .eyebrow {
-  color: var(--amber);
-}
-
-body.landing-schilders .schilders-hero .ai-hero-copy > p:not(.eyebrow):not(.landing-hero-note) {
+body.landing-schilders .schilders-hero .ai-hero-copy > p:not(.landing-hero-note) {
   max-width: 38rem;
   margin: 0 0 0.7em;
   font-size: clamp(0.98rem, 1.15vw, 1.1rem);
@@ -141,8 +137,13 @@ body.landing-schilders .schilders-waitlist.is-open {
   animation: schilders-waitlist-in 420ms ease-out both;
 }
 
+body.landing-schilders .schilders-waitlist > div > h2 {
+  margin-top: 0;
+}
+
 body.landing-schilders .schilders-waitlist-intro {
   max-width: 40rem;
+  margin-top: 12px;
   margin-bottom: 28px;
 }
 
