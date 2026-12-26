@@ -550,7 +550,7 @@ if (contactStatus) {
     }
 
     if (!(privacy instanceof HTMLInputElement) || !privacy.checked) {
-      setError("privacy", "Geef toestemming om je op de voorrangslijst te zetten.");
+      setError("privacy", "Geef toestemming om je voorbeeld te maken en contact op te nemen.");
     }
 
     if (firstInvalid) {
@@ -612,7 +612,7 @@ if (contactStatus) {
     }
 
     if (!(privacy instanceof HTMLInputElement) || !privacy.checked) {
-      setError("privacy", "Geef toestemming om je op de voorrangslijst te zetten.");
+      setError("privacy", "Geef toestemming om contact met je op te nemen.");
     }
 
     if (firstInvalid) {
@@ -881,8 +881,7 @@ if (contactStatus) {
       contactStatus.innerHTML = `
       <span class="form-status-icon" aria-hidden="true">✓</span>
       <span class="form-status-kicker">Aanmelding ontvangen</span>
-      <strong>Je staat op de voorrangslijst.</strong>
-      <span>Een plek staat daarmee nog niet vast en je zit nergens aan vast. Ik bekijk je antwoorden en reageer binnen één werkdag.</span>
+      <strong>Ik heb je aanmelding ontvangen. Ik bekijk je antwoorden en reageer binnen één werkdag.</strong>
     `;
       if (contactResult === "success") {
         window.dataLayer = window.dataLayer || [];

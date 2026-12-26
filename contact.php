@@ -46,9 +46,6 @@ function schilders_allowed_paths(): array
         '/schilders/',
         '/schilders/voor-niets-rijden/',
         '/schilders/eigen-aanvragen/',
-        '/schilders/meerwerk-vastleggen/',
-        '/schilders/winterwerk/',
-        '/schilders/google-en-reviews/',
     ];
 }
 
@@ -85,11 +82,8 @@ function schilders_pijnpunt_labels(): array
 {
     return [
         'algemeen' => 'Algemeen',
-        'voor-niets-rijden' => 'Voor niets rijden',
-        'eigen-aanvragen' => 'Eigen aanvragen',
-        'meerwerk-vastleggen' => 'Meerwerk vastleggen',
-        'winterwerk' => 'Winterwerk',
-        'google-en-reviews' => 'Google en reviews',
+        'voor-niets-rijden' => 'Digitale Opname',
+        'eigen-aanvragen' => 'Profielbeheer',
     ];
 }
 
@@ -550,7 +544,7 @@ if (is_schilders_voorrang_form()) {
     }
 
     if (!$privacyAccepted) {
-        $errors['privacy'] = 'Geef toestemming om je op de voorrangslijst te zetten.';
+        $errors['privacy'] = 'Geef toestemming om contact met je op te nemen.';
     }
 
     if ($errors !== []) {

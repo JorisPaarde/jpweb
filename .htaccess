@@ -63,6 +63,11 @@ Redirect 301 /post-sitemap.xml /sitemap.xml
 Redirect 301 /sitemap_index.xml /sitemap.xml
 Redirect 301 /wp-sitemap.xml /sitemap.xml
 
+# Vervallen schilders-pijnpuntpagina's (met en zonder trailing slash).
+RedirectMatch 301 ^/schilders/google-en-reviews/?$ /schilders/eigen-aanvragen/
+RedirectMatch 301 ^/schilders/meerwerk-vastleggen/?$ /schilders/
+RedirectMatch 301 ^/schilders/winterwerk/?$ /schilders/
+
 # Oude WordPress-collecties zonder één-op-één vervanger.
 # /blog/ blijft bewust buiten deze regel: dat is nu een echte sectie.
 RedirectMatch 301 ^/stad(?:/.*)?$ /
