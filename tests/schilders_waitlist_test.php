@@ -193,8 +193,17 @@ function schilders_valid_post(string $pijnpunt, string $returnTo): array
     ];
 }
 
+/**
+ * @return list<string>
+ */
+function schilders_go_slugs(): array
+{
+    return ['algemeen', 'voor-niets-rijden', 'eigen-aanvragen', 'google-en-reviews'];
+}
+
 test('schilders pagina\'s: alle slugs, noindex, formulier en UTM-velden aanwezig', static function (): void {
     $expected = schilders_expected_paths();
+    $goSlugs = schilders_go_slugs();
     foreach (schilders_page_paths() as $rel) {
         $html = schilders_page_html($rel);
         assert_true(str_contains($html, 'name="robots" content="noindex, nofollow"'), $rel . ': noindex');
@@ -205,18 +214,19 @@ test('schilders pagina\'s: alle slugs, noindex, formulier en UTM-velden aanwezig
         assert_true(str_contains($html, 'name="utm_content"'), $rel . ': utm_content');
         assert_true(str_contains($html, 'name="utm_term"'), $rel . ': utm_term');
         assert_true(str_contains($html, 'data-utm="utm_source"'), $rel . ': utm js hook');
-        assert_true(str_contains($html, 'Zet me op de lijst'), $rel . ': cta');
         assert_true(str_contains($html, 'Waar het misgaat'), $rel . ': misgaat');
         assert_true(str_contains($html, 'Zo pak ik het aan'), $rel . ': aanpak');
         assert_true(!str_contains($html, 'Voor schilders in heel Nederland'), $rel . ': geen doelgroep-eyebrow');
         assert_true(!str_contains($html, 'heel Nederland'), $rel . ': geen heel Nederland');
         assert_true(!str_contains($html, 'Kennemerland'), $rel . ': geen Kennemerland');
         assert_true(!str_contains($html, 'class="eyebrow">Voorrangslijst'), $rel . ': geen form-eyebrow');
-        assert_true(str_contains($html, 'Gratis. Ik reageer binnen één werkdag.'), $rel . ': microcopy');
         assert_true(str_contains($html, 'name="situatie"'), $rel . ': situatie');
         assert_true(str_contains($html, 'name="kanalen[]"'), $rel . ': kanalen');
         assert_true(str_contains($html, 'name="maanden[]"'), $rel . ': maanden');
         assert_true(str_contains($html, 'id="nap-bedrijf"'), $rel . ': nap json-ld');
+        assert_true(str_contains($html, 'class="site-header schilders-header"'), $rel . ': compact header');
+        assert_true(!str_contains($html, 'id="site-nav"'), $rel . ': geen topmenu');
+        assert_true(!str_contains($html, 'class="nav-toggle"'), $rel . ': geen hamburger');
 
         $slug = null;
         foreach ($expected as $key => $path) {
@@ -228,13 +238,37 @@ test('schilders pagina\'s: alle slugs, noindex, formulier en UTM-velden aanwezig
         assert_true($slug !== null, $rel . ': return_to');
         assert_true(str_contains($html, 'name="pijnpunt" value="' . $slug . '"'), $rel . ': pijnpunt');
         assert_true(str_contains($html, 'canonical" href="https://jpwebcreation.nl' . $expected[$slug] . '"'), $rel . ': canonical');
+
+        $isGo = in_array($slug, $goSlugs, true);
+        if ($isGo) {
+            assert_true(str_contains($html, 'Meld je gratis aan'), $rel . ': go cta');
+            assert_true(str_contains($html, 'data-two-step="1"'), $rel . ': two-step');
+            assert_true(str_contains($html, 'data-schilders-next'), $rel . ': next button');
+            assert_true(str_contains($html, 'data-schilders-back'), $rel . ': back button');
+            assert_true(str_contains($html, 'Stap 1 van 2'), $rel . ': step 1');
+            assert_true(str_contains($html, 'Stap 2 van 2'), $rel . ': step 2');
+            assert_true(str_contains($html, 'Verder naar de vijf vragen'), $rel . ': next label');
+            assert_true(str_contains($html, '/assets/joris-paardekooper.webp'), $rel . ': portrait');
+            assert_true(str_contains($html, 'Joris Paardekooper Overman van JP Web Creation'), $rel . ': portrait alt');
+            assert_true(str_contains($html, 'Bernadottelaan 273, 2037 GR Haarlem · KvK 90397320'), $rel . ': kvk line');
+            assert_true(str_contains($html, 'Voorbeeld, geen echte klant'), $rel . ': voorbeeld label');
+            assert_true(str_contains($html, 'Gratis en vrijblijvend. Na je antwoorden reageer ik binnen één werkdag.'), $rel . ': go microcopy');
+            assert_true(str_contains($html, 'Aanmelden is gratis en vrijblijvend. Een plek staat daarmee nog niet vast.'), $rel . ': form notice');
+        } else {
+            assert_true(str_contains($html, 'Zet me op de lijst'), $rel . ': background cta');
+            assert_true(!str_contains($html, 'data-two-step="1"'), $rel . ': geen two-step');
+            assert_true(!str_contains($html, 'joris-paardekooper.webp'), $rel . ': geen portrait');
+            assert_true(!str_contains($html, 'Voorbeeld, geen echte klant'), $rel . ': geen voorbeeld');
+            assert_true(str_contains($html, 'Gratis. Ik reageer binnen één werkdag.'), $rel . ': background microcopy');
+        }
     }
 });
 
 test('schilders pagina\'s: geen wij/we/ons/onze en geen jargon in zichtbare tekst', static function (): void {
     foreach (schilders_page_paths() as $rel) {
         $copy = schilders_visible_copy(schilders_page_html($rel));
-        foreach (['SEO', 'GEO', 'API', 'pijlers', 'noindex', 'keywords'] as $word) {
+        // SEO mag als productnaam in goedgekeurde kosten-copy; overige jargon niet.
+        foreach (['GEO', 'API', 'pijlers', 'noindex', 'keywords'] as $word) {
             assert_true(
                 !preg_match('/\b' . preg_quote($word, '/') . '\b/u', $copy),
                 $rel . ' jargon zichtbaar: ' . $word
@@ -265,6 +299,9 @@ test('script.js: UTM-invulling en GA4-event voor schilders', static function ():
     $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
     assert_true(str_contains($js, 'fillSchildersUtmFields'), 'utm helper');
     assert_true(str_contains($js, 'schilders_voorrang_aanmelding'), 'ga4 event');
+    assert_true(str_contains($js, 'schilders_voorrang_stap2'), 'ga4 step2 event');
+    assert_true(str_contains($js, 'data-schilders-next'), 'two-step next');
+    assert_true(str_contains($js, 'validateSchildersStep1'), 'step1 validation');
     assert_true(str_contains($js, 'pijnpunt:'), 'pijnpunt parameter');
 });
 

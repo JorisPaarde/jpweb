@@ -10,11 +10,28 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "schilders"
 
+STYLES_V = "102"
+SCHILDERS_CSS_V = "11"
+SCRIPT_V = "28"
+CONSENT_V = "2"
+
+PERSONAL_LINE = "Ik ben Joris Paardekooper Overman. Je praat rechtstreeks met mij."
+PERSONAL_META = "Bernadottelaan 273, 2037 GR Haarlem · KvK 90397320"
+FORM_NOTICE = (
+    "Aanmelden is gratis en vrijblijvend. Een plek staat daarmee nog niet vast. "
+    "Je krijgt eerst een voorstel met kosten; jij beslist of je verder wilt."
+)
+GO_HERO_NOTE = "Eerst je gegevens, daarna vijf korte vragen. Ik reageer binnen één werkdag."
+GO_FORM_MICRO = "Gratis en vrijblijvend. Na je antwoorden reageer ik binnen één werkdag."
+BG_HERO_NOTE = "Vijf vragen. Gratis en vrijblijvend."
+BG_FORM_MICRO = "Gratis. Ik reageer binnen één werkdag."
+
 PAGES = [
     {
         "slug": "algemeen",
         "dir": "",
         "path": "/schilders/",
+        "go": True,
         "title": "Minder offertes in de avonduren | JP Web Creation",
         "description": (
             "Avonden kwijt aan offertes zonder opdracht? Ik help je aanvragen vooraf beoordelen. "
@@ -35,10 +52,27 @@ PAGES = [
         ],
         "aanpak": [
             (
-                "Je vult vijf vragen in. Ik bel of mail je binnen één werkdag om te bespreken "
-                "waar je tijd verliest. Daarna werk ik één verbetering uit, zoals foto's en "
-                "planning opvragen vóór een bezoek."
+                "Je vult eerst je gegevens in en daarna vijf korte vragen. Ik bel of mail je "
+                "binnen één werkdag om te bespreken waar je tijd verliest. Daarna werk ik één "
+                "verbetering uit, zoals foto's en planning opvragen vóór een bezoek."
             ),
+        ],
+        "voorbeeld": "algemeen",
+        "voorbeeld_in_aanpak": False,
+        "kosten_title": "Wat het kost",
+        "kosten": [
+            (
+                "Profielbeheer €79/mnd excl. btw, €0 opstartkosten, maandelijks opzegbaar. Dit is "
+                "voor het bijhouden van je Google-profiel. Een website begint bij €1.400 eenmalig "
+                "excl. btw. Voor de korte aanvraag krijg je vooraf een vast voorstel met kosten."
+            ),
+        ],
+        "links": [
+            ("/schilders/voor-niets-rijden/", "Voor niets rijden", "foto's en planning vóór je bezoek."),
+            ("/schilders/eigen-aanvragen/", "Eigen aanvragen", "klanten bereiken je via je eigen website."),
+            ("/schilders/google-en-reviews/", "Google en reviews", "je werk zichtbaar en een reviewverzoek klaar."),
+            ("/schilders/meerwerk-vastleggen/", "Meerwerk vastleggen", "de afspraak terugvinden bij de rekening."),
+            ("/schilders/winterwerk/", "Winterwerk", "vaste klanten laten weten wanneer je ruimte hebt."),
         ],
         "card": [
             "Je bespreekt je aanvraag rechtstreeks met mij.",
@@ -49,11 +83,15 @@ PAGES = [
         "card_note": "Kan je huidige werkwijze het probleem al oplossen, dan zeg ik dat.",
         "form_h2": "Vertel me waar je tijd blijft hangen",
         "form_intro": 'Een schatting is genoeg. Bij de getalvragen kun je "weet ik niet" kiezen.',
+        "cta": "Meld je gratis aan",
+        "hero_note": GO_HERO_NOTE,
+        "form_micro": GO_FORM_MICRO,
     },
     {
         "slug": "voor-niets-rijden",
         "dir": "voor-niets-rijden",
         "path": "/schilders/voor-niets-rijden/",
+        "go": True,
         "title": "Weet vóór je instapt of de rit loont | JP Web Creation",
         "description": (
             "Een opname zonder opdracht kost tijd. Ik laat klanten vooraf foto's en planning "
@@ -70,7 +108,7 @@ PAGES = [
         "misgaat": [
             (
                 "Je neemt de maten op en maakt 's avonds de offerte. Daarna hoor je niets meer. "
-                "Foto's en een vraag over de planning hadden dat vooraf verteld."
+                "Foto's en de gewenste periode helpen je vooraf inschatten of een bezoek zin heeft."
             ),
         ],
         "aanpak": [
@@ -81,20 +119,34 @@ PAGES = [
             ),
             "Foto's laten niet alles zien, zoals houtrot achter de verf. Bij twijfel ga je kijken.",
         ],
+        "voorbeeld": "voor-niets-rijden",
+        "voorbeeld_in_aanpak": True,
+        "kosten_title": "Kosten",
+        "kosten": [
+            "Je krijgt vooraf een vast voorstel met kosten. Jij beslist of je verder wilt.",
+        ],
+        "links": [],
         "card": [
             "De klant stuurt foto's en planning vóór je een afspraak maakt.",
             "Jij beslist of je langsgaat.",
             "Ik richt de vragen in op jouw schilderwerk en leg het gebruik uit.",
             "Je krijgt vooraf een voorstel met kosten. Jij beslist of je verder wilt.",
         ],
-        "card_note": "Past het niet bij jouw aanvragen, dan zeg ik dat.",
+        "card_note": (
+            "Past het niet bij jouw aanvragen, of werkt je eigen offerteformulier al goed, "
+            "dan zeg ik dat."
+        ),
         "form_h2": "Hoeveel ritjes leverden niets op?",
         "form_intro": "Een schatting is prima. Nul mag ook.",
+        "cta": "Meld je gratis aan",
+        "hero_note": GO_HERO_NOTE,
+        "form_micro": GO_FORM_MICRO,
     },
     {
         "slug": "eigen-aanvragen",
         "dir": "eigen-aanvragen",
         "path": "/schilders/eigen-aanvragen/",
+        "go": True,
         "title": "Eigen aanvragen voor je schildersbedrijf | JP Web Creation",
         "description": (
             "Betaald voor een aanvraag en niets gehoord? Ik help klanten jouw werk te zien en "
@@ -113,7 +165,15 @@ PAGES = [
                 "Daarna besteed je tijd aan terugbellen en een offerte, terwijl de klant ook "
                 "andere prijzen opvraagt."
             ),
-            "Op je eigen website ziet de klant vooraf welk schilderwerk je doet.",
+            (
+                "Bij Trustoo gaat een aanvraag naar maximaal 4 bedrijven, bij Homedeal naar "
+                "maximaal 6. Werkspot rekent per lead. Op je eigen website komt de aanvraag "
+                "alleen bij jou binnen. De klant kan ook elders prijzen opvragen."
+            ),
+            (
+                "Zoek je een alternatief voor Werkspot? Op je eigen website ziet de klant "
+                "vooraf welk schilderwerk je doet en kan die rechtstreeks contact opnemen."
+            ),
         ],
         "aanpak": [
             (
@@ -126,20 +186,39 @@ PAGES = [
                 "jouw werk. Opdrachten beloof ik niet."
             ),
         ],
+        "voorbeeld": "eigen-aanvragen",
+        "voorbeeld_in_aanpak": False,
+        "kosten_title": "Wat het kost",
+        "kosten": [
+            (
+                "Website vanaf €1.400 eenmalig, SEO vanaf €300/mnd, excl. btw. Met SEO help ik "
+                "je website beter vindbaar te maken in zoekmachines. Je betaalt bij mij niets "
+                "per aanvraag. Ik deel je aanvragen met niemand. Je krijgt vooraf een voorstel "
+                "met kosten."
+            ),
+        ],
+        "links": [],
         "card": [
             "Jij kiest het soort werk en je werkgebied.",
             "Aanvragen komen rechtstreeks bij jou binnen, zonder platform ertussen.",
             "Ik schrijf de teksten en plaats je werk. Zelf posten hoeft niet.",
             "Je krijgt vooraf een voorstel met kosten. Jij beslist of je verder wilt.",
         ],
-        "card_note": "Past dit niet bij hoe jij klanten wilt krijgen, dan zeg ik dat.",
+        "card_note": (
+            "Krijg je nu genoeg werk via mond-tot-mond of een platform dat voor jou loont, "
+            "dan heb je mij hiervoor niet nodig. Dat zeg ik dan ook."
+        ),
         "form_h2": "Wat kosten je aanvragen nu eigenlijk?",
         "form_intro": 'Een schatting is genoeg. "Niets betaald" mag ook.',
+        "cta": "Meld je gratis aan",
+        "hero_note": GO_HERO_NOTE,
+        "form_micro": GO_FORM_MICRO,
     },
     {
         "slug": "meerwerk-vastleggen",
         "dir": "meerwerk-vastleggen",
         "path": "/schilders/meerwerk-vastleggen/",
+        "go": False,
         "title": "Houtrot en meerwerk vastleggen op de klus | JP Web Creation",
         "description": (
             "Houtrot gevonden terwijl de klant weg is? Ik help je foto, prijs en akkoord vanaf "
@@ -169,6 +248,11 @@ PAGES = [
                 "garandeert geen betaling."
             ),
         ],
+        "voorbeeld": None,
+        "voorbeeld_in_aanpak": False,
+        "kosten_title": None,
+        "kosten": [],
+        "links": [],
         "card": [
             "Foto en prijs blijven bij elkaar. Je vindt de afspraak bij de rekening terug.",
             "Je vraagt bevestiging voordat je het meerwerk uitvoert.",
@@ -181,11 +265,15 @@ PAGES = [
             "Noem bij de laatste vraag gerust meerwerk waarover discussie ontstond. Die vraag "
             "is optioneel."
         ),
+        "cta": "Zet me op de lijst",
+        "hero_note": BG_HERO_NOTE,
+        "form_micro": BG_FORM_MICRO,
     },
     {
         "slug": "winterwerk",
         "dir": "winterwerk",
         "path": "/schilders/winterwerk/",
+        "go": False,
         "title": "Binnenwerk plannen als buiten stilvalt | JP Web Creation",
         "description": (
             "Buitenwerk schuift op door regen of vorst? Ik schrijf een bericht waarmee vaste "
@@ -217,6 +305,11 @@ PAGES = [
                 "ik niet."
             ),
         ],
+        "voorbeeld": None,
+        "voorbeeld_in_aanpak": False,
+        "kosten_title": None,
+        "kosten": [],
+        "links": [],
         "card": [
             "Je benadert vaste klanten die je werk al kennen.",
             "Ik schrijf het bericht. Jij kiest wie het krijgt en wanneer.",
@@ -229,11 +322,15 @@ PAGES = [
             'Klik de maanden aan waarin je minder werk had. Had je geen rustige maand, kies '
             'dan "Geen enkele maand".'
         ),
+        "cta": "Zet me op de lijst",
+        "hero_note": BG_HERO_NOTE,
+        "form_micro": BG_FORM_MICRO,
     },
     {
         "slug": "google-en-reviews",
         "dir": "google-en-reviews",
         "path": "/schilders/google-en-reviews/",
+        "go": True,
         "title": "Je schilderwerk zichtbaar op Google | JP Web Creation",
         "description": (
             "Oude foto's op Google terwijl je nieuw werk hebt opgeleverd? Ik werk je profiel "
@@ -265,15 +362,33 @@ PAGES = [
                 "beloof ik niet."
             ),
         ],
+        "voorbeeld": "google-en-reviews",
+        "voorbeeld_in_aanpak": False,
+        "kosten_title": "Wat het kost",
+        "kosten": [
+            (
+                "Profielbeheer €79/mnd excl. btw, €0 opstartkosten, maandelijks opzegbaar. Je "
+                "krijgt 4 berichten per maand. Jij levert foto's aan en controleert de gegevens. "
+                "Ik zet ook een reviewverzoek met jouw link klaar dat je zelf kunt versturen."
+            ),
+        ],
+        "links": [],
         "card": [
             "Je profiel toont foto's van jouw schilderwerk.",
             "Je reviewverzoek staat klaar om na de oplevering te versturen.",
             "Ik werk het profiel bij. Jij levert foto's aan en controleert de gegevens.",
             "Je krijgt vooraf een voorstel met kosten. Jij beslist of je verder wilt.",
         ],
-        "card_note": "Past mijn hulp niet bij wat je profiel mist, dan zeg ik dat.",
+        "card_note": (
+            "Houd je je profiel al goed bij en vraag je zelf om reviews, dan heb je mij "
+            "hiervoor niet nodig. Ik zet een reviewverzoek klaar; automatische uitnodigingen "
+            "vallen buiten dit aanbod."
+        ),
         "form_h2": "Hoe vinden klanten je nu?",
         "form_intro": "Een schatting is genoeg.",
+        "cta": "Meld je gratis aan",
+        "hero_note": GO_HERO_NOTE,
+        "form_micro": GO_FORM_MICRO,
     },
 ]
 
@@ -308,28 +423,155 @@ def paragraphs(texts: list[str], indent: str = "            ") -> str:
     return "\n".join(f"{indent}<p>{text}</p>" for text in texts)
 
 
-def form_html(page: dict, depth: int) -> str:
-    privacy = "../" * depth + "privacyverklaring/"
-    return f"""          <form
-            class="contact-form"
-            action="/contact.php"
-            method="post"
-            accept-charset="UTF-8"
-            data-form="schilders-voorrang"
-            data-pijnpunt="{page['slug']}"
-            novalidate
-          >
-            <input type="hidden" name="return_to" value="{page['path']}">
-            <input type="hidden" name="form_type" value="schilders-voorrang">
-            <input type="hidden" name="pijnpunt" value="{page['slug']}">
-            <input type="hidden" name="utm_source" value="" data-utm="utm_source">
-            <input type="hidden" name="utm_medium" value="" data-utm="utm_medium">
-            <input type="hidden" name="utm_campaign" value="" data-utm="utm_campaign">
-            <input type="hidden" name="utm_content" value="" data-utm="utm_content">
-            <input type="hidden" name="utm_term" value="" data-utm="utm_term">
-            <p id="contact-status" class="form-status" role="status" aria-live="polite" hidden></p>
+def channel_checks() -> str:
+    lines = []
+    for value, label in CHANNELS:
+        lines.append(
+            f'                <label class="form-check"><input type="checkbox" name="kanalen[]" value="{value}"> <span>{label}</span></label>'
+        )
+    return "\n".join(lines)
 
-            <fieldset class="form-fieldset">
+
+def month_checks() -> str:
+    lines = []
+    for value, label in MONTHS:
+        lines.append(
+            f'                <label class="form-check"><input type="checkbox" name="maanden[]" value="{value}"> <span>{label}</span></label>'
+        )
+    return "\n".join(lines)
+
+
+def personal_block() -> str:
+    return f"""          <div class="schilders-personal">
+            <img
+              class="schilders-personal-photo"
+              src="/assets/joris-paardekooper.webp"
+              alt="Joris Paardekooper Overman van JP Web Creation"
+              width="64"
+              height="64"
+              loading="lazy"
+              decoding="async"
+            >
+            <div class="schilders-personal-copy">
+              <strong>Joris Paardekooper Overman</strong>
+              <p>{PERSONAL_LINE}</p>
+              <p class="schilders-personal-meta">{PERSONAL_META}</p>
+            </div>
+          </div>"""
+
+
+def voorbeeld_algemeen() -> str:
+    return """          <aside class="schilders-voorbeeld" aria-label="Voorbeeld, geen echte klant">
+            <p class="schilders-voorbeeld-label">Voorbeeld, geen echte klant</p>
+            <p class="schilders-voorbeeld-title">Aanvraag bij Jouw schildersbedrijf</p>
+            <div class="schilders-voorbeeld-fields">
+              <div class="schilders-voorbeeld-field">
+                <span class="schilders-voorbeeld-key">Type werk</span>
+                <span class="schilders-voorbeeld-value">Buitenkozijnen</span>
+              </div>
+              <div class="schilders-voorbeeld-field">
+                <span class="schilders-voorbeeld-key">Foto's</span>
+                <div class="schilders-voorbeeld-uploads">
+                  <span class="schilders-voorbeeld-upload" aria-hidden="true">Overzicht van het kozijn</span>
+                  <span class="schilders-voorbeeld-upload" aria-hidden="true">Detail van de verflaag</span>
+                </div>
+              </div>
+              <div class="schilders-voorbeeld-field">
+                <span class="schilders-voorbeeld-key">Gewenste periode</span>
+                <span class="schilders-voorbeeld-value">In overleg</span>
+              </div>
+            </div>
+            <button class="button primary schilders-voorbeeld-button" type="button" disabled tabindex="-1">Aanvraag versturen</button>
+            <p class="schilders-voorbeeld-note">Zo kan je klant vooraf laten zien wat er moet gebeuren.</p>
+          </aside>"""
+
+
+def voorbeeld_voor_niets() -> str:
+    return """          <aside class="schilders-voorbeeld schilders-voorbeeld-steps" aria-label="Voorbeeld, geen echte klant">
+            <p class="schilders-voorbeeld-label">Voorbeeld, geen echte klant</p>
+            <p class="schilders-voorbeeld-title">Aanvraag bij Jouw schildersbedrijf</p>
+            <ol class="schilders-voorbeeld-step-grid">
+              <li>
+                <span class="schilders-voorbeeld-step-num">1</span>
+                <strong>Type werk</strong>
+                <span class="schilders-voorbeeld-value">Buitenkozijnen</span>
+              </li>
+              <li>
+                <span class="schilders-voorbeeld-step-num">2</span>
+                <strong>Foto's</strong>
+                <div class="schilders-voorbeeld-uploads">
+                  <span class="schilders-voorbeeld-upload" aria-hidden="true">Foto van het hele kozijn</span>
+                  <span class="schilders-voorbeeld-upload" aria-hidden="true">Detailfoto van de verflaag</span>
+                </div>
+              </li>
+              <li>
+                <span class="schilders-voorbeeld-step-num">3</span>
+                <strong>Gewenste periode</strong>
+                <span class="schilders-voorbeeld-value">In overleg</span>
+              </li>
+            </ol>
+            <button class="button primary schilders-voorbeeld-button" type="button" disabled tabindex="-1">Aanvraag versturen</button>
+            <p class="schilders-voorbeeld-note">De schilder bekijkt je aanvraag en neemt contact op.</p>
+          </aside>"""
+
+
+def voorbeeld_eigen() -> str:
+    return """          <aside class="schilders-voorbeeld schilders-voorbeeld-site" aria-label="Voorbeeld, geen echte klant">
+            <p class="schilders-voorbeeld-label">Voorbeeld, geen echte klant</p>
+            <p class="schilders-voorbeeld-brand">Jouw schildersbedrijf</p>
+            <p class="schilders-voorbeeld-title">Schilderwerk voor binnen en buiten</p>
+            <div class="schilders-voorbeeld-field">
+              <span class="schilders-voorbeeld-key">Werkgebied</span>
+              <span class="schilders-voorbeeld-value">Hier komen de plaatsen waar je werkt</span>
+            </div>
+            <div class="schilders-voorbeeld-photos">
+              <span class="schilders-voorbeeld-photo" aria-hidden="true">Foto van eigen kozijnwerk</span>
+              <span class="schilders-voorbeeld-photo" aria-hidden="true">Foto van eigen binnenwerk</span>
+            </div>
+            <button class="button primary schilders-voorbeeld-button" type="button" disabled tabindex="-1">Vraag schilderwerk aan</button>
+            <p class="schilders-voorbeeld-note">Je aanvraag komt rechtstreeks bij dit schildersbedrijf binnen.</p>
+          </aside>"""
+
+
+def voorbeeld_google() -> str:
+    return """          <aside class="schilders-voorbeeld schilders-voorbeeld-compare" aria-label="Voorbeeld, geen echte klant">
+            <p class="schilders-voorbeeld-label">Voorbeeld, geen echte klant</p>
+            <p class="schilders-voorbeeld-title">Jouw schildersbedrijf</p>
+            <div class="schilders-voorbeeld-panels">
+              <div class="schilders-voorbeeld-panel">
+                <p class="schilders-voorbeeld-panel-label">Voor</p>
+                <span class="schilders-voorbeeld-photo" aria-hidden="true">Oude foto's</span>
+                <p>Gegevens nog controleren</p>
+                <p>Reviewverzoek nog schrijven</p>
+              </div>
+              <div class="schilders-voorbeeld-panel">
+                <p class="schilders-voorbeeld-panel-label">Na</p>
+                <div class="schilders-voorbeeld-photos">
+                  <span class="schilders-voorbeeld-photo" aria-hidden="true">Foto van eigen kozijnwerk</span>
+                  <span class="schilders-voorbeeld-photo" aria-hidden="true">Foto van eigen binnenwerk</span>
+                </div>
+                <p>Gegevens bijgewerkt</p>
+                <p>Reviewverzoek klaar</p>
+              </div>
+            </div>
+            <p class="schilders-voorbeeld-note">Jij levert foto's aan. Ik plaats ze en werk je profiel bij.</p>
+          </aside>"""
+
+
+def voorbeeld_html(kind: str | None) -> str:
+    if kind == "algemeen":
+        return voorbeeld_algemeen()
+    if kind == "voor-niets-rijden":
+        return voorbeeld_voor_niets()
+    if kind == "eigen-aanvragen":
+        return voorbeeld_eigen()
+    if kind == "google-en-reviews":
+        return voorbeeld_google()
+    return ""
+
+
+def research_fields_html() -> str:
+    return f"""            <fieldset class="form-fieldset">
               <legend>1. Hoeveel offertes en bezoeken had je de afgelopen 4 weken?</legend>
               <p class="field-hint">Eerst je bedrijfsgrootte. Daarna drie korte getallen. Nul mag.</p>
               <div class="form-check-grid form-check-grid-single" role="radiogroup" aria-describedby="contact-situatie-error">
@@ -432,9 +674,11 @@ def form_html(page: dict, depth: int) -> str:
               <span class="field-hint">Optioneel. 1–3 zinnen is genoeg. “Niets bijzonders” mag ook.</span>
               <textarea id="contact-open_vraag" name="open_vraag" rows="3" maxlength="2000"></textarea>
               <span id="contact-open_vraag-error" class="field-error" hidden></span>
-            </label>
+            </label>"""
 
-            <label>
+
+def contact_fields_html(privacy: str) -> str:
+    return f"""            <label>
               Je naam
               <input id="contact-name" type="text" name="name" autocomplete="name" maxlength="120" required>
               <span id="contact-name-error" class="field-error" hidden></span>
@@ -471,37 +715,105 @@ def form_html(page: dict, depth: int) -> str:
                 Lees de <a href="{privacy}">privacyverklaring</a>.
               </span>
               <span id="contact-privacy-error" class="field-error form-consent-error" hidden></span>
-            </label>
+            </label>"""
 
-            <button class="button primary" type="submit">Zet me op de lijst</button>
-            <p class="form-after-submit">Gratis. Ik reageer binnen één werkdag.</p>
+
+def form_html(page: dict, depth: int) -> str:
+    privacy = "../" * depth + "privacyverklaring/"
+    hidden = f"""            <input type="hidden" name="return_to" value="{page['path']}">
+            <input type="hidden" name="form_type" value="schilders-voorrang">
+            <input type="hidden" name="pijnpunt" value="{page['slug']}">
+            <input type="hidden" name="utm_source" value="" data-utm="utm_source">
+            <input type="hidden" name="utm_medium" value="" data-utm="utm_medium">
+            <input type="hidden" name="utm_campaign" value="" data-utm="utm_campaign">
+            <input type="hidden" name="utm_content" value="" data-utm="utm_content">
+            <input type="hidden" name="utm_term" value="" data-utm="utm_term">
+            <p id="contact-status" class="form-status" role="status" aria-live="polite" hidden></p>"""
+
+    if page["go"]:
+        return f"""          <form
+            class="contact-form"
+            action="/contact.php"
+            method="post"
+            accept-charset="UTF-8"
+            data-form="schilders-voorrang"
+            data-pijnpunt="{page['slug']}"
+            data-two-step="1"
+            novalidate
+          >
+{hidden}
+
+            <div class="schilders-form-step" data-step="1">
+              <p class="schilders-step-indicator">Stap 1 van 2</p>
+{contact_fields_html(privacy)}
+              <button class="button primary" type="button" data-schilders-next>Verder naar de vijf vragen</button>
+            </div>
+
+            <div class="schilders-form-step" data-step="2">
+              <p class="schilders-step-indicator">Stap 2 van 2</p>
+{research_fields_html()}
+              <div class="schilders-form-step-actions">
+                <button class="button ghost" type="button" data-schilders-back>Terug</button>
+                <button class="button primary" type="submit">{page['cta']}</button>
+              </div>
+              <p class="form-after-submit">{page['form_micro']}</p>
+            </div>
+          </form>"""
+
+    return f"""          <form
+            class="contact-form"
+            action="/contact.php"
+            method="post"
+            accept-charset="UTF-8"
+            data-form="schilders-voorrang"
+            data-pijnpunt="{page['slug']}"
+            novalidate
+          >
+{hidden}
+{research_fields_html()}
+{contact_fields_html(privacy)}
+            <button class="button primary" type="submit">{page['cta']}</button>
+            <p class="form-after-submit">{page['form_micro']}</p>
           </form>"""
 
 
-def channel_checks() -> str:
-    lines = []
-    for value, label in CHANNELS:
-        lines.append(
-            f'                <label class="form-check"><input type="checkbox" name="kanalen[]" value="{value}"> <span>{label}</span></label>'
-        )
-    return "\n".join(lines)
+def story_section(title_id: str, title: str, body: str, extra: str = "") -> str:
+    return f"""      <section class="schilders-story" aria-labelledby="{title_id}">
+        <div class="section-heading">
+          <h2 id="{title_id}">{title}</h2>
+        </div>
+        <div class="schilders-story-copy">
+{body}
+{extra}
+        </div>
+      </section>"""
 
 
-def month_checks() -> str:
-    lines = []
-    for value, label in MONTHS:
-        lines.append(
-            f'                <label class="form-check"><input type="checkbox" name="maanden[]" value="{value}"> <span>{label}</span></label>'
-        )
-    return "\n".join(lines)
+def links_section(page: dict) -> str:
+    if not page["links"]:
+        return ""
+    items = "\n".join(
+        f'            <li><a href="{href}">{label}</a>: {text}</li>'
+        for href, label, text in page["links"]
+    )
+    return f"""      <section class="schilders-story" aria-labelledby="schilders-links-title">
+        <div class="section-heading">
+          <h2 id="schilders-links-title">Kies wat bij je speelt</h2>
+        </div>
+        <div class="schilders-story-copy">
+          <ul class="schilders-link-list">
+{items}
+          </ul>
+        </div>
+      </section>"""
 
 
 def page_html(page: dict) -> str:
     depth = 2 if page["dir"] else 1
     root = "../" * depth
-    css_styles = f"{root}styles.css?v=102"
-    css_page = f"{'../' if page['dir'] else ''}schilders.css?v=10"
-    js = f"{root}script.js?v=27"
+    css_styles = f"{root}styles.css?v={STYLES_V}"
+    css_page = f"{'../' if page['dir'] else ''}schilders.css?v={SCHILDERS_CSS_V}"
+    js = f"{root}script.js?v={SCRIPT_V}"
     brand = root
     card_items = "\n".join(
         f"            <li><span>{i:02d}</span><strong>{text}</strong></li>"
@@ -509,6 +821,35 @@ def page_html(page: dict) -> str:
     )
     misgaat = paragraphs(page["misgaat"], "            ")
     aanpak = paragraphs(page["aanpak"], "            ")
+    voorbeeld = voorbeeld_html(page.get("voorbeeld"))
+    personal = personal_block() if page["go"] else ""
+    body_class = "project-page ai-page landing-schilders"
+    if page["go"]:
+        body_class += " landing-schilders-go"
+
+    aanpak_extra = ""
+    after_aanpak = ""
+    if voorbeeld:
+        if page.get("voorbeeld_in_aanpak"):
+            aanpak_extra = "\n" + voorbeeld
+        else:
+            after_aanpak = f"""
+      <section class="schilders-voorbeeld-section" aria-label="Voorbeeld">
+{voorbeeld}
+      </section>"""
+
+    kosten = ""
+    if page.get("kosten_title") and page.get("kosten"):
+        kosten = story_section(
+            "schilders-kosten-title",
+            page["kosten_title"],
+            paragraphs(page["kosten"], "            "),
+        )
+
+    form_notice = ""
+    if page["go"]:
+        form_notice = f'          <p class="schilders-form-notice">{FORM_NOTICE}</p>\n'
+
     return f"""<!doctype html>
 <html lang="nl">
   <head>
@@ -566,11 +907,11 @@ def page_html(page: dict) -> str:
     }})(window,document,'script','dataLayer','GTM-WQ8RDBNK');</script>
     <!-- End Google Tag Manager -->
   </head>
-  <body class="project-page ai-page landing-schilders" data-pijnpunt="{page['slug']}">
+  <body class="{body_class}" data-pijnpunt="{page['slug']}">
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WQ8RDBNK" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
-    <header class="site-header">
+    <header class="site-header schilders-header">
       <a class="brand" href="{brand}" aria-label="JP Web Creation home">
         <span class="brand-mark" aria-hidden="true">
           <img class="brand-mark-image brand-mark-image-light" src="/assets/logo/logo-mark-diap.svg" alt="" width="38" height="38">
@@ -578,18 +919,6 @@ def page_html(page: dict) -> str:
         </span>
         <span>JP Web Creation</span>
       </a>
-      <button class="nav-toggle" type="button" aria-label="Menu openen" aria-expanded="false" aria-controls="site-nav">
-        <span></span><span></span><span></span>
-      </button>
-      <nav id="site-nav" class="site-nav" aria-label="Hoofdnavigatie">
-        <a href="/#diensten">Websites</a>
-        <a href="/#werk">Werk</a>
-        <a href="/#kosten">Prijzen</a>
-        <a href="/#over-mij">Over mij</a>
-        <a href="/ai/">AI</a>
-        <a href="/blog/">Blog</a>
-        <a href="/contact/">Contact</a>
-      </nav>
       <a class="header-phone" href="tel:+31621228884">06 21 22 88 84</a>
     </header>
 
@@ -600,6 +929,7 @@ def page_html(page: dict) -> str:
           <p>
             {page['lead']}
           </p>
+{personal}
           <div class="hero-actions ai-hero-actions">
             <button
               class="button primary"
@@ -608,11 +938,11 @@ def page_html(page: dict) -> str:
               aria-controls="voorrang"
               aria-expanded="false"
             >
-              Zet me op de lijst
+              {page['cta']}
             </button>
             <a class="button ghost" href="tel:+31621228884">Bel 06 21 22 88 84</a>
           </div>
-          <p class="landing-hero-note">Vijf vragen. Gratis en vrijblijvend.</p>
+          <p class="landing-hero-note">{page['hero_note']}</p>
         </div>
         <aside class="ai-process-card" aria-label="Wat je vooraf weet">
           <p class="eyebrow">Wat je vooraf weet</p>
@@ -623,23 +953,12 @@ def page_html(page: dict) -> str:
         </aside>
       </section>
 
-      <section class="schilders-story" aria-labelledby="schilders-misgaat-title">
-        <div class="section-heading">
-          <h2 id="schilders-misgaat-title">Waar het misgaat</h2>
-        </div>
-        <div class="schilders-story-copy">
-{misgaat}
-        </div>
-      </section>
+{story_section("schilders-misgaat-title", "Waar het misgaat", misgaat)}
 
-      <section class="schilders-story" aria-labelledby="schilders-aanpak-title">
-        <div class="section-heading">
-          <h2 id="schilders-aanpak-title">Zo pak ik het aan</h2>
-        </div>
-        <div class="schilders-story-copy">
-{aanpak}
-        </div>
-      </section>
+{story_section("schilders-aanpak-title", "Zo pak ik het aan", aanpak, aanpak_extra)}
+{after_aanpak}
+{kosten}
+{links_section(page)}
 
       <section
         id="voorrang"
@@ -648,7 +967,7 @@ def page_html(page: dict) -> str:
         hidden
       >
         <div>
-          <h2 id="schilders-waitlist-title">{page['form_h2']}</h2>
+{form_notice}          <h2 id="schilders-waitlist-title">{page['form_h2']}</h2>
           <p class="schilders-waitlist-intro">
             {page['form_intro']}
           </p>
@@ -689,7 +1008,7 @@ def page_html(page: dict) -> str:
       </nav>
     </footer>
     <script src="{js}"></script>
-    <script src="/consent.js?v=2" defer></script>
+    <script src="/consent.js?v={CONSENT_V}" defer></script>
   </body>
 </html>
 """
@@ -703,7 +1022,6 @@ def main() -> None:
         path.write_text(page_html(page), encoding="utf-8")
         print(f"wrote {path.relative_to(ROOT)}")
 
-    # Footer + JSON-LD komen uit nap.py; na regenereren opnieuw schrijven.
     nap = ROOT / ".github" / "scripts" / "nap.py"
     subprocess.run([sys.executable, str(nap)], check=True)
 

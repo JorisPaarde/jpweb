@@ -138,8 +138,21 @@ document.querySelectorAll("[data-open-waitlist]").forEach((trigger) => {
 
   trigger.addEventListener("click", () => {
     openWaitlist();
+    const twoStepForm = document.querySelector(
+      '#voorrang form[data-form="schilders-voorrang"][data-two-step="1"]'
+    );
+    if (twoStepForm instanceof HTMLFormElement) {
+      const step1 = twoStepForm.querySelector('[data-step="1"]');
+      const step2 = twoStepForm.querySelector('[data-step="2"]');
+      if (step1 instanceof HTMLElement) {
+        step1.hidden = false;
+      }
+      if (step2 instanceof HTMLElement) {
+        step2.hidden = true;
+      }
+    }
     const firstField = document.querySelector(
-      '#voorrang input[type="radio"], #voorrang input:not([type="hidden"]):not([type="radio"]), #voorrang textarea'
+      '#voorrang [data-step="1"] #contact-name, #voorrang input[type="radio"], #voorrang input:not([type="hidden"]):not([type="radio"]), #voorrang textarea'
     );
     if (
       firstField instanceof HTMLInputElement
@@ -568,9 +581,122 @@ if (contactStatus) {
     syncInstallatieFormUi();
   }
 
+  const validateSchildersStep1 = () => {
+    if (!(contactForm instanceof HTMLFormElement) || !isSchildersVoorrang) {
+      return true;
+    }
+
+    clearInstallatieFieldErrors();
+
+    const name = contactForm.elements.namedItem("name");
+    const company = contactForm.elements.namedItem("company");
+    const email = contactForm.elements.namedItem("email");
+    const privacy = contactForm.elements.namedItem("privacy");
+    let firstInvalid = null;
+
+    const setError = (fieldName, message) => {
+      const target = showInstallatieFieldError(fieldName, message);
+      firstInvalid ??= target;
+    };
+
+    if (!(name instanceof HTMLInputElement) || name.value.trim().length < 2) {
+      setError("name", "Vul je naam in.");
+    }
+
+    if (!(company instanceof HTMLInputElement) || company.value.trim().length < 2) {
+      setError("company", "Vul de naam van je bedrijf in.");
+    }
+
+    if (!(email instanceof HTMLInputElement) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+      setError("email", "Vul een geldig e-mailadres in.");
+    }
+
+    if (!(privacy instanceof HTMLInputElement) || !privacy.checked) {
+      setError("privacy", "Geef toestemming om je op de voorrangslijst te zetten.");
+    }
+
+    if (firstInvalid) {
+      focusInstallatieError(firstInvalid);
+      return false;
+    }
+
+    return true;
+  };
+
+  const showSchildersStep = (step) => {
+    if (!(contactForm instanceof HTMLFormElement)) {
+      return;
+    }
+
+    const step1 = contactForm.querySelector('[data-step="1"]');
+    const step2 = contactForm.querySelector('[data-step="2"]');
+    if (!(step1 instanceof HTMLElement) || !(step2 instanceof HTMLElement)) {
+      return;
+    }
+
+    const goToStep2 = step === 2;
+    step1.hidden = goToStep2;
+    step2.hidden = !goToStep2;
+
+    if (goToStep2) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: "schilders_voorrang_stap2",
+        pijnpunt: contactForm.dataset.pijnpunt || document.body.dataset.pijnpunt || "algemeen",
+        form_page: window.location.pathname,
+      });
+
+      const firstResearch = step2.querySelector(
+        'input[type="radio"], input:not([type="hidden"]):not([type="radio"]), textarea'
+      );
+      if (
+        firstResearch instanceof HTMLInputElement
+        || firstResearch instanceof HTMLTextAreaElement
+      ) {
+        window.requestAnimationFrame(() => {
+          firstResearch.focus({ preventScroll: true });
+        });
+      }
+    } else {
+      const firstContact = step1.querySelector("#contact-name");
+      if (firstContact instanceof HTMLInputElement) {
+        window.requestAnimationFrame(() => {
+          firstContact.focus({ preventScroll: true });
+        });
+      }
+    }
+  };
+
   if (contactForm instanceof HTMLFormElement && isSchildersVoorrang) {
     fillSchildersUtmFields(contactForm);
     syncSchildersToggleBlocks(contactForm);
+
+    const isTwoStep = contactForm.dataset.twoStep === "1";
+    if (isTwoStep) {
+      contactForm.classList.add("is-two-step");
+      const step2 = contactForm.querySelector('[data-step="2"]');
+      if (step2 instanceof HTMLElement && !contactResult) {
+        step2.hidden = true;
+      }
+
+      const nextButton = contactForm.querySelector("[data-schilders-next]");
+      const backButton = contactForm.querySelector("[data-schilders-back]");
+
+      if (nextButton instanceof HTMLButtonElement) {
+        nextButton.addEventListener("click", () => {
+          if (validateSchildersStep1()) {
+            showSchildersStep(2);
+          }
+        });
+      }
+
+      if (backButton instanceof HTMLButtonElement) {
+        backButton.addEventListener("click", () => {
+          clearInstallatieFieldErrors();
+          showSchildersStep(1);
+        });
+      }
+    }
 
     contactForm.addEventListener("change", (event) => {
       if (!(event.target instanceof HTMLInputElement)) {
@@ -595,8 +721,32 @@ if (contactStatus) {
     });
 
     contactForm.addEventListener("submit", (event) => {
+      if (isTwoStep) {
+        const step2 = contactForm.querySelector('[data-step="2"]');
+        if (step2 instanceof HTMLElement && step2.hidden) {
+          event.preventDefault();
+          if (validateSchildersStep1()) {
+            showSchildersStep(2);
+          }
+          return;
+        }
+      }
+
       if (!validateSchildersForm()) {
         event.preventDefault();
+        if (isTwoStep) {
+          const nameError = document.getElementById("contact-name-error");
+          const hasContactError =
+            (nameError instanceof HTMLElement && !nameError.hidden)
+            || document.getElementById("contact-company-error")?.hidden === false
+            || document.getElementById("contact-email-error")?.hidden === false
+            || document.getElementById("contact-privacy-error")?.hidden === false;
+          if (hasContactError) {
+            showSchildersStep(1);
+          } else {
+            showSchildersStep(2);
+          }
+        }
       }
     });
   }
