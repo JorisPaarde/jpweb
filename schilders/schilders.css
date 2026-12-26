@@ -1,17 +1,42 @@
 /* Voorrangslijst schilders — page-specific layout on top of styles.css */
 
+/* Compacte hero: knoppen en process-card blijven boven de vouw bij lange landelijke koppen. */
 body.landing-schilders .schilders-hero {
-  min-height: clamp(640px, 88vh, 860px);
-  padding-bottom: clamp(56px, 8vw, 96px);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  justify-content: stretch;
+  width: 100%;
+  min-height: 0;
+  align-items: start;
+  gap: clamp(28px, 4vw, 56px);
+  padding: 108px var(--site-gutter) clamp(48px, 6vw, 72px);
 }
 
-/* Zelfde leesbare amber als process-card / contact-eyebrow op donkergroen. */
-body.landing-schilders .schilders-hero .ai-hero-copy > .eyebrow {
-  color: var(--amber);
+body.landing-schilders #schilders-title {
+  max-width: 18ch;
+  margin-top: 0;
+  margin-bottom: 14px;
+  font-size: clamp(2.05rem, 3.1vw, 3.15rem);
+  line-height: 1.04;
 }
 
-body.landing-schilders .schilders-hero .ai-hero-copy > p:not(.eyebrow):not(.landing-hero-note) {
+body.landing-schilders .schilders-hero .ai-hero-copy > p:not(.landing-hero-note) {
   max-width: 38rem;
+  margin: 0 0 0.7em;
+  font-size: clamp(0.98rem, 1.15vw, 1.1rem);
+  line-height: 1.45;
+}
+
+body.landing-schilders .schilders-hero .ai-hero-actions {
+  margin-top: 18px;
+}
+
+body.landing-schilders .schilders-hero .landing-hero-note {
+  margin-top: 14px;
+  font-size: 0.92rem;
+}
+
+body.landing-schilders .schilders-hero .ai-process-card {
+  padding: clamp(18px, 2.2vw, 28px);
 }
 
 body.landing-schilders .ai-hero-actions {
@@ -27,8 +52,8 @@ body.landing-schilders .ai-hero-actions .button {
 
 body.landing-schilders .ai-process-card ol {
   display: grid;
-  gap: 14px;
-  margin: 18px 0 16px;
+  gap: 0;
+  margin: 14px 0 12px;
   padding: 0;
   list-style: none;
 }
@@ -38,18 +63,66 @@ body.landing-schilders .ai-process-card li {
   grid-template-columns: 42px 1fr;
   gap: 12px;
   align-items: start;
+  padding: 12px 0;
 }
 
-body.landing-schilders .ai-process-card li span {
+body.landing-schilders .ai-process-card li span:first-child {
   color: var(--amber);
   font-weight: 800;
   letter-spacing: 0.04em;
 }
 
 body.landing-schilders .ai-process-card li strong {
-  font-size: 1.02rem;
-  line-height: 1.35;
-  font-weight: 700;
+  font-size: 0.98rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+body.landing-schilders .schilders-story {
+  display: grid;
+  grid-template-columns: var(--split-columns);
+  justify-content: center;
+  gap: var(--split-gap);
+  align-items: start;
+  padding-top: clamp(56px, 8vw, 96px);
+  padding-bottom: 0;
+  padding-inline: var(--site-gutter);
+}
+
+body.landing-schilders .schilders-story + .schilders-story {
+  padding-top: clamp(40px, 5vw, 64px);
+}
+
+body.landing-schilders .schilders-story .section-heading {
+  position: sticky;
+  top: 100px;
+  display: block;
+  margin-bottom: 0;
+}
+
+body.landing-schilders .schilders-story .section-heading h2 {
+  font-size: var(--type-section);
+  max-width: 16ch;
+  text-wrap: balance;
+}
+
+body.landing-schilders .schilders-story-copy {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 40rem;
+  padding-top: 0.2rem;
+}
+
+body.landing-schilders .schilders-story-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-body-large);
+  line-height: 1.55;
+}
+
+body.landing-schilders .schilders-story + .schilders-waitlist,
+body.landing-schilders .schilders-story + .contact-section {
+  margin-top: clamp(48px, 7vw, 88px);
 }
 
 body.landing-schilders .schilders-waitlist {
@@ -64,8 +137,13 @@ body.landing-schilders .schilders-waitlist.is-open {
   animation: schilders-waitlist-in 420ms ease-out both;
 }
 
+body.landing-schilders .schilders-waitlist > div > h2 {
+  margin-top: 0;
+}
+
 body.landing-schilders .schilders-waitlist-intro {
   max-width: 40rem;
+  margin-top: 12px;
   margin-bottom: 28px;
 }
 
@@ -167,9 +245,15 @@ body.landing-schilders .contact-form input[type="number"] {
 @media (max-width: 900px) {
   body.landing-schilders .schilders-hero {
     grid-template-columns: 1fr;
-    gap: 36px;
+    gap: 28px;
     min-height: auto;
-    padding-top: clamp(112px, 22vw, 140px);
+    padding-top: clamp(104px, 20vw, 128px);
+    padding-bottom: clamp(40px, 8vw, 56px);
+  }
+
+  body.landing-schilders #schilders-title {
+    max-width: none;
+    font-size: clamp(2.15rem, 8.5vw, 2.85rem);
   }
 
   body.landing-schilders .ai-hero-actions {
@@ -181,10 +265,23 @@ body.landing-schilders .contact-form input[type="number"] {
     width: 100%;
     text-align: center;
   }
-}
 
-@media (max-width: 480px) {
-  body.landing-schilders #schilders-title {
-    font-size: clamp(2.35rem, 11vw, 3.1rem);
+  body.landing-schilders .schilders-story {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding-top: clamp(40px, 10vw, 64px);
+  }
+
+  body.landing-schilders .schilders-story .section-heading {
+    position: static;
+  }
+
+  body.landing-schilders .schilders-story .section-heading h2 {
+    max-width: none;
+  }
+
+  body.landing-schilders .schilders-story + .schilders-waitlist,
+  body.landing-schilders .schilders-story + .contact-section {
+    margin-top: clamp(40px, 10vw, 64px);
   }
 }
