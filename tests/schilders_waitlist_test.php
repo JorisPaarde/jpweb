@@ -3,12 +3,42 @@
 declare(strict_types=1);
 
 /**
- * Voorrangslijst schilders: pagina-copy, formulierroute en validatie zonder echte mail.
+ * Voorrangslijst schilders: pagina's, pijnpunt-slugs, UTM, validatie zonder echte mail.
  */
 
-function schilders_page_html(): string
+/**
+ * @return list<string>
+ */
+function schilders_page_paths(): array
 {
-    return (string) file_get_contents(dirname(__DIR__) . '/schilders/index.html');
+    return [
+        'schilders/index.html',
+        'schilders/voor-niets-rijden/index.html',
+        'schilders/eigen-aanvragen/index.html',
+        'schilders/meerwerk-vastleggen/index.html',
+        'schilders/winterwerk/index.html',
+        'schilders/google-en-reviews/index.html',
+    ];
+}
+
+/**
+ * @return array<string, string>
+ */
+function schilders_expected_paths(): array
+{
+    return [
+        'algemeen' => '/schilders/',
+        'voor-niets-rijden' => '/schilders/voor-niets-rijden/',
+        'eigen-aanvragen' => '/schilders/eigen-aanvragen/',
+        'meerwerk-vastleggen' => '/schilders/meerwerk-vastleggen/',
+        'winterwerk' => '/schilders/winterwerk/',
+        'google-en-reviews' => '/schilders/google-en-reviews/',
+    ];
+}
+
+function schilders_page_html(string $rel): string
+{
+    return (string) file_get_contents(dirname(__DIR__) . '/' . $rel);
 }
 
 function schilders_visible_copy(string $html): string
@@ -33,7 +63,6 @@ function schilders_contact_post(array $post): array
     $rateFile = sys_get_temp_dir() . '/jpweb-contact-' . ai_scan_ip_hash('127.0.0.1');
     @unlink($rateFile);
 
-    // Built-in server uses the request Host; contact.php only accepts production/test hosts.
     file_put_contents($router, '<?php
         $_SERVER["HTTP_HOST"] = "jpwebcreation.nl";
         require ' . var_export($root . '/contact.php', true) . ';
@@ -111,43 +140,112 @@ function schilders_contact_post(array $post): array
     ];
 }
 
-test('schilders pagina: slug, noindex en formulier aanwezig', static function (): void {
-    $html = schilders_page_html();
-    assert_true(str_contains($html, 'canonical" href="https://jpwebcreation.nl/schilders/"'), 'canonical');
-    assert_true(str_contains($html, 'name="robots" content="noindex, nofollow"'), 'noindex');
-    assert_true(str_contains($html, 'data-form="schilders-voorrang"'), 'form type');
-    assert_true(str_contains($html, 'name="return_to" value="/schilders/"'), 'return_to');
-    assert_true(str_contains($html, 'Zet mij op de voorrangslijst'), 'cta');
-    assert_true(str_contains($html, 'data-open-waitlist'), 'open trigger');
-});
+/**
+ * @return array<string, mixed>
+ */
+function schilders_valid_post(string $pijnpunt, string $returnTo): array
+{
+    return [
+        'form_type' => 'schilders-voorrang',
+        'return_to' => $returnTo,
+        'pijnpunt' => $pijnpunt,
+        'name' => 'Jan Schilder',
+        'company' => 'Schildersbedrijf Jan',
+        'email' => 'jan@example.com',
+        'phone' => '0621228884',
+        'situatie' => 'alleen-ik',
+        'offertes_gemaakt' => '4',
+        'langs_geweest' => '3',
+        'langs_zonder_opdracht' => '2',
+        'uren_admin' => '6',
+        'hulpmiddel' => 'Excel',
+        'kanalen' => ['mond-tot-mond', 'google'],
+        'leadkosten' => '120',
+        'maanden' => ['nov', 'dec'],
+        'open_vraag' => 'Te veel ritten voor kleine klussen.',
+        'utm_source' => 'google',
+        'utm_medium' => 'cpc',
+        'utm_campaign' => 'schilders-kennemerland',
+        'utm_content' => $pijnpunt,
+        'utm_term' => 'schilder haarlem',
+        'privacy' => 'accepted',
+        'hp_bevestig' => '',
+    ];
+}
 
-test('schilders pagina: geen wij/we/ons/onze en geen jargon in zichtbare tekst', static function (): void {
-    $copy = schilders_visible_copy(schilders_page_html());
-    foreach (['SEO', 'GEO', 'API', 'pijlers', 'noindex', 'keywords'] as $word) {
-        assert_true(
-            !preg_match('/\b' . preg_quote($word, '/') . '\b/u', $copy),
-            'jargon zichtbaar: ' . $word
-        );
+test('schilders pagina\'s: alle slugs, noindex, formulier en UTM-velden aanwezig', static function (): void {
+    $expected = schilders_expected_paths();
+    foreach (schilders_page_paths() as $rel) {
+        $html = schilders_page_html($rel);
+        assert_true(str_contains($html, 'name="robots" content="noindex, nofollow"'), $rel . ': noindex');
+        assert_true(str_contains($html, 'data-form="schilders-voorrang"'), $rel . ': form type');
+        assert_true(str_contains($html, 'name="utm_source"'), $rel . ': utm_source');
+        assert_true(str_contains($html, 'name="utm_medium"'), $rel . ': utm_medium');
+        assert_true(str_contains($html, 'name="utm_campaign"'), $rel . ': utm_campaign');
+        assert_true(str_contains($html, 'name="utm_content"'), $rel . ': utm_content');
+        assert_true(str_contains($html, 'name="utm_term"'), $rel . ': utm_term');
+        assert_true(str_contains($html, 'data-utm="utm_source"'), $rel . ': utm js hook');
+        assert_true(str_contains($html, 'Zet mij op de voorrangslijst'), $rel . ': cta');
+        assert_true(str_contains($html, 'name="situatie"'), $rel . ': situatie');
+        assert_true(str_contains($html, 'name="kanalen[]"'), $rel . ': kanalen');
+        assert_true(str_contains($html, 'name="maanden[]"'), $rel . ': maanden');
+        assert_true(str_contains($html, 'id="nap-bedrijf"'), $rel . ': nap json-ld');
+
+        $slug = null;
+        foreach ($expected as $key => $path) {
+            if (str_contains($html, 'name="return_to" value="' . $path . '"')) {
+                $slug = $key;
+                break;
+            }
+        }
+        assert_true($slug !== null, $rel . ': return_to');
+        assert_true(str_contains($html, 'name="pijnpunt" value="' . $slug . '"'), $rel . ': pijnpunt');
+        assert_true(str_contains($html, 'canonical" href="https://jpwebcreation.nl' . $expected[$slug] . '"'), $rel . ': canonical');
     }
-
-    assert_true(!preg_match('/\bwij\b/iu', $copy), 'wij in copy');
-    assert_true(!preg_match('/\bwe\b/iu', $copy), 'we in copy');
-    assert_true(!preg_match('/\bons\b/iu', $copy), 'ons in copy');
-    assert_true(!preg_match('/\bonze\b/iu', $copy), 'onze in copy');
 });
 
-test('contact.php: schilders-voorrang heeft subject [Voorrangslijst Schilders]', static function (): void {
+test('schilders pagina\'s: geen wij/we/ons/onze en geen jargon in zichtbare tekst', static function (): void {
+    foreach (schilders_page_paths() as $rel) {
+        $copy = schilders_visible_copy(schilders_page_html($rel));
+        foreach (['SEO', 'GEO', 'API', 'pijlers', 'noindex', 'keywords'] as $word) {
+            assert_true(
+                !preg_match('/\b' . preg_quote($word, '/') . '\b/u', $copy),
+                $rel . ' jargon zichtbaar: ' . $word
+            );
+        }
+        assert_true(!preg_match('/\bwij\b/iu', $copy), $rel . ': wij');
+        assert_true(!preg_match('/\bwe\b/iu', $copy), $rel . ': we');
+        assert_true(!preg_match('/\bons\b/iu', $copy), $rel . ': ons');
+        assert_true(!preg_match('/\bonze\b/iu', $copy), $rel . ': onze');
+    }
+});
+
+test('contact.php: schilders-onderwerpen en toegestane paden', static function (): void {
     $src = (string) file_get_contents(dirname(__DIR__) . '/contact.php');
-    assert_true(str_contains($src, "'/schilders/'"), 'return path toegestaan');
-    assert_true(str_contains($src, 'schilders-voorrang'), 'form type');
-    assert_true(str_contains($src, '[Voorrangslijst Schilders]'), 'mail subject');
-    assert_true(str_contains($src, 'is_schilders_voorrang_form'), 'handler');
+    assert_true(str_contains($src, '[Voorrangslijst Schilders]'), 'algemeen subject');
+    assert_true(str_contains($src, '[Voorrangslijst Schilders · '), 'pijnpunt subject prefix');
+    foreach (array_keys(schilders_expected_paths()) as $slug) {
+        if ($slug === 'algemeen') {
+            continue;
+        }
+        assert_true(str_contains($src, "'/schilders/" . $slug . "/'"), 'pad ' . $slug);
+    }
+    assert_true(str_contains($src, 'utm_source'), 'utm in mail body');
+    assert_true(str_contains($src, 'schilders_voorrang_aanmelding') === false, 'ga4 event blijft in js');
 });
 
-test('schilders formulier: ongeldige inzending geeft invalid zonder mailfout aan bezoeker', static function (): void {
+test('script.js: UTM-invulling en GA4-event voor schilders', static function (): void {
+    $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
+    assert_true(str_contains($js, 'fillSchildersUtmFields'), 'utm helper');
+    assert_true(str_contains($js, 'schilders_voorrang_aanmelding'), 'ga4 event');
+    assert_true(str_contains($js, 'pijnpunt:'), 'pijnpunt parameter');
+});
+
+test('schilders formulier: ongeldige inzending geeft invalid', static function (): void {
     $result = schilders_contact_post([
         'form_type' => 'schilders-voorrang',
-        'return_to' => '/schilders/',
+        'return_to' => '/schilders/voor-niets-rijden/',
+        'pijnpunt' => 'voor-niets-rijden',
         'name' => 'A',
         'company' => '',
         'email' => 'geen-mail',
@@ -157,59 +255,38 @@ test('schilders formulier: ongeldige inzending geeft invalid zonder mailfout aan
 
     assert_same(303, $result['code'], 'moet redirecten');
     assert_true(
-        is_string($result['location']) && str_contains($result['location'], '/schilders/?contact=invalid'),
+        is_string($result['location'])
+        && str_contains($result['location'], '/schilders/voor-niets-rijden/?contact=invalid'),
         'invalid redirect: ' . (string) $result['location']
     );
 });
 
-test('schilders formulier: geldige inzending redirect naar success of error, nooit raw PHP', static function (): void {
-    $result = schilders_contact_post([
-        'form_type' => 'schilders-voorrang',
-        'return_to' => '/schilders/',
-        'name' => 'Jan Schilder',
-        'company' => 'Schildersbedrijf Jan',
-        'email' => 'jan@example.com',
-        'phone' => '0621228884',
-        'situatie' => 'zzp',
-        'uitkomst' => 'vollere-agenda',
-        'obstakel' => 'geen-tijd',
-        'budget' => 'rond-79',
-        'open_vraag' => 'Te veel heen en weer voor kleine klussen.',
-        'privacy' => 'accepted',
-        'hp_bevestig' => '',
-    ]);
-
-    assert_same(303, $result['code'], 'moet redirecten');
-    assert_true(
-        is_string($result['location'])
-        && (
-            str_contains($result['location'], '/schilders/?contact=success')
-            || str_contains($result['location'], '/schilders/?contact=error')
-            || str_contains($result['location'], '/schilders/?contact=wait')
-        ),
-        'verwachte statusredirect: ' . (string) $result['location']
-    );
-    assert_true(!str_contains($result['body'], 'Fatal error'), 'geen fatale fout');
-    assert_true(!str_contains($result['body'], 'Warning:'), 'geen warning naar bezoeker');
+test('schilders formulier: geldige inzending per pijnpunt-slug', static function (): void {
+    foreach (schilders_expected_paths() as $slug => $path) {
+        $result = schilders_contact_post(schilders_valid_post($slug, $path));
+        assert_same(303, $result['code'], $slug . ' moet redirecten');
+        assert_true(
+            is_string($result['location'])
+            && (
+                str_contains($result['location'], $path . '?contact=success')
+                || str_contains($result['location'], $path . '?contact=error')
+                || str_contains($result['location'], $path . '?contact=wait')
+            ),
+            $slug . ' statusredirect: ' . (string) $result['location']
+        );
+        assert_true(!str_contains($result['body'], 'Fatal error'), $slug . ': geen fatale fout');
+        assert_true(!str_contains($result['body'], 'Warning:'), $slug . ': geen warning');
+    }
 });
 
-test('schilders formulier: honeypot krijgt received', static function (): void {
-    $result = schilders_contact_post([
-        'form_type' => 'schilders-voorrang',
-        'return_to' => '/schilders/',
-        'name' => 'Bot',
-        'company' => 'Bot BV',
-        'email' => 'bot@example.com',
-        'situatie' => 'zzp',
-        'uitkomst' => 'vollere-agenda',
-        'obstakel' => 'geen-tijd',
-        'budget' => 'rond-79',
-        'privacy' => 'accepted',
-        'hp_bevestig' => 'ingevuld-door-bot',
-    ]);
+test('schilders formulier: honeypot krijgt received op pijnpuntpagina', static function (): void {
+    $post = schilders_valid_post('meerwerk-vastleggen', '/schilders/meerwerk-vastleggen/');
+    $post['hp_bevestig'] = 'ingevuld-door-bot';
+    $result = schilders_contact_post($post);
 
     assert_true(
-        is_string($result['location']) && str_contains($result['location'], '/schilders/?contact=received'),
+        is_string($result['location'])
+        && str_contains($result['location'], '/schilders/meerwerk-vastleggen/?contact=received'),
         'honeypot redirect: ' . (string) $result['location']
     );
 });

@@ -1,7 +1,7 @@
 /* Voorrangslijst schilders — page-specific layout on top of styles.css */
 
 body.landing-schilders .schilders-hero {
-  min-height: auto;
+  min-height: clamp(640px, 88vh, 860px);
   padding-bottom: clamp(56px, 8vw, 96px);
 }
 
@@ -89,6 +89,54 @@ body.landing-schilders .landing-contact-eyebrow {
   margin-bottom: 8px;
 }
 
+body.landing-schilders .schilders-number-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+body.landing-schilders .schilders-number-grid-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body.landing-schilders .schilders-number-grid label {
+  margin: 0;
+}
+
+body.landing-schilders .schilders-month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+body.landing-schilders .schilders-soft-check {
+  margin-top: 12px;
+}
+
+body.landing-schilders .schilders-soft-checks {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+body.landing-schilders .schilders-soft-checks .schilders-soft-check {
+  margin-top: 0;
+}
+
+body.landing-schilders .contact-form input[type="number"] {
+  width: 100%;
+}
+
+@media (max-width: 700px) {
+  body.landing-schilders .schilders-number-grid,
+  body.landing-schilders .schilders-number-grid-pair,
+  body.landing-schilders .schilders-month-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @keyframes schilders-waitlist-in {
   from {
     opacity: 0;
@@ -110,6 +158,7 @@ body.landing-schilders .landing-contact-eyebrow {
   body.landing-schilders .schilders-hero {
     grid-template-columns: 1fr;
     gap: 36px;
+    min-height: auto;
     padding-top: clamp(112px, 22vw, 140px);
   }
 
