@@ -5,6 +5,11 @@ body.landing-schilders .schilders-hero {
   padding-bottom: clamp(56px, 8vw, 96px);
 }
 
+/* Zelfde leesbare amber als process-card / contact-eyebrow op donkergroen. */
+body.landing-schilders .schilders-hero .ai-hero-copy > .eyebrow {
+  color: var(--amber);
+}
+
 body.landing-schilders .schilders-hero .ai-hero-copy > p:not(.eyebrow):not(.landing-hero-note) {
   max-width: 38rem;
 }
