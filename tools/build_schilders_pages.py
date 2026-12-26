@@ -52,8 +52,8 @@ PAGES = [
         "h1": "Minder voor niets rijden voor offertes",
         "lead": (
             "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Het haakje: vooraf gerichte foto's "
-            "van schade, verflaag en bereikbaarheid, vóór je de auto instapt."
+            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Vooraf gerichte foto's van schade, "
+            "verflaag en bereikbaarheid, vóór je de auto instapt."
         ),
         "card": [
             "Foto's vóór je rijdt",
@@ -81,8 +81,8 @@ PAGES = [
         "h1": "Eigen lokale aanvragen, zonder prijsjagers",
         "lead": (
             "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Het haakje: eigen lokale aanvragen "
-            "zonder met 4 tot 6 concurrenten op prijs te bieden via Werkspot, Trustoo of Homedeal."
+            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Eigen lokale aanvragen, zonder met "
+            "4 tot 6 concurrenten op prijs te bieden via Werkspot, Trustoo of Homedeal."
         ),
         "card": [
             "Eigen aanvraagroute",
@@ -110,8 +110,8 @@ PAGES = [
         "h1": "Meerwerk vastleggen vóór het discussie wordt",
         "lead": (
             "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Het haakje: vanaf de klus in 1 minuut "
-            "foto, omschrijving, prijs en klantakkoord vastleggen — ook bij houtrot of extra werk."
+            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Vanaf de klus in één minuut foto, "
+            "omschrijving, prijs en klantakkoord vastleggen, ook bij houtrot of extra werk."
         ),
         "card": [
             "Foto + omschrijving + prijs",
@@ -139,8 +139,8 @@ PAGES = [
         "h1": "Binnenwerk wanneer buitenwerk stopt",
         "lead": (
             "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Het haakje: bestaande klanten en "
-            "buurtbewoners gericht benaderen voor binnenwerk, zodra buitenwerk stopt."
+            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Bestaande klanten en buurtbewoners "
+            "gericht benaderen voor binnenwerk, zodra buitenwerk stopt."
         ),
         "card": [
             "Gericht binnenwerk werven",
@@ -168,8 +168,8 @@ PAGES = [
         "h1": "Beter gevonden op Google, vaste reviewstroom",
         "lead": (
             "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Het haakje: je Google Bedrijfsprofiel "
-            "op orde, plus een vaste reviewstroom zonder zelf te posten."
+            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Je Google Bedrijfsprofiel op orde, "
+            "plus een vaste reviewstroom zonder zelf te posten."
         ),
         "card": [
             "Bedrijfsprofiel op orde",
@@ -404,7 +404,7 @@ def page_html(page: dict) -> str:
     depth = 2 if page["dir"] else 1
     root = "../" * depth
     css_styles = f"{root}styles.css?v=102"
-    css_page = f"{'../' if page['dir'] else ''}schilders.css?v=4"
+    css_page = f"{'../' if page['dir'] else ''}schilders.css?v=5"
     js = f"{root}script.js?v=26"
     brand = root
     card_items = "\n".join(

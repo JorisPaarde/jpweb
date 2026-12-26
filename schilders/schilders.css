@@ -94,6 +94,7 @@ body.landing-schilders .schilders-number-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-top: 16px;
+  align-items: end;
 }
 
 body.landing-schilders .schilders-number-grid-pair {
@@ -101,7 +102,16 @@ body.landing-schilders .schilders-number-grid-pair {
 }
 
 body.landing-schilders .schilders-number-grid label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
   margin: 0;
+  min-height: 100%;
+}
+
+body.landing-schilders .schilders-number-grid label input {
+  margin-top: auto;
 }
 
 body.landing-schilders .schilders-month-grid {
