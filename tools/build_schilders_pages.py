@@ -13,174 +13,357 @@ PAGES = [
         "slug": "algemeen",
         "dir": "",
         "path": "/schilders/",
-        "title": "Voorrangslijst voor schilders | JP Web Creation",
+        "title": "Minder offertes in de avonduren | JP Web Creation",
         "description": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in Kennemerland. "
-            "Zet je op de voorrangslijst voor meer serieuze aanvragen."
+            "Veel tijd kwijt aan offertes en aanvragen die niets opleveren? "
+            "Begin 2027 open ik 5 plekken voor schildersbedrijven in heel Nederland. Gratis aanmelden."
         ),
-        "og_alt": "JP Web Creation: voorrangslijst voor schilders",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Meer serieuze aanvragen, minder voor niets rijden",
+        "og_alt": "JP Web Creation: voorrangslijst voor schilders in heel Nederland",
+        "eyebrow": "Voor schilders in heel Nederland",
+        "h1": "Minder offertes in de avonduren, meer klussen die bij je passen",
         "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Een nieuwe aanpak voor meer serieuze "
-            "aanvragen zonder zelf te hoeven posten en minder voor niets rijden voor offertes."
+            "Je staat de hele dag op de steiger of binnen te schilderen, en 's avonds zit je nog "
+            "achter offertes voor klanten die later niets laten horen. Ik kijk met je waar de uren "
+            "blijven hangen en pak één ding aan dat je bij de eerstvolgende aanvraag al merkt. "
+            "Begin 2027 open ik 5 plekken voor schildersbedrijven in heel Nederland."
         ),
-        "card": [
-            "5 plekken voor begin 2027",
-            "Alleen schilders in Kennemerland",
-            "Je praat rechtstreeks met mij",
-            "Geen verplichting door je aan te melden",
+        "misgaat": [
+            (
+                "Je weet hoe het gaat. Overdag werk je, 's avonds zit je aan de keukentafel een "
+                "offerte uit te werken voor een klant die ook bij andere schilders een prijs heeft "
+                "gevraagd. Soms hoor je er nooit meer iets van. Soms hoor je pas aan de deur dat "
+                "het werk volgend jaar speelt."
+            ),
+            "Die uren krijg je niet terug, en ze gaan van je eigen avond af.",
         ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
+        "aanpak": [
+            (
+                "Je vult vijf korte vragen in. Ik bel of mail je binnen één werkdag en vraag naar "
+                "een recente klus waar het stroef liep. Daarna kies ik één verbetering die ik voor "
+                "je uitwerk, bijvoorbeeld klanten die vooraf foto's sturen of meerwerk dat je "
+                "vanaf de klus vastlegt."
+            ),
+            (
+                "Ik begin bij wat je nu al gebruikt, dus je hoeft geen nieuw programma te leren. "
+                "Jij vertelt hoe het gaat, ik werk het uit en leg je uit hoe het werkt. Je hoort "
+                "eerst wat ik ga maken en wat het kost, en daarna beslis jij. Wat het uiteindelijk "
+                "oplevert hangt af van jouw bedrijf, dus dat beloof ik niet vooraf."
+            ),
+        ],
+        "card": [
+            "5 plekken, begin 2027. Voor schildersbedrijven in heel Nederland, voor mijn hele aanbod samen.",
+            "Je praat rechtstreeks met mij. Geen verkoper en geen bureau.",
+            "Ik begin bij wat je nu al hebt. Is dat genoeg, dan hoor je dat van mij.",
+            "Eerst mijn voorstel, dan jouw beslissing. Aanmelden kost niets en reserveert nog geen plek.",
+        ],
+        "card_note": (
+            "Gratis en vrijblijvend. Past het niet bij jouw bedrijf, of kun je het met wat je nu "
+            "hebt prima oplossen, dan zeg ik dat eerlijk en laat ik het daarbij."
+        ),
+        "form_h2": "Vertel me waar je tijd blijft hangen",
         "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen, vul je gegevens in, dan zet ik je op de lijst."
+            "Vijf korte vragen over je laatste weken. De eerste gaat over de offertes en bezoeken "
+            "van de afgelopen vier weken. Een schatting is genoeg en bij elke vraag mag je "
+            '"weet ik niet" kiezen. Ik lees je antwoorden zelf.'
         ),
     },
     {
         "slug": "voor-niets-rijden",
         "dir": "voor-niets-rijden",
         "path": "/schilders/voor-niets-rijden/",
-        "title": "Minder voor niets rijden voor offertes | JP Web Creation",
+        "title": "Weet vóór je instapt of de rit loont | JP Web Creation",
         "description": (
-            "Vooraf gerichte foto's van schade, verflaag en bereikbaarheid, vóór je de auto "
-            "instapt. Voorrangslijst voor schilders in Kennemerland."
+            "Rijd je vaak naar een opname waar geen klus uit komt? Laat klanten vooraf foto's en "
+            "planning sturen. 5 plekken begin 2027 in heel Nederland."
         ),
-        "og_alt": "JP Web Creation: minder voor niets rijden voor offertes",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Minder voor niets rijden voor offertes",
+        "og_alt": "JP Web Creation: weet vóór je instapt of de rit loont",
+        "eyebrow": "Voor schilders in heel Nederland",
+        "h1": "Weet vóór je instapt of de rit de moeite waard is",
         "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Vooraf gerichte foto's van schade, "
-            "verflaag en bereikbaarheid, vóór je de auto instapt."
+            "Een klant vraagt een offerte voor de kozijnen. Je rijdt erheen en hoort aan de deur "
+            "dat het werk pas volgend jaar speelt. Ik laat de klant vooraf foto's en de gewenste "
+            "planning doorgeven, zodat jij dat ziet vóór je de auto start. Begin 2027 open ik "
+            "5 plekken voor schildersbedrijven in heel Nederland."
         ),
-        "card": [
-            "Foto's vóór je rijdt",
-            "Schade, verflaag en bereikbaarheid",
-            "Jij bepaalt of je langsgaat",
-            "5 plekken voor begin 2027",
+        "misgaat": [
+            (
+                "Je rijdt naar een opname, loopt het huis rond, neemt de maten op en maakt 's avonds "
+                "de offerte. Daarna hoor je niets meer. Of de klant blijkt al andere schilders te "
+                "hebben laten komen en wil vooral weten wat jij kost."
+            ),
+            (
+                "Dat is een stuk van je dag en van je avond, weg voor iets wat een paar foto's en "
+                "één vraag vooraf je hadden kunnen vertellen."
+            ),
         ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
+        "aanpak": [
+            (
+                "Ik zet een korte aanvraag voor je klaar. De klant geeft aan welk werk het is en "
+                "wanneer het moet gebeuren, en stuurt foto's mee van het kozijn, de verflaag en de "
+                "plek eromheen. Jij krijgt dat binnen en ziet meteen of je door wilt vragen of een "
+                "bezoek inplant."
+            ),
+            (
+                "Jij hoeft geen formulier te bouwen en niets te leren. Ik richt de vragen in op "
+                "jouw soort werk en leg uit hoe je het gebruikt. Een foto laat natuurlijk niet "
+                "alles zien, houtrot achter de verf bijvoorbeeld. Twijfel je, dan ga je gewoon "
+                "langs. Je beslist alleen met meer informatie dan nu."
+            ),
+        ],
+        "card": [
+            "Foto's en planning vóór je rijdt. De klant levert ze aan voordat jij een afspraak maakt.",
+            "Jij beslist of je langsgaat. Bij twijfel kijk je ter plaatse, zoals altijd.",
+            "Ik richt het in. Jij bouwt niets en leert geen nieuw programma.",
+            "5 plekken, begin 2027. Voor mijn hele aanbod samen. Aanmelden reserveert nog geen plek.",
+        ],
+        "card_note": (
+            "Gratis en vrijblijvend. Ik kijk eerst of dit bij jouw aanvragen helpt. Past het niet, "
+            "dan zeg ik dat eerlijk. Wat ik maak en wat het kost, hoor je vooraf."
+        ),
+        "form_h2": "Hoeveel ritjes leverden niets op?",
         "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen over je werk, dan zet ik je op de lijst."
+            "De eerste vraag gaat over je offertes en bezoeken van de afgelopen vier weken, ook "
+            "die zonder opdracht. Een schatting is prima, en nul mag ook. Ik lees je antwoorden zelf."
         ),
     },
     {
         "slug": "eigen-aanvragen",
         "dir": "eigen-aanvragen",
         "path": "/schilders/eigen-aanvragen/",
-        "title": "Eigen lokale aanvragen zonder prijsjagers | JP Web Creation",
+        "title": "Eigen aanvragen voor je schildersbedrijf | JP Web Creation",
         "description": (
-            "Eigen lokale aanvragen zonder met 4 tot 6 concurrenten op prijs te bieden. "
-            "Voorrangslijst voor schilders in Kennemerland."
+            "Betaald voor een aanvraag en daarna niets gehoord? Ik richt een eigen route in voor "
+            "directe aanvragen. 5 plekken begin 2027 in heel Nederland."
         ),
-        "og_alt": "JP Web Creation: eigen lokale aanvragen voor schilders",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Eigen lokale aanvragen, zonder prijsjagers",
+        "og_alt": "JP Web Creation: eigen aanvragen voor je schildersbedrijf",
+        "eyebrow": "Voor schilders in heel Nederland",
+        "h1": "Aanvragen die rechtstreeks bij jou binnenkomen",
         "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Eigen lokale aanvragen, zonder met "
-            "4 tot 6 concurrenten op prijs te bieden via Werkspot, Trustoo of Homedeal."
+            "Je betaalt voor een aanvraag, belt terug en krijgt niemand te pakken. Of je hoort "
+            "dat dezelfde aanvraag ook bij andere schilders ligt. Ik richt een eigen route in "
+            "waarlangs klanten zelf bij jou aankloppen, nadat ze je werk hebben gezien. Begin 2027 "
+            "open ik 5 plekken voor schildersbedrijven in heel Nederland."
         ),
-        "card": [
-            "Eigen aanvraagroute",
-            "Lokaal in Kennemerland",
-            "Geen gedeelde prijsronde",
-            "5 plekken voor begin 2027",
+        "misgaat": [
+            (
+                "Je koopt een aanvraag en belt terug, en niemand neemt op. Of er neemt wel iemand "
+                "op en die blijkt ook bij vier andere schilders een prijs te vragen. Dan zit je te "
+                "bieden tegen anderen voor een prijsjager die alleen naar het laagste bedrag kijkt. "
+                "Dat kost geld en het kost je avond."
+            ),
+            (
+                "Een klant die jouw eigen werk heeft gezien voordat die belt, voert een ander "
+                "gesprek. Prijzen vergelijken kan die klant nog steeds, en dat kan ik niet "
+                "voorkomen. Wel belt die klant jou op basis van wat die van je heeft gezien."
+            ),
         ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
+        "aanpak": [
+            (
+                "Eerst kijk ik hoe klanten je nu vinden en welk werk je eigenlijk wilt doen. "
+                "Daarna werk ik je website en je vermelding op Google bij met foto's van je "
+                "eigen werk, en zet ik een duidelijke aanvraag klaar waarmee een klant jou "
+                "rechtstreeks bereikt."
+            ),
+            (
+                "Jij vertelt welke klussen je wilt en controleert je gegevens. Ik schrijf de "
+                "teksten en je hoeft niets te posten. Hoe snel de eerste aanvragen komen hangt "
+                "af van de vraag naar jouw werk en van hoe goed je nu al vindbaar bent. Een "
+                "aantal opdrachten beloof ik niet."
+            ),
+        ],
+        "card": [
+            "Jij kiest je werk en je werkgebied. Mijn aanbod is beschikbaar in heel Nederland.",
+            "De aanvraag komt rechtstreeks bij jou binnen. Er zit geen platform tussen.",
+            "Ik schrijf, jij controleert. Zelf posten hoeft niet.",
+            "5 plekken, begin 2027. Voor mijn hele aanbod samen. Aanmelden reserveert nog geen plek.",
+        ],
+        "card_note": (
+            "Gratis en vrijblijvend. Ik kijk eerst of een eigen aanvraagroute bij jouw bedrijf "
+            "past. Zo niet, dan zeg ik dat eerlijk. Mijn voorstel met kosten krijg je vooraf."
+        ),
+        "form_h2": "Wat kosten je aanvragen nu eigenlijk?",
         "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen over je werk, dan zet ik je op de lijst."
+            "De derde vraag gaat over hoe je klanten de afgelopen maanden bij je kwamen en wat "
+            'je aan platforms betaalde. Een schatting is genoeg, en "niets betaald" mag ook. '
+            "Ik lees je antwoorden zelf."
         ),
     },
     {
         "slug": "meerwerk-vastleggen",
         "dir": "meerwerk-vastleggen",
         "path": "/schilders/meerwerk-vastleggen/",
-        "title": "Meerwerk en houtrot vastleggen vanaf de klus | JP Web Creation",
+        "title": "Houtrot en meerwerk vastleggen op de klus | JP Web Creation",
         "description": (
-            "Vanaf de klus in 1 minuut foto, omschrijving, prijs en klantakkoord vastleggen. "
-            "Voorrangslijst voor schilders in Kennemerland."
+            "Houtrot gevonden terwijl de klant weg is? Leg foto, prijs en akkoord vanaf de klus "
+            "op één plek vast. 5 plekken begin 2027 in heel Nederland."
         ),
-        "og_alt": "JP Web Creation: meerwerk vastleggen voor schilders",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Meerwerk vastleggen vóór het discussie wordt",
+        "og_alt": "JP Web Creation: houtrot en meerwerk vastleggen op de klus",
+        "eyebrow": "Voor schilders in heel Nederland",
+        "h1": "Houtrot gevonden? Leg het vast voordat het discussie wordt",
         "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Vanaf de klus in één minuut foto, "
-            "omschrijving, prijs en klantakkoord vastleggen, ook bij houtrot of extra werk."
+            "Je krabt het kozijn open en de hoek is verrot. De klant is aan het werk. Jij belt, "
+            'stuurt een foto en gaat door op een mondeling "doe maar". Ik zorg dat je dat vanaf '
+            "de klus vastlegt, zodat je bij de rekening kunt laten zien wat is afgesproken. "
+            "Begin 2027 open ik 5 plekken voor schildersbedrijven in heel Nederland."
         ),
-        "card": [
-            "Foto + omschrijving + prijs",
-            "Klantakkoord op de klus",
-            "Minder discussie achteraf",
-            "5 plekken voor begin 2027",
+        "misgaat": [
+            (
+                "Na afloop staat er een extra bedrag op de rekening en vraagt de klant waar dat "
+                "vandaan komt. Jij weet dat je erover hebt gebeld. Alleen staat die foto ergens "
+                "tussen honderd appjes, en het akkoord was één zin aan de telefoon."
+            ),
+            (
+                "Dan sta je aan de deur te praten over geld voor werk dat je gewoon hebt gedaan. "
+                "Dat gesprek wil niemand."
+            ),
         ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
+        "aanpak": [
+            (
+                "Eerst kijk ik hoe je meerwerk nu doorgeeft. Ontbreekt er iets, dan richt ik een "
+                "eenvoudige manier in om vanaf je telefoon een foto met korte omschrijving en "
+                "prijs naar de klant te sturen. De klant reageert op dezelfde plek. Dan staat "
+                "alles bij elkaar: wat je vond, wat het kost en wat de klant zei."
+            ),
+            (
+                "Ik begin bij wat je al gebruikt en leg uit hoe je het terugvindt. Jij beoordeelt "
+                "de schade en bepaalt de prijs. Vastleggen geeft je een helder spoor, maar het "
+                "garandeert geen betaling en het vervangt je vakoordeel niet."
+            ),
+        ],
+        "card": [
+            "Foto en prijs bij elkaar. Je hoeft bij de rekening niets terug te zoeken.",
+            "Je ziet wat de klant bevestigde. Pas daarna ga je verder.",
+            "Jij blijft de vakman. Ik help alleen met het vastleggen.",
+            "5 plekken, begin 2027. Voor mijn hele aanbod samen. Aanmelden reserveert nog geen plek.",
+        ],
+        "card_note": (
+            "Gratis en vrijblijvend. Werkt je huidige manier al goed, dan zeg ik dat eerlijk. "
+            "Voor een aanpassing krijg je eerst mijn voorstel met kosten."
+        ),
+        "form_h2": "Waar blijven afspraken liggen?",
         "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen over je werk, dan zet ik je op de lijst."
+            "De laatste vraag gaat over waar je de afgelopen maand de meeste tijd of het meeste "
+            "werk aan verloor. Meerwerk dat achteraf discussie gaf, mag je daar gerust noemen. "
+            "Alle vragen zijn kort en een schatting is genoeg."
         ),
     },
     {
         "slug": "winterwerk",
         "dir": "winterwerk",
         "path": "/schilders/winterwerk/",
-        "title": "Binnenwerk wanneer buitenwerk stopt | JP Web Creation",
+        "title": "Binnenwerk plannen als buiten stilvalt | JP Web Creation",
         "description": (
-            "Bestaande klanten en buurtbewoners gericht benaderen voor binnenwerk. "
-            "Voorrangslijst voor schilders in Kennemerland."
+            "Schuift buitenwerk op door regen of vorst? Laat vaste klanten op tijd weten dat je "
+            "ruimte hebt voor binnenwerk. 5 plekken begin 2027 in heel Nederland."
         ),
-        "og_alt": "JP Web Creation: winterwerk en binnenwerk voor schilders",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Binnenwerk wanneer buitenwerk stopt",
+        "og_alt": "JP Web Creation: binnenwerk plannen als buiten stilvalt",
+        "eyebrow": "Voor schilders in heel Nederland",
+        "h1": "Als het buitenwerk stilvalt, wil je binnenwerk al in je agenda hebben",
         "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Bestaande klanten en buurtbewoners "
-            "gericht benaderen voor binnenwerk, zodra buitenwerk stopt."
+            "Regen en vorst laten de buitenklus opschuiven en je agenda krijgt gaten, terwijl je "
+            "kosten doorlopen. Ik zorg dat je vaste klanten op tijd weten wanneer je ruimte hebt "
+            "voor binnenwerk. Begin 2027 open ik 5 plekken voor schildersbedrijven in heel Nederland."
         ),
-        "card": [
-            "Gericht binnenwerk werven",
-            "Bestaande klanten en buurt",
-            "Rustige maanden opvangen",
-            "5 plekken voor begin 2027",
+        "misgaat": [
+            (
+                "De buitenklus schuift weer door en je kijkt naar de planning. Er zijn dagen vrij. "
+                "Ergens woont een vaste klant die al een tijd de trap of de woonkamer wil laten "
+                "doen, en die weet niet dat jij ruimte hebt."
+            ),
+            (
+                "Wie pas gaat bellen als de agenda leeg is, is te laat. Een dag zonder werk is een "
+                "dag zonder omzet, terwijl de kosten gewoon doorgaan."
+            ),
         ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
+        "aanpak": [
+            (
+                "Eerst kijk ik met je in welke maanden je echt minder werk had en welk binnenwerk "
+                "je graag doet. Daarna schrijf ik een kort, persoonlijk bericht voor je vaste "
+                "klanten, zodat ze weten wanneer je ruimte hebt. Jij kiest wie het krijgt."
+            ),
+            (
+                "Dat bericht kun je al gebruiken voordat er iets op je website verandert. Waar "
+                "nodig maak ik daarna een duidelijke pagina voor binnenwerk. Of klanten dan werk "
+                "hebben kan ik niet beloven, en een volle winter ook niet. Een klant die toch al "
+                "aan je dacht, krijgt wel een reden om nu te bellen."
+            ),
+        ],
+        "card": [
+            "Jouw eigen maanden zijn het uitgangspunt. Ik kijk eerst waar bij jou de gaten vallen.",
+            "Vaste klanten krijgen het eerst. Zij kennen je werk al.",
+            "Ik schrijf, jij kiest wie het bericht krijgt.",
+            "5 plekken, begin 2027. Voor mijn hele aanbod samen. Aanmelden reserveert nog geen plek.",
+        ],
+        "card_note": (
+            "Gratis en vrijblijvend. Zit je agenda al goed vol, of past dit niet bij je bedrijf, "
+            "dan zeg ik dat eerlijk. Wat ik maak en wat het kost, hoor je vooraf."
+        ),
+        "form_h2": "In welke maanden zat je zonder werk?",
         "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen over je werk, dan zet ik je op de lijst."
+            "De vierde vraag laat je per maand aanklikken wanneer je minder werk had dan je "
+            "aankon. Daar begin ik mee. Had je geen enkele maand een gat, dan mag je dat ook "
+            "aangeven."
         ),
     },
     {
         "slug": "google-en-reviews",
         "dir": "google-en-reviews",
         "path": "/schilders/google-en-reviews/",
-        "title": "Google Bedrijfsprofiel en reviews op orde | JP Web Creation",
+        "title": "Je schilderwerk zichtbaar op Google | JP Web Creation",
         "description": (
-            "Google Bedrijfsprofiel op orde plus een vaste reviewstroom zonder zelf te posten. "
-            "Voorrangslijst voor schilders in Kennemerland."
+            "Blije klant bij de oplevering, maar geen review op Google? Ik houd je profiel bij "
+            "en zet je reviewverzoek klaar. 5 plekken begin 2027 in heel Nederland."
         ),
-        "og_alt": "JP Web Creation: Google Bedrijfsprofiel en reviews voor schilders",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Beter gevonden op Google, vaste reviewstroom",
+        "og_alt": "JP Web Creation: je schilderwerk zichtbaar op Google",
+        "eyebrow": "Voor schilders in heel Nederland",
+        "h1": "Laat de volgende klant op Google zien wat je klanten al weten",
         "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Je Google Bedrijfsprofiel op orde, "
-            "plus een vaste reviewstroom zonder zelf te posten."
+            "Bij de oplevering krijg je een compliment, daarna rij je door naar de volgende "
+            "klus. Een nieuwe klant die je opzoekt, ziet dat gesprek niet. Ik zorg dat je "
+            "Google-profiel klopt en dat je reviewverzoek klaarstaat voor de volgende "
+            "oplevering. Begin 2027 open ik 5 plekken voor schildersbedrijven in heel Nederland."
         ),
-        "card": [
-            "Bedrijfsprofiel op orde",
-            "Vaste reviewstroom",
-            "Zonder zelf te posten",
-            "5 plekken voor begin 2027",
+        "misgaat": [
+            (
+                "Je levert goed werk en de klant zegt dat ook. Dat blijft aan de deur hangen. "
+                "Een nieuwe klant die je bedrijfsnaam intikt, ziet alleen wat er op Google staat: "
+                "misschien oude foto's, misschien een paar reviews van lang geleden. Die klant "
+                "kiest dan de schilder die er actueel uitziet."
+            ),
+            (
+                "Je weet dat je een review moet vragen. Maar na het opruimen en het inladen staat "
+                "dat onderaan je lijstje."
+            ),
         ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
+        "aanpak": [
+            (
+                "Ik controleer je bedrijfsgegevens op Google en kijk of je profiel laat zien "
+                "welk schilderwerk je doet. Jij stuurt foto's van je eigen werk, ik zet ze erop "
+                "en werk het profiel bij."
+            ),
+            (
+                "Daarnaast schrijf ik een kort reviewverzoek met jouw eigen link, dat je na de "
+                "oplevering in één keer kunt versturen. Zelf posten hoeft niet. De klant beslist "
+                "of die een review achterlaat, dus een aantal beloof ik niet. Een hogere plek "
+                "op Google ook niet."
+            ),
+        ],
+        "card": [
+            "Echte foto's van jouw werk. Geen nepfoto's.",
+            "Het reviewverzoek staat klaar. Je hoeft niet na elke klus een bericht te bedenken.",
+            "Ik verzorg het profiel, jij kijkt het na.",
+            "5 plekken, begin 2027. Voor mijn hele aanbod samen. Aanmelden reserveert nog geen plek.",
+        ],
+        "card_note": (
+            "Gratis en vrijblijvend. Ik kijk eerst wat er aan je profiel ontbreekt. Past mijn "
+            "hulp niet bij je bedrijf, dan zeg ik dat eerlijk. Mijn voorstel met kosten krijg "
+            "je vooraf."
+        ),
+        "form_h2": "Hoe vinden klanten je nu?",
         "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen over je werk, dan zet ik je op de lijst."
+            "De derde vraag gaat over hoe je klanten de afgelopen maanden bij je kwamen. "
+            "Daaraan zie ik hoeveel Google nu al voor je doet. Een schatting is genoeg. "
+            "Ik lees je antwoorden zelf."
         ),
     },
 ]
@@ -210,6 +393,10 @@ CHANNELS = [
     ("solvari", "Solvari"),
     ("anders", "Anders"),
 ]
+
+
+def paragraphs(texts: list[str], indent: str = "            ") -> str:
+    return "\n".join(f"{indent}<p>{text}</p>" for text in texts)
 
 
 def form_html(page: dict, depth: int) -> str:
@@ -377,8 +564,8 @@ def form_html(page: dict, depth: int) -> str:
               <span id="contact-privacy-error" class="field-error form-consent-error" hidden></span>
             </label>
 
-            <button class="button primary" type="submit">Plek reserveren</button>
-            <p class="form-after-submit">Ik reageer binnen één werkdag.</p>
+            <button class="button primary" type="submit">Zet me op de lijst</button>
+            <p class="form-after-submit">Gratis. Ik reageer zelf binnen één werkdag.</p>
           </form>"""
 
 
@@ -404,13 +591,15 @@ def page_html(page: dict) -> str:
     depth = 2 if page["dir"] else 1
     root = "../" * depth
     css_styles = f"{root}styles.css?v=102"
-    css_page = f"{'../' if page['dir'] else ''}schilders.css?v=5"
-    js = f"{root}script.js?v=26"
+    css_page = f"{'../' if page['dir'] else ''}schilders.css?v=8"
+    js = f"{root}script.js?v=27"
     brand = root
     card_items = "\n".join(
         f"            <li><span>{i:02d}</span><strong>{text}</strong></li>"
         for i, text in enumerate(page["card"], start=1)
     )
+    misgaat = paragraphs(page["misgaat"], "            ")
+    aanpak = paragraphs(page["aanpak"], "            ")
     return f"""<!doctype html>
 <html lang="nl">
   <head>
@@ -511,7 +700,7 @@ def page_html(page: dict) -> str:
               aria-controls="voorrang"
               aria-expanded="false"
             >
-              Zet mij op de voorrangslijst
+              Zet me op de lijst
             </button>
             <a class="button ghost" href="tel:+31621228884">Bel 06 21 22 88 84</a>
           </div>
@@ -526,6 +715,24 @@ def page_html(page: dict) -> str:
         </aside>
       </section>
 
+      <section class="schilders-story" aria-labelledby="schilders-misgaat-title">
+        <div class="section-heading">
+          <h2 id="schilders-misgaat-title">Waar het misgaat</h2>
+        </div>
+        <div class="schilders-story-copy">
+{misgaat}
+        </div>
+      </section>
+
+      <section class="schilders-story" aria-labelledby="schilders-aanpak-title">
+        <div class="section-heading">
+          <h2 id="schilders-aanpak-title">Zo pak ik het aan</h2>
+        </div>
+        <div class="schilders-story-copy">
+{aanpak}
+        </div>
+      </section>
+
       <section
         id="voorrang"
         class="contact-section schilders-waitlist"
@@ -534,7 +741,7 @@ def page_html(page: dict) -> str:
       >
         <div>
           <p class="eyebrow">Voorrangslijst</p>
-          <h2 id="schilders-waitlist-title">Plek reserveren</h2>
+          <h2 id="schilders-waitlist-title">{page['form_h2']}</h2>
           <p class="schilders-waitlist-intro">
             {page['form_intro']}
           </p>

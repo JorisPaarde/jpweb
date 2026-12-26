@@ -731,8 +731,8 @@ if (contactStatus) {
       contactStatus.innerHTML = `
       <span class="form-status-icon" aria-hidden="true">✓</span>
       <span class="form-status-kicker">Aanmelding ontvangen</span>
-      <strong>Bedankt, ik heb je aanmelding ontvangen.</strong>
-      <span>Ik zet je op de voorrangslijst en neem contact met je op. Je hoeft niets meer te doen.</span>
+      <strong>Je staat op de voorrangslijst.</strong>
+      <span>Een plek staat daarmee nog niet vast en je zit nergens aan vast. Ik bekijk je antwoorden en reageer binnen één werkdag.</span>
     `;
       if (contactResult === "success") {
         window.dataLayer = window.dataLayer || [];

@@ -185,7 +185,12 @@ test('schilders pagina\'s: alle slugs, noindex, formulier en UTM-velden aanwezig
         assert_true(str_contains($html, 'name="utm_content"'), $rel . ': utm_content');
         assert_true(str_contains($html, 'name="utm_term"'), $rel . ': utm_term');
         assert_true(str_contains($html, 'data-utm="utm_source"'), $rel . ': utm js hook');
-        assert_true(str_contains($html, 'Zet mij op de voorrangslijst'), $rel . ': cta');
+        assert_true(str_contains($html, 'Zet me op de lijst'), $rel . ': cta');
+        assert_true(str_contains($html, 'Waar het misgaat'), $rel . ': misgaat');
+        assert_true(str_contains($html, 'Zo pak ik het aan'), $rel . ': aanpak');
+        assert_true(str_contains($html, 'heel Nederland'), $rel . ': landelijk');
+        assert_true(!str_contains($html, 'Kennemerland'), $rel . ': geen Kennemerland');
+        assert_true(str_contains($html, 'Gratis. Ik reageer zelf binnen één werkdag.'), $rel . ': microcopy');
         assert_true(str_contains($html, 'name="situatie"'), $rel . ': situatie');
         assert_true(str_contains($html, 'name="kanalen[]"'), $rel . ': kanalen');
         assert_true(str_contains($html, 'name="maanden[]"'), $rel . ': maanden');
