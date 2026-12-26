@@ -90,6 +90,7 @@ body.landing-schilders .schilders-story {
   align-items: start;
   padding-top: clamp(56px, 8vw, 96px);
   padding-bottom: 0;
+  padding-inline: var(--site-gutter);
 }
 
 body.landing-schilders .schilders-story + .schilders-story {

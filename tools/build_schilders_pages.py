@@ -591,7 +591,7 @@ def page_html(page: dict) -> str:
     depth = 2 if page["dir"] else 1
     root = "../" * depth
     css_styles = f"{root}styles.css?v=102"
-    css_page = f"{'../' if page['dir'] else ''}schilders.css?v=8"
+    css_page = f"{'../' if page['dir'] else ''}schilders.css?v=9"
     js = f"{root}script.js?v=27"
     brand = root
     card_items = "\n".join(
