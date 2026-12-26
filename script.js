@@ -103,16 +103,149 @@ document.querySelectorAll("[data-opname-calculator]").forEach((calculator) => {
   updateCalculator();
 });
 
+const openWaitlist = (options = {}) => {
+  const panel = document.querySelector("#voorrang");
+  const triggers = document.querySelectorAll("[data-open-waitlist]");
+
+  if (!(panel instanceof HTMLElement)) {
+    return;
+  }
+
+  panel.hidden = false;
+  panel.classList.add("is-open");
+  triggers.forEach((trigger) => {
+    if (trigger instanceof HTMLElement) {
+      trigger.setAttribute("aria-expanded", "true");
+    }
+  });
+
+  if (options.scroll === false) {
+    return;
+  }
+
+  window.requestAnimationFrame(() => {
+    panel.scrollIntoView({
+      block: "start",
+      behavior: reduceMotionQuery.matches ? "auto" : "smooth",
+    });
+  });
+};
+
+document.querySelectorAll("[data-open-waitlist]").forEach((trigger) => {
+  if (!(trigger instanceof HTMLElement)) {
+    return;
+  }
+
+  trigger.addEventListener("click", () => {
+    openWaitlist();
+    const firstField = document.querySelector(
+      '#voorrang input[type="radio"], #voorrang input:not([type="hidden"]):not([type="radio"]), #voorrang textarea'
+    );
+    if (
+      firstField instanceof HTMLInputElement
+      || firstField instanceof HTMLTextAreaElement
+    ) {
+      window.requestAnimationFrame(() => {
+        firstField.focus({ preventScroll: true });
+      });
+    }
+  });
+});
+
+const fillSchildersUtmFields = (form) => {
+  if (!(form instanceof HTMLFormElement)) {
+    return;
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  form.querySelectorAll("[data-utm]").forEach((input) => {
+    if (!(input instanceof HTMLInputElement)) {
+      return;
+    }
+
+    const key = input.dataset.utm;
+    if (!key) {
+      return;
+    }
+
+    const value = params.get(key);
+    if (typeof value === "string" && value.trim() !== "") {
+      input.value = value.trim().slice(0, 120);
+    }
+  });
+};
+
+const syncSchildersToggleBlocks = (form) => {
+  if (!(form instanceof HTMLFormElement)) {
+    return;
+  }
+
+  const setDisabled = (selector, disabled) => {
+    form.querySelectorAll(selector).forEach((field) => {
+      if (
+        field instanceof HTMLInputElement
+        || field instanceof HTMLTextAreaElement
+      ) {
+        field.disabled = disabled;
+        if (disabled && field.type !== "checkbox" && field.type !== "radio") {
+          field.value = "";
+        }
+        if (disabled && (field.type === "checkbox" || field.type === "radio")) {
+          field.checked = false;
+        }
+      }
+    });
+  };
+
+  const offertesUnknown = form.querySelector('input[name="offertes_weet_niet"]');
+  setDisabled(
+    "[data-offertes-block] input",
+    offertesUnknown instanceof HTMLInputElement && offertesUnknown.checked
+  );
+
+  const urenUnknown = form.querySelector('input[name="uren_weet_niet"]');
+  setDisabled(
+    "[data-uren-block] input",
+    urenUnknown instanceof HTMLInputElement && urenUnknown.checked
+  );
+
+  const leadNone = form.querySelector('input[name="leadkosten_niets"]');
+  const leadUnknown = form.querySelector('input[name="leadkosten_weet_niet"]');
+  const leadSkip =
+    (leadNone instanceof HTMLInputElement && leadNone.checked)
+    || (leadUnknown instanceof HTMLInputElement && leadUnknown.checked);
+  setDisabled("[data-leads-block] input", leadSkip);
+
+  if (leadNone instanceof HTMLInputElement && leadNone.checked && leadUnknown instanceof HTMLInputElement) {
+    leadUnknown.checked = false;
+  }
+  if (leadUnknown instanceof HTMLInputElement && leadUnknown.checked && leadNone instanceof HTMLInputElement) {
+    leadNone.checked = false;
+  }
+
+  const noMonths = form.querySelector('input[name="geen_rustige_maand"]');
+  setDisabled(
+    "[data-months-block] input",
+    noMonths instanceof HTMLInputElement && noMonths.checked
+  );
+};
+
 if (contactStatus) {
   const contactResult = new URLSearchParams(window.location.search).get("contact");
   const contactForm = contactStatus.closest(".contact-form");
   const isInstallatieVoorbeeld = contactForm instanceof HTMLFormElement
     && contactForm.dataset.form === "installatie-voorbeeld";
+  const isSchildersVoorrang = contactForm instanceof HTMLFormElement
+    && contactForm.dataset.form === "schilders-voorrang";
   const messages = {
     invalid: "Controleer de ingevulde gegevens en probeer het opnieuw.",
     wait: "Wacht even voordat je het formulier opnieuw verstuurt.",
     error: "Verzenden is niet gelukt. Mail je vraag naar info@jpwebcreation.nl.",
   };
+
+  if (isSchildersVoorrang && contactResult) {
+    openWaitlist({ scroll: false });
+  }
 
   const syncInstallatieFormUi = () => {
     if (!(contactForm instanceof HTMLFormElement) || !isInstallatieVoorbeeld) {
@@ -321,6 +454,100 @@ if (contactStatus) {
     return true;
   };
 
+  const validateSchildersForm = () => {
+    if (!(contactForm instanceof HTMLFormElement) || !isSchildersVoorrang) {
+      return true;
+    }
+
+    clearInstallatieFieldErrors();
+    syncSchildersToggleBlocks(contactForm);
+
+    const name = contactForm.elements.namedItem("name");
+    const company = contactForm.elements.namedItem("company");
+    const email = contactForm.elements.namedItem("email");
+    const privacy = contactForm.elements.namedItem("privacy");
+    const situatie = contactForm.querySelector('input[name="situatie"]:checked');
+    const offertesUnknown = contactForm.querySelector('input[name="offertes_weet_niet"]');
+    const urenUnknown = contactForm.querySelector('input[name="uren_weet_niet"]');
+    const leadNone = contactForm.querySelector('input[name="leadkosten_niets"]');
+    const leadUnknown = contactForm.querySelector('input[name="leadkosten_weet_niet"]');
+    const noMonths = contactForm.querySelector('input[name="geen_rustige_maand"]');
+    const kanalen = contactForm.querySelectorAll('input[name="kanalen[]"]:checked');
+    const maanden = contactForm.querySelectorAll('input[name="maanden[]"]:checked');
+
+    let firstInvalid = null;
+
+    const setError = (fieldName, message) => {
+      const target = showInstallatieFieldError(fieldName, message);
+      firstInvalid ??= target;
+    };
+
+    const numberFilled = (fieldName) => {
+      const field = contactForm.elements.namedItem(fieldName);
+      return field instanceof HTMLInputElement
+        && field.value.trim() !== ""
+        && Number.isFinite(Number(field.value));
+    };
+
+    if (!(situatie instanceof HTMLInputElement)) {
+      setError("situatie", "Kies je bedrijfsgrootte.");
+    }
+
+    if (!(offertesUnknown instanceof HTMLInputElement && offertesUnknown.checked)) {
+      if (
+        !numberFilled("offertes_gemaakt")
+        || !numberFilled("langs_geweest")
+        || !numberFilled("langs_zonder_opdracht")
+      ) {
+        setError("offertes", "Vul de drie getallen in, of kies “Weet ik niet”.");
+      }
+    }
+
+    if (!(urenUnknown instanceof HTMLInputElement && urenUnknown.checked)) {
+      if (!numberFilled("uren_admin")) {
+        setError("uren", "Vul het aantal uren in, of kies “Weet ik niet”.");
+      }
+    }
+
+    if (kanalen.length === 0) {
+      setError("kanalen", "Kies minstens één herkomst.");
+    }
+
+    const leadSkip =
+      (leadNone instanceof HTMLInputElement && leadNone.checked)
+      || (leadUnknown instanceof HTMLInputElement && leadUnknown.checked);
+    if (!leadSkip && !numberFilled("leadkosten")) {
+      setError("leadkosten_keuze", "Vul het bedrag in, of kies “Niets betaald” of “Weet ik niet”.");
+    }
+
+    if (!(noMonths instanceof HTMLInputElement && noMonths.checked) && maanden.length === 0) {
+      setError("maanden", "Kies minstens één maand, of “Geen enkele maand”.");
+    }
+
+    if (!(name instanceof HTMLInputElement) || name.value.trim().length < 2) {
+      setError("name", "Vul je naam in.");
+    }
+
+    if (!(company instanceof HTMLInputElement) || company.value.trim().length < 2) {
+      setError("company", "Vul de naam van je bedrijf in.");
+    }
+
+    if (!(email instanceof HTMLInputElement) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+      setError("email", "Vul een geldig e-mailadres in.");
+    }
+
+    if (!(privacy instanceof HTMLInputElement) || !privacy.checked) {
+      setError("privacy", "Geef toestemming om je op de voorrangslijst te zetten.");
+    }
+
+    if (firstInvalid) {
+      focusInstallatieError(firstInvalid);
+      return false;
+    }
+
+    return true;
+  };
+
   if (contactForm instanceof HTMLFormElement && isInstallatieVoorbeeld) {
     contactForm.addEventListener("change", (event) => {
       if (!(event.target instanceof HTMLInputElement)) {
@@ -339,6 +566,39 @@ if (contactStatus) {
     });
 
     syncInstallatieFormUi();
+  }
+
+  if (contactForm instanceof HTMLFormElement && isSchildersVoorrang) {
+    fillSchildersUtmFields(contactForm);
+    syncSchildersToggleBlocks(contactForm);
+
+    contactForm.addEventListener("change", (event) => {
+      if (!(event.target instanceof HTMLInputElement)) {
+        return;
+      }
+
+      if (event.target.matches("[data-toggle-block]")) {
+        if (event.target.name === "leadkosten_niets" && event.target.checked) {
+          const other = contactForm.querySelector('input[name="leadkosten_weet_niet"]');
+          if (other instanceof HTMLInputElement) {
+            other.checked = false;
+          }
+        }
+        if (event.target.name === "leadkosten_weet_niet" && event.target.checked) {
+          const other = contactForm.querySelector('input[name="leadkosten_niets"]');
+          if (other instanceof HTMLInputElement) {
+            other.checked = false;
+          }
+        }
+        syncSchildersToggleBlocks(contactForm);
+      }
+    });
+
+    contactForm.addEventListener("submit", (event) => {
+      if (!validateSchildersForm()) {
+        event.preventDefault();
+      }
+    });
   }
 
   const restoreContactState = async () => {
@@ -361,10 +621,11 @@ if (contactStatus) {
       const errors = state?.errors ?? {};
 
       Object.entries(values).forEach(([name, value]) => {
-        if (name === "services" && Array.isArray(value)) {
-          value.forEach((service) => {
+        if ((name === "services" || name === "kanalen" || name === "maanden") && Array.isArray(value)) {
+          const inputName = name === "services" ? "services[]" : `${name}[]`;
+          value.forEach((item) => {
             const checkbox = contactForm.querySelector(
-              `input[name="services[]"][value="${CSS.escape(String(service))}"]`
+              `input[name="${inputName}"][value="${CSS.escape(String(item))}"]`
             );
             if (checkbox instanceof HTMLInputElement) {
               checkbox.checked = true;
@@ -384,6 +645,11 @@ if (contactStatus) {
           return;
         }
 
+        if (field instanceof HTMLInputElement && field.type === "checkbox") {
+          field.checked = value === "1" || value === true || value === "accepted";
+          return;
+        }
+
         if (
           (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
           && typeof value === "string"
@@ -396,6 +662,9 @@ if (contactStatus) {
       });
 
       syncInstallatieFormUi();
+      if (isSchildersVoorrang) {
+        syncSchildersToggleBlocks(contactForm);
+      }
 
       let firstInvalidField = null;
 
@@ -413,6 +682,12 @@ if (contactStatus) {
         if (name === "services") {
           field = contactForm.querySelector('input[name="services[]"]');
         }
+        if (name === "kanalen") {
+          field = contactForm.querySelector('input[name="kanalen[]"]');
+        }
+        if (name === "maanden" || name === "offertes" || name === "uren" || name === "leadkosten_keuze") {
+          field = contactForm.querySelector(`#contact-${name}-error`) ?? field;
+        }
 
         if (field instanceof RadioNodeList) {
           field = field[0] ?? null;
@@ -428,7 +703,7 @@ if (contactStatus) {
       });
 
       if (firstInvalidField instanceof HTMLElement) {
-        if (isInstallatieVoorbeeld) {
+        if (isInstallatieVoorbeeld || isSchildersVoorrang) {
           focusInstallatieError(firstInvalidField);
         } else {
           window.requestAnimationFrame(() => {
@@ -452,19 +727,36 @@ if (contactStatus) {
 
   // "received" is de honeypot-status: zelfde bevestiging, maar consent.js telt die niet als conversie.
   if (contactResult === "success" || contactResult === "received") {
-    contactStatus.innerHTML = isInstallatieVoorbeeld
-      ? `
+    if (isSchildersVoorrang) {
+      contactStatus.innerHTML = `
+      <span class="form-status-icon" aria-hidden="true">✓</span>
+      <span class="form-status-kicker">Aanmelding ontvangen</span>
+      <strong>Bedankt, ik heb je aanmelding ontvangen.</strong>
+      <span>Ik zet je op de voorrangslijst en neem contact met je op. Je hoeft niets meer te doen.</span>
+    `;
+      if (contactResult === "success") {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: "schilders_voorrang_aanmelding",
+          pijnpunt: contactForm?.dataset.pijnpunt || document.body.dataset.pijnpunt || "algemeen",
+          form_page: window.location.pathname,
+        });
+      }
+    } else if (isInstallatieVoorbeeld) {
+      contactStatus.innerHTML = `
       <span class="form-status-icon" aria-hidden="true">✓</span>
       <span class="form-status-kicker">Voorbeeld aangevraagd</span>
       <strong>Bedankt, ik heb je aanvraag ontvangen.</strong>
       <span>Ik controleer eerst of ik in jouw regio al voor een concurrent werk. Daarna maak ik een werkende voorbeeld-homepage en stuur ik je de link binnen één werkdag, per e-mail of WhatsApp. Wil je iets laten weten? Bel of app me op 06 21 22 88 84.</span>
-    `
-      : `
+    `;
+    } else {
+      contactStatus.innerHTML = `
       <span class="form-status-icon" aria-hidden="true">✓</span>
       <span class="form-status-kicker">Bericht verzonden</span>
       <strong>Bedankt, ik heb je bericht ontvangen.</strong>
       <span>Ik reageer binnen één werkdag. Je hoeft niets meer te doen.</span>
     `;
+    }
     contactStatus.classList.add("is-success");
     contactStatus.setAttribute("tabindex", "-1");
     contactStatus.hidden = false;
