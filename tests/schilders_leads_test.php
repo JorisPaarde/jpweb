@@ -705,9 +705,72 @@ test('schilders offline: Meta events_received=0 faalt; ouder dan 7 dagen overges
         assert_same('skipped_event_too_old', $leadOld['meta_status']);
         assert_same('event_too_old', $leadOld['last_error']);
         assert_true(str_contains(json_encode($report['errors']), 'event_too_old'));
+
+        $called = 0;
+        schilders_offline_sync($config, $httpNone);
+        assert_same(0, $called, 'te oud blijft overgeslagen: geen tweede Meta-poging / geen dubbel');
+        assert_same('skipped_event_too_old', schilders_leads_get($config, $idOld)['meta_status']);
     } finally {
         schilders_leads_test_rmtree($dir);
     }
+});
+
+test('schilders offline: Rompslomp-waarde excl. btw; Profielbeheer eerste maand €79', static function (): void {
+    $qSimple = [
+        'invoice_lines' => [
+            ['description' => 'Profielbeheer schilders', 'price_without_vat' => '79.00'],
+        ],
+    ];
+    assert_true(abs(schilders_rompslomp_quotation_value($qSimple) - 79.0) < 0.001);
+
+    $qYear = [
+        'invoice_lines' => [
+            [
+                'description' => 'Profielbeheer',
+                'price_per_unit' => '79.00',
+                'quantity' => 12,
+                'price_without_vat' => '948.00',
+            ],
+        ],
+    ];
+    assert_true(
+        abs(schilders_rompslomp_quotation_value($qYear) - 79.0) < 0.001,
+        'maandelijks opzegbaar: eerste maand / unit, niet 12×'
+    );
+
+    $qUnitOnly = [
+        'invoice_lines' => [
+            ['description' => 'Profielbeheer', 'price_per_unit' => '79', 'quantity' => '3'],
+        ],
+    ];
+    assert_true(abs(schilders_rompslomp_quotation_value($qUnitOnly) - 79.0) < 0.001, 'unit zonder without_vat');
+
+    $qDigitale = [
+        'invoice_lines' => [
+            ['description' => 'Digitale Opname schilders', 'price_without_vat' => '1490.00'],
+        ],
+    ];
+    assert_true(abs(schilders_rompslomp_quotation_value($qDigitale) - 1490.0) < 0.001, 'echte offertewaarde');
+
+    $qFallback = [
+        'invoice_lines' => [
+            ['description' => 'Google-bedrijfsprofiel / profielbeheer', 'vat_percentage' => 21],
+        ],
+    ];
+    assert_true(
+        abs(schilders_rompslomp_quotation_value($qFallback) - SCHILDERS_PROFIELBEHEER_MONTHLY_EXCL_BTW) < 0.001,
+        'geen bedrag → conservatief €79'
+    );
+
+    $qNoQty = [
+        'invoice_lines' => [
+            ['description' => 'Profielbeheer', 'price_without_vat' => '948.00'],
+        ],
+    ];
+    assert_true(
+        abs(schilders_rompslomp_quotation_value($qNoQty) - 79.0) < 0.001,
+        '948 zonder quantity → eerste maand €79'
+    );
 });
 
 test('schilders offline: zonder ads consent geen upload', static function (): void {
@@ -864,6 +927,21 @@ test('script.js: click-ID opslag alleen met advertentietoestemming; browser-revo
     assert_true(str_contains($js, 'revokeSchildersServerLeadsFromBrowser'));
     assert_true(str_contains($js, 'browser_revoke'));
     assert_true(str_contains($js, 'data-schilders-revoke-token'));
+});
+
+test('script.js: click-ID overleeft demorondje via pending-brug; strip uit adresbalk; weigeren wist alles', static function (): void {
+    $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
+    assert_true(str_contains($js, 'jpwc_schilders_click_pending'), 'pending-brug voor nieuw tabblad');
+    assert_true(str_contains($js, 'persistSchildersClickPending'), 'schrijf pending vóór toestemming');
+    assert_true(str_contains($js, 'stripSchildersClickIdsFromUrl'), 'click-ID uit adresbalk');
+    assert_true(str_contains($js, 'history.replaceState'), 'replaceState na strip');
+    assert_true(str_contains($js, 'clearSchildersClickPendingStorage'), 'pending wissen');
+    // Formuliervelden / vaste opslag blijven ads-consent-gated.
+    assert_true(str_contains($js, 'if (!hasJpwcAdsConsent())'));
+    assert_true(str_contains($js, 'persistSchildersClickIds'));
+    // Demo-links krijgen alleen UTM's, geen click-ID's (geen referrer-lek naar intake-engine).
+    assert_true(str_contains($js, 'appendSchildersUtm'));
+    assert_true(!str_contains($js, 'appendSchildersClick'));
 });
 
 test('consent.js: jpwc:consent event voor click-ID sync', static function (): void {

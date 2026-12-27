@@ -13,6 +13,8 @@ const SCHILDERS_UTM_MAX = 120;
 const SCHILDERS_CLICK_RETENTION_DAYS = 90;
 const SCHILDERS_META_EVENT_MAX_AGE_SECONDS = 7 * 86400;
 const SCHILDERS_REVOKE_TOKEN_MAX = 64;
+/** Eerste maand Profielbeheer excl. btw (maandelijks opzegbaar), conservatieve conversiewaarde. */
+const SCHILDERS_PROFIELBEHEER_MONTHLY_EXCL_BTW = 79.0;
 
 /**
  * @return array<string, mixed>

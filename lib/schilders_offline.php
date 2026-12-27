@@ -529,24 +529,142 @@ function schilders_rompslomp_quotation_matches_keywords(array $quotation, array 
 }
 
 /**
+ * Numeriek bedrag uit Rompslomp-veld (punt of komma als decimaal).
+ */
+function schilders_rompslomp_parse_money(mixed $raw): ?float
+{
+    if (is_int($raw) || is_float($raw)) {
+        return is_finite((float) $raw) ? (float) $raw : null;
+    }
+    if (!is_string($raw)) {
+        return null;
+    }
+    $clean = str_replace(',', '.', trim($raw));
+    if ($clean === '' || !is_numeric($clean)) {
+        return null;
+    }
+    $value = (float) $clean;
+
+    return is_finite($value) ? $value : null;
+}
+
+/**
+ * Regelwaarde excl. btw. price_without_vat is het regeltotaal; anders price_per_unit × quantity.
+ *
+ * @param array<string, mixed> $line
+ */
+function schilders_rompslomp_line_value_excl_btw(array $line): float
+{
+    $withoutVat = schilders_rompslomp_parse_money($line['price_without_vat'] ?? null);
+    if ($withoutVat !== null) {
+        return round($withoutVat, 2);
+    }
+
+    $unit = schilders_rompslomp_parse_money($line['price_per_unit'] ?? null);
+    if ($unit === null) {
+        return 0.0;
+    }
+
+    $qtyRaw = $line['quantity'] ?? 1;
+    $qty = schilders_rompslomp_parse_money($qtyRaw);
+    if ($qty === null || $qty <= 0) {
+        $qty = 1.0;
+    }
+
+    return round($unit * $qty, 2);
+}
+
+/**
+ * Maandbedrag excl. btw voor een Profielbeheer-regel (eerste maand / per unit).
+ *
+ * @param array<string, mixed> $line
+ */
+function schilders_rompslomp_profielbeheer_monthly_from_line(array $line): ?float
+{
+    $hay = strtolower(
+        trim((string) ($line['description'] ?? '') . ' ' . (string) ($line['extended_description'] ?? ''))
+    );
+    if ($hay === '' || !str_contains($hay, 'profielbeheer')) {
+        return null;
+    }
+
+    $unit = schilders_rompslomp_parse_money($line['price_per_unit'] ?? null);
+    if ($unit !== null && $unit >= 0) {
+        return round($unit, 2);
+    }
+
+    $withoutVat = schilders_rompslomp_parse_money($line['price_without_vat'] ?? null);
+    if ($withoutVat === null) {
+        return null;
+    }
+
+    $qty = schilders_rompslomp_parse_money($line['quantity'] ?? 1);
+    if ($qty !== null && $qty > 1) {
+        return round($withoutVat / $qty, 2);
+    }
+
+    // Geen bruikbare quantity: bij een veelvoud van de standaardmaand → eerste maand.
+    $standard = SCHILDERS_PROFIELBEHEER_MONTHLY_EXCL_BTW;
+    if ($withoutVat > $standard + 0.001) {
+        $months = $withoutVat / $standard;
+        if (abs($months - round($months)) < 0.001 && round($months) >= 2) {
+            return $standard;
+        }
+    }
+
+    return round($withoutVat, 2);
+}
+
+/**
+ * Conversiewaarde excl. btw uit de getekende offerte.
+ * Profielbeheer (maandelijks opzegbaar): eerste maand, conservatief €79 als er geen
+ * bruikbaar maandbedrag op de regel staat. Digitale Opname e.d.: som van de regels.
+ *
  * @param array<string, mixed> $quotation
  */
 function schilders_rompslomp_quotation_value(array $quotation): float
 {
     $sum = 0.0;
+    $profielMonthly = null;
+    $hasDigitaleOpname = false;
+
     foreach ((array) ($quotation['invoice_lines'] ?? []) as $line) {
         if (!is_array($line)) {
             continue;
         }
-        $raw = $line['price_without_vat'] ?? $line['price_per_unit'] ?? null;
-        if (is_numeric($raw)) {
-            $sum += (float) $raw;
-        } elseif (is_string($raw) && is_numeric(str_replace(',', '.', $raw))) {
-            $sum += (float) str_replace(',', '.', $raw);
+        $sum += schilders_rompslomp_line_value_excl_btw($line);
+
+        $hay = strtolower(
+            trim((string) ($line['description'] ?? '') . ' ' . (string) ($line['extended_description'] ?? ''))
+        );
+        if (str_contains($hay, 'digitale opname')) {
+            $hasDigitaleOpname = true;
+        }
+        $monthly = schilders_rompslomp_profielbeheer_monthly_from_line($line);
+        if ($monthly !== null && $profielMonthly === null) {
+            $profielMonthly = $monthly;
         }
     }
 
-    return round($sum, 2);
+    $sum = round($sum, 2);
+
+    // Alleen Profielbeheer (geen Digitale Opname op dezelfde offerte): eerste maand.
+    if ($profielMonthly !== null && !$hasDigitaleOpname) {
+        if ($profielMonthly > 0) {
+            return round($profielMonthly, 2);
+        }
+
+        return SCHILDERS_PROFIELBEHEER_MONTHLY_EXCL_BTW;
+    }
+
+    if ($profielMonthly === null
+        && !$hasDigitaleOpname
+        && schilders_rompslomp_quotation_matches_keywords($quotation, ['profielbeheer'])
+    ) {
+        return SCHILDERS_PROFIELBEHEER_MONTHLY_EXCL_BTW;
+    }
+
+    return $sum;
 }
 
 /**
@@ -726,6 +844,7 @@ function schilders_offline_upload_meta(array $config, array $lead, callable $htt
         $eventTime = time();
     }
     if ((time() - $eventTime) > SCHILDERS_META_EVENT_MAX_AGE_SECONDS) {
+        // Meta weigert events ouder dan 7 dagen; definitief overslaan (geen retries / geen dubbels).
         schilders_offline_record_attempt($config, $leadId, 'meta', false, 'event_too_old');
 
         return ['skipped' => true, 'error' => 'event_too_old'];
