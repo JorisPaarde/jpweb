@@ -124,6 +124,39 @@ test('schilders leads: opslag met ads consent bewaart click-ID en hashes', stati
     }
 });
 
+test('HR3-2: leads.json.lock is 600 (nieuw én bestaand 664 → 600)', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    try {
+        schilders_leads_store_submission($config, [
+            'lead_id' => 'lock000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'denied',
+            'email' => 'lock@test.nl',
+        ]);
+        $lockPath = schilders_leads_path($config) . '.lock';
+        assert_true(is_file($lockPath), 'lockbestand aangemaakt');
+        clearstatcache(true, $lockPath);
+        assert_same('0600', substr(sprintf('%o', fileperms($lockPath)), -4), 'nieuw lock 600');
+
+        // Bestaand 664 veilig terugzetten naar 600 zonder flock te breken.
+        assert_true(chmod($lockPath, 0664));
+        clearstatcache(true, $lockPath);
+        assert_same('0664', substr(sprintf('%o', fileperms($lockPath)), -4), 'prep 664');
+        $ok = schilders_leads_mutate($config, static function (array $store): array {
+            return $store;
+        });
+        assert_same(true, $ok, 'mutate na 664 blijft werken');
+        clearstatcache(true, $lockPath);
+        assert_same('0600', substr(sprintf('%o', fileperms($lockPath)), -4), 'bestaand lock → 600');
+
+        $src = (string) file_get_contents(dirname(__DIR__) . '/lib/schilders_leads.php');
+        assert_true(str_contains($src, "chmod(\$lockPath, 0600)"), 'chmod op lockpad');
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
 test('schilders leads: numerieke lead-id blijft bewaard na json roundtrip', static function (): void {
     $dir = schilders_leads_test_tmpdir();
     $config = schilders_leads_test_config($dir);
@@ -1770,11 +1803,11 @@ test('E4: synchroon head-script stript jpwc_sclk vóór GTM op beide schilderspa
     }
 });
 
-test('cache-bust: script.js overal op v=49', static function (): void {
+test('cache-bust: script.js overal op v=53', static function (): void {
     $root = dirname(__DIR__);
     $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
-    assert_true(str_contains($build, 'SCRIPT_V = "49"'));
-    assert_true(str_contains($build, 'SCHILDERS_CSS_V = "28"'));
+    assert_true(str_contains($build, 'SCRIPT_V = "53"'));
+    assert_true(str_contains($build, 'SCHILDERS_CSS_V = "33"'));
     foreach ([
         '/index.html',
         '/schilders/eigen-aanvragen/index.html',
@@ -1782,7 +1815,7 @@ test('cache-bust: script.js overal op v=49', static function (): void {
         '/404.html',
     ] as $rel) {
         $html = (string) file_get_contents($root . $rel);
-        assert_true(str_contains($html, 'script.js?v=49'), $rel . ' mist v=49');
-        assert_true(!str_contains($html, 'script.js?v=48'), $rel . ' heeft nog v=48');
+        assert_true(str_contains($html, 'script.js?v=53'), $rel . ' mist v=53');
+        assert_true(!str_contains($html, 'script.js?v=52'), $rel . ' heeft nog v=52');
     }
 });

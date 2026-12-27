@@ -13,9 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "schilders"
 
 STYLES_V = "103"
-SCHILDERS_CSS_V = "28"
-SCRIPT_V = "49"
-CONSENT_V = "10"
+SCHILDERS_CSS_V = "33"
+SCRIPT_V = "53"
+CONSENT_V = "14"
 
 # Synchroon vóór GTM: #jpwc_sclk=… → paginageheugen, strip uit URL.
 # Geen dataLayer/cookies/localStorage/sessionStorage vóór ads-toestemming.

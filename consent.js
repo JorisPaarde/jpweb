@@ -196,6 +196,14 @@
     } catch (e) {}
   }
 
+  /* URG6-2: schilders-UTM-sleutel wissen bij weigeren/opslaan zonder meten én zonder ads.
+     Alleen-meten of alleen-ads behoudt de sleutel. Key wordt alleen op /schilders/ gezet. */
+  function clearSchildersUtmStorage() {
+    try {
+      window.sessionStorage.removeItem(SCHILDERS_UTM_STORAGE);
+    } catch (e) {}
+  }
+
   function pushContactSuccess(payload) {
     if (!conversionEvents) {
       return false;
@@ -273,6 +281,7 @@
       loadMaps();
       tryFirePending();
     } else {
+      clearSchildersUtmStorage();
       abandonPendingConversion();
     }
     return choice;
@@ -467,6 +476,11 @@
           optionsHtml +
         '</div>' +
       '</div>' +
+      // Hint buiten de scrollende body, vast boven de knoppen — anders verdwijnt
+      // hij mee in de snap-max-height.
+      (schildersPage
+        ? '<p class="cookie-banner-more-hint" hidden>Scroll voor meer keuzes</p>'
+        : '') +
       '<div class="cookie-banner-actions">' +
         '<button type="button" class="cookie-button" data-consent="accept">Akkoord</button>' +
         '<button type="button" class="cookie-button" data-consent="reject">Weigeren</button>' +
@@ -518,7 +532,27 @@
    * UX-7: voorkom dat de vaste knoppenrij een optieregel midden doorsnijdt.
    * Zet de bodyhoogte op de onderkant van de laatste volledig zichtbare optie
    * (knip tussen twee opties). Rest blijft bereikbaar via scroll in de body.
+   * Bij overflow: knip schoon tussen twee opties (geen midden-door-tekst) en
+   * zet has-more-below voor de fade-scrollhint.
    */
+  function updateSchildersBannerScrollHint() {
+    if (!banner || !document.body.classList.contains("landing-schilders")) {
+      return;
+    }
+    var body = banner.querySelector(".cookie-banner-body");
+    if (!body) {
+      return;
+    }
+    var moreBelow = body.scrollHeight > body.clientHeight + 1
+      && body.scrollTop + body.clientHeight < body.scrollHeight - 2;
+    body.classList.toggle("has-more-below", moreBelow);
+    banner.classList.toggle("has-more-below", moreBelow);
+    var hint = banner.querySelector(".cookie-banner-more-hint");
+    if (hint) {
+      hint.hidden = !moreBelow;
+    }
+  }
+
   function snapSchildersBannerBody() {
     if (!banner || banner.hidden || !banner.classList.contains("is-expanded")) {
       return;
@@ -533,10 +567,17 @@
     body.style.maxHeight = "";
     var available = body.clientHeight;
     if (body.scrollHeight <= available + 1) {
+      body.classList.remove("has-more-below");
+      banner.classList.remove("has-more-below");
+      var doneHint = banner.querySelector(".cookie-banner-more-hint");
+      if (doneHint) {
+        doneHint.hidden = true;
+      }
       return;
     }
     var options = body.querySelectorAll(".cookie-option");
     if (!options.length) {
+      updateSchildersBannerScrollHint();
       return;
     }
     var bodyTop = body.getBoundingClientRect().top;
@@ -549,15 +590,19 @@
       if (bottom <= available + 0.5) {
         lastFullBottom = bottom;
       } else if (top < available - 1) {
+        // Knip schoon tussen opties (geen midden-door-tekst). Hint + scrollbar
+        // maken duidelijk dat er meer is — geen onzichtbare fade in lege ruimte.
         var snapTo = lastFullBottom > 0 ? lastFullBottom : top;
         if (snapTo > 8) {
-          body.style.maxHeight = Math.ceil(snapTo) + "px";
+          body.style.maxHeight = Math.ceil(Math.min(available, snapTo)) + "px";
         }
+        updateSchildersBannerScrollHint();
         return;
       } else {
         break;
       }
     }
+    updateSchildersBannerScrollHint();
   }
 
   function scheduleSchildersBannerSnap() {
@@ -583,8 +628,22 @@
       }
       if (open) {
         scheduleSchildersBannerSnap();
+        var bodyEl = banner.querySelector(".cookie-banner-body");
+        if (bodyEl && !bodyEl.dataset.scrollHintBound) {
+          bodyEl.dataset.scrollHintBound = "1";
+          bodyEl.addEventListener("scroll", updateSchildersBannerScrollHint, { passive: true });
+        }
       } else {
         clearSchildersBannerSnap();
+        var closedBody = banner.querySelector(".cookie-banner-body");
+        if (closedBody) {
+          closedBody.classList.remove("has-more-below");
+        }
+        banner.classList.remove("has-more-below");
+        var closedHint = banner.querySelector(".cookie-banner-more-hint");
+        if (closedHint) {
+          closedHint.hidden = true;
+        }
       }
     }
   }

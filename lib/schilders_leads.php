@@ -374,6 +374,8 @@ function schilders_leads_mutate(array $config, callable $mutator): bool
 
         return false;
     }
+    // HR3-2: lockbestand altijd 600 (nieuw én bestaand 664 → 600), vóór flock.
+    @chmod($lockPath, 0600);
 
     try {
         if (!flock($lock, LOCK_EX)) {

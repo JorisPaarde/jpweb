@@ -1463,8 +1463,20 @@ const wireSchildersUtmLinks = () => {
   }, true);
 };
 
+const clearSchildersUtmStorage = () => {
+  try {
+    window.sessionStorage.removeItem(SCHILDERS_UTM_STORAGE);
+  } catch {
+    // sessionStorage kan geblokkeerd zijn.
+  }
+};
+
 window.addEventListener("jpwc:consent", (event) => {
   const detail = event && event.detail ? event.detail : null;
+  // URG6-2: schilders-UTM wissen alleen zonder meten én zonder ads (alleen-meten/ads behoudt).
+  if (!(detail && (detail.analytics || detail.ads))) {
+    clearSchildersUtmStorage();
+  }
   if (detail && detail.ads) {
     // Na akkoord: tab-geheugen → localStorage; formuliervelden; demolinks bijwerken.
     // E4: click-ID's pas nu naar de serverlead (revoke_token vereist).
@@ -1487,19 +1499,40 @@ window.addEventListener("jpwc:consent", (event) => {
 wireSchildersUtmLinks();
 
 /**
- * Houd formuliervelden, privacyvak en verzendknop vrij van de cookiebanner
- * (schilderspagina's). Alleen bij focusin — geen IntersectionObserver (die
- * duwde omhoog-scroll terug). Corrigeert alleen als het element echt bedekt is.
+ * Houd gefocuste velden vrij van cookiebanner én sticky header (schilders):
+ * contactformulier én rekenvelden. Alleen bij focusin — geen
+ * IntersectionObserver (die vocht met handmatig scrollen). Corrigeert na
+ * de native focus-scroll (scrollend / korte fallback), één keer per focus.
  */
 const wireSchildersFormBannerClearance = () => {
   if (!document.body.classList.contains("landing-schilders")) {
     return;
   }
 
-  const form = document.querySelector('.contact-form[data-form="schilders-voorrang"]');
-  if (!(form instanceof HTMLFormElement)) {
-    return;
-  }
+  let clearanceToken = 0;
+
+  const clearanceBox = (el) => {
+    // Contactvelden zitten in <label>…<input>; rekenvelden hebben label[for].
+    // Neem label mee als die + veld in de vrije zone passen.
+    const fieldRect = el.getBoundingClientRect();
+    let top = fieldRect.top;
+    let bottom = fieldRect.bottom;
+    let labelEl = el.closest("label");
+    if (!(labelEl instanceof HTMLElement) && el.id) {
+      const byFor = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      if (byFor instanceof HTMLElement) {
+        labelEl = byFor;
+      }
+    }
+    if (labelEl instanceof HTMLElement) {
+      const labelRect = labelEl.getBoundingClientRect();
+      const head = el.closest(".schilders-time-field")?.querySelector(".schilders-time-field-head");
+      const headRect = head instanceof HTMLElement ? head.getBoundingClientRect() : labelRect;
+      top = Math.min(top, headRect.top, labelRect.top);
+      bottom = Math.max(bottom, fieldRect.bottom);
+    }
+    return { top, bottom, height: bottom - top, fieldTop: fieldRect.top, fieldBottom: fieldRect.bottom };
+  };
 
   const clearOfBanner = (el) => {
     const banner = document.querySelector(".cookie-banner");
@@ -1511,29 +1544,68 @@ const wireSchildersFormBannerClearance = () => {
       ? headerEl.getBoundingClientRect().bottom
       : 0;
     const bannerTop = banner.getBoundingClientRect().top;
-    const rect = el.getBoundingClientRect();
     const gap = 12;
     const minTop = headerBottom + gap;
     const maxBottom = bannerTop - gap;
+    const available = maxBottom - minTop;
+    const box = clearanceBox(el);
+    // Als label+veld niet passen: houd het veld zelf vrij (label mag inkorten).
+    const useBox = box.height <= available + 0.5
+      ? box
+      : { top: box.fieldTop, bottom: box.fieldBottom };
     let delta = 0;
-    if (rect.bottom > maxBottom) {
-      delta = rect.bottom - maxBottom;
+    if (useBox.bottom > maxBottom) {
+      delta = useBox.bottom - maxBottom;
     }
-    const topAfter = rect.top - delta;
-    if (topAfter < minTop) {
-      delta -= minTop - topAfter;
+    if (useBox.top - delta < minTop) {
+      // Ook omhoog (negatief) als label/veld onder de header ligt.
+      delta = useBox.top - minTop;
     }
-    if (delta === 0) {
+    if (Math.abs(delta) < 0.5) {
       return;
     }
     window.scrollBy({
-      top: delta,
+      top: delta > 0 ? Math.ceil(delta) : Math.floor(delta),
       behavior: reduceMotionQuery.matches ? "auto" : "smooth",
     });
   };
 
+  const stillFocused = (el) => {
+    const active = document.activeElement;
+    return active instanceof Node && (el === active || el.contains(active));
+  };
+
+  const scheduleClear = (el) => {
+    const token = ++clearanceToken;
+    const run = () => {
+      if (token !== clearanceToken || !stillFocused(el)) {
+        return;
+      }
+      clearOfBanner(el);
+    };
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(run);
+    });
+
+    // Native Tab/Shift+Tab-scroll kan ná de eerste rAF landen; één herstel.
+    const onScrollEnd = () => {
+      window.clearTimeout(fallback);
+      run();
+    };
+    window.addEventListener("scrollend", onScrollEnd, { once: true });
+    const fallback = window.setTimeout(() => {
+      window.removeEventListener("scrollend", onScrollEnd);
+      run();
+    }, 450);
+  };
+
   const clearanceTarget = (target) => {
     if (!(target instanceof HTMLElement)) {
+      return null;
+    }
+    // Banner-eigen focus (Meten/Advertenties) mag de pagina niet scrollen.
+    if (target.closest(".cookie-banner")) {
       return null;
     }
     const consent = target.closest(".form-consent");
@@ -1559,10 +1631,10 @@ const wireSchildersFormBannerClearance = () => {
     return null;
   };
 
-  form.addEventListener("focusin", (event) => {
+  document.addEventListener("focusin", (event) => {
     const wrap = clearanceTarget(event.target);
     if (wrap instanceof HTMLElement) {
-      window.requestAnimationFrame(() => clearOfBanner(wrap));
+      scheduleClear(wrap);
     }
   });
 };

@@ -44,6 +44,8 @@ test('consent.js: conversie alleen bij ?contact=success en niet op ingelogde pag
     assert_true(str_contains($js, 'jpwc_contact_success:" + claimId'), 'dedupe per claim-id');
     assert_true(str_contains($js, 'utmFromPayload'), 'UTM uit claim');
     assert_true(str_contains($js, 'jpwc_schilders_utm'), 'UTM-sessie na toestemming');
+    assert_true(str_contains($js, 'clearSchildersUtmStorage'), 'URG6-2 UTM wissen zonder meettoestemming');
+    assert_true(str_contains($js, 'removeItem(SCHILDERS_UTM_STORAGE)'), 'URG6-2 sessionStorage remove');
     assert_true(str_contains($js, 'data-no-conversion-events'), 'vlag voor ingelogde pagina\'s');
     assert_true(str_contains($js, 'event: "consent_update"'), 'consent_update blijft');
     assert_true(str_contains($js, 'event: "contact_form_success"'), 'contact_form_success blijft');
