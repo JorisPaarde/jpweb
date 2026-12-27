@@ -12,13 +12,13 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "schilders"
 
 STYLES_V = "102"
-SCHILDERS_CSS_V = "17"
+SCHILDERS_CSS_V = "19"
 SCRIPT_V = "31"
 CONSENT_V = "2"
 
 DEMO_URL = "https://staging.intake-engine.nl/demo/start?template=schilders"
 PERSONAL_LINE = "Ik ben Joris Paardekooper Overman uit Haarlem. Je praat rechtstreeks met mij."
-PERSONAL_META = "Bernadottelaan 273, 2037 GR Haarlem · KvK 90397320"
+PERSONAL_META = "Bernadottelaan 273, 2037 GR Haarlem · KvK&nbsp;90397320"
 PRIVACY_TEXT = (
     'Ik ga akkoord met de <a href="{privacy}">privacyverklaring</a> en geef toestemming '
     "om contact met mij op te nemen over deze aanvraag."
@@ -91,7 +91,7 @@ def joris_block(intro: str, faqs_html: str, cross_html: str) -> str:
             >
             <div class="schilders-personal-copy">
               <p>{intro}</p>
-              <p class="schilders-personal-meta">Bernadottelaan 273, 2037 GR Haarlem · KvK 90397320</p>
+              <p class="schilders-personal-meta">Bernadottelaan 273, 2037 GR Haarlem · KvK&nbsp;90397320</p>
             </div>
           </div>
           <p>
@@ -202,13 +202,13 @@ def content_profielbeheer() -> str:
           <figure class="schilders-shot">
             <img
               src="/assets/schilders/gbp-jpweb-diensten-390.webp"
-              alt="Overzicht van categorieën en diensten op mijn Google-bedrijfsprofiel"
+              alt="Overzicht van mijn Google-bedrijfsprofiel"
               width="780"
               height="1400"
-              loading="lazy"
+              loading="eager"
               decoding="async"
             >
-            <figcaption>Categorieën en diensten op mijn eigen Google-bedrijfsprofiel.</figcaption>
+            <figcaption>Mijn eigen Google-bedrijfsprofiel.</figcaption>
           </figure>
         </div>
       </section>
@@ -467,17 +467,6 @@ def content_digitale_opname() -> str:
             Alles staat bij elkaar in één dossier per aanvraag. Je hoeft antwoorden en losse foto's
             niet bij elkaar te zoeken.
           </p>
-          <figure class="schilders-shot">
-            <img
-              src="/assets/schilders/demo-klantstap-390.webp"
-              alt="Keuze voor binnen- of buitenschilderwerk in de schildersdemo"
-              width="780"
-              height="740"
-              loading="lazy"
-              decoding="async"
-            >
-            <figcaption>Mijn schildersdemo met testgegevens.</figcaption>
-          </figure>
           <p>
             <a href="{DEMO_URL}" target="_blank" rel="noopener noreferrer">Open de live schildersdemo</a>
           </p>

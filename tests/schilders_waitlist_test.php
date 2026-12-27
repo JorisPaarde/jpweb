@@ -205,7 +205,11 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
         assert_true(str_contains($html, 'class="site-header schilders-header"'), $rel . ': compact header');
         assert_true(!str_contains($html, 'id="site-nav"'), $rel . ': geen topmenu');
         assert_true(str_contains($html, '/assets/joris-paardekooper.webp'), $rel . ': portrait');
-        assert_true(str_contains($html, 'Bernadottelaan 273, 2037 GR Haarlem · KvK 90397320'), $rel . ': kvk');
+        assert_true(
+            str_contains($html, 'Bernadottelaan 273, 2037 GR Haarlem · KvK&nbsp;90397320')
+                || str_contains($html, 'Bernadottelaan 273, 2037 GR Haarlem · KvK 90397320'),
+            $rel . ': kvk'
+        );
         assert_true(str_contains($html, '/assets/logo/logo-mark.svg'), $rel . ': logo');
         assert_true(!str_contains($html, 'Voorbeeld, geen echte klant'), $rel . ': geen wireframe-label');
         assert_true(!str_contains($html, 'voorrangslijst'), $rel . ': geen voorrangslijst');
@@ -217,6 +221,8 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     assert_true(!str_contains($eigen, 'name="name"'), 'eigen: geen name-veld');
     assert_true(str_contains($eigen, 'gbp-jpweb-bericht-390.webp'), 'eigen: hero shot');
     assert_true(str_contains($eigen, 'gbp-jpweb-diensten-390.webp'), 'eigen: diensten shot');
+    assert_true(str_contains($eigen, 'alt="Overzicht van mijn Google-bedrijfsprofiel"'), 'eigen: diensten alt');
+    assert_true(str_contains($eigen, 'Mijn eigen Google-bedrijfsprofiel.'), 'eigen: diensten caption');
     assert_true(str_contains($eigen, 'Maximaal 1 schilder per werkgebied'), 'eigen: exclusivity');
     assert_true(!str_contains($eigen, '€1.400'), 'eigen: geen websiteprijs');
 
@@ -224,8 +230,9 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     assert_true(str_contains($voor, 'name="name"'), 'voor: name');
     assert_true(str_contains($voor, 'name="open_vraag"'), 'voor: open vraag');
     assert_true(str_contains($voor, 'data-schilders-time-calculator'), 'voor: calculator');
-    assert_true(str_contains($voor, 'demo-klantstap-390.webp'), 'voor: klantstap');
+    assert_true(substr_count($voor, 'demo-klantstap-390.webp') === 1, 'voor: klantstap één keer');
     assert_true(str_contains($voor, 'staging.intake-engine.nl/demo/start?template=schilders'), 'voor: demo url');
+    assert_true(str_contains($voor, 'Open de live schildersdemo'), 'voor: demo tekstlink');
     assert_true(!preg_match('/€\s*\d/', $voor), 'voor: geen eurobedragen');
 });
 

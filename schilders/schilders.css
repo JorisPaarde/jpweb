@@ -68,25 +68,31 @@ body.landing-schilders .cookie-link {
   }
 }
 
-/* Full-bleed hero */
+/* Full-bleed hero; content band keeps columns close on wide screens */
 body.landing-schilders .schilders-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   justify-content: center;
   align-items: center;
-  gap: clamp(28px, 4vw, 56px);
+  column-gap: clamp(24px, 3vw, 40px);
+  row-gap: 28px;
   width: 100%;
   max-width: none;
   min-height: 0;
   box-sizing: border-box;
-  padding: 108px var(--site-gutter) clamp(48px, 6vw, 72px);
+  padding:
+    108px
+    max(var(--site-gutter), calc((100% - 1120px) / 2))
+    clamp(48px, 6vw, 72px);
   background:
     radial-gradient(circle at 18% 20%, rgba(231, 173, 82, 0.16), transparent 28%),
     linear-gradient(135deg, var(--green-dark) 0%, #1f453a 55%, #244f42 100%);
 }
 
 body.landing-schilders .schilders-hero-split .ai-hero-copy {
-  max-width: 40rem;
+  max-width: 34rem;
+  justify-self: stretch;
+  width: 100%;
 }
 
 body.landing-schilders #schilders-title {
@@ -186,8 +192,9 @@ body.landing-schilders .ai-hero-actions .button {
 
 body.landing-schilders .schilders-hero-media {
   margin: 0;
-  justify-self: end;
-  width: min(100%, 360px);
+  justify-self: stretch;
+  width: 100%;
+  max-width: 520px;
 }
 
 body.landing-schilders .schilders-hero-media img {
@@ -311,7 +318,12 @@ body.landing-schilders .schilders-exclusivity-note {
 }
 
 body.landing-schilders .schilders-faq {
-  gap: 1.25rem;
+  display: grid;
+  gap: 0;
+}
+
+body.landing-schilders .schilders-faq-item + .schilders-faq-item {
+  margin-top: 1.9rem; /* ~30px space above next question */
 }
 
 body.landing-schilders .schilders-faq-item h3 {
@@ -472,9 +484,15 @@ body.landing-schilders .schilders-time-note {
     padding-bottom: clamp(40px, 8vw, 56px);
   }
 
+  body.landing-schilders .schilders-hero-split .ai-hero-copy {
+    justify-self: stretch;
+    max-width: none;
+  }
+
   body.landing-schilders .schilders-hero-media {
     justify-self: stretch;
-    width: min(100%, 390px);
+    width: min(100%, 420px);
+    margin-inline: auto;
     order: 2;
   }
 
