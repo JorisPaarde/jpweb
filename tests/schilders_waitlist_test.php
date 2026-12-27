@@ -264,9 +264,11 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     assert_true(str_contains($voor, 'demo-klantstap-390.webp'), 'voor: klantstap bron');
     assert_true(str_contains($voor, 'demo-klantstap-420.webp'), 'voor: klantstap 420');
     assert_true(str_contains($voor, 'demo-klantstap-560.webp'), 'voor: klantstap 560');
-    assert_true(str_contains($voor, 'dossier-schilder-1440.webp'), 'voor: dossier desktop');
-    assert_true(str_contains($voor, 'dossier-schilder-390.webp'), 'voor: dossier mobiel');
-    assert_true(str_contains($voor, 'dossier-schilder-780.webp'), 'voor: dossier tablet');
+    assert_true(str_contains($voor, 'dossier-schilder-v2-1440.webp'), 'voor: dossier desktop v2');
+    assert_true(str_contains($voor, 'dossier-schilder-v2-390.webp'), 'voor: dossier mobiel v2');
+    assert_true(str_contains($voor, 'dossier-schilder-v2-780.webp'), 'voor: dossier tablet v2');
+    assert_true(!str_contains($voor, 'dossier-schilder-780.webp'), 'voor: geen oude tablet-URL');
+    assert_true(!str_contains($voor, 'src="/assets/schilders/dossier-schilder-1440.webp"'), 'voor: geen oude desktop-src');
     assert_true(str_contains($voor, '<picture>'), 'voor: picture voor dossier');
     assert_true(str_contains($voor, 'media="(max-width: 599px)"'), 'voor: telefoon source');
     assert_true(str_contains($voor, 'media="(max-width: 900px)"'), 'voor: tablet source');

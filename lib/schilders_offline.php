@@ -1294,6 +1294,10 @@ function schilders_offline_google_export(array $config, bool $preview = false): 
             'currencyCode' => 'EUR',
             'orderId' => $leadId,
             'conversionAction' => $conversionAction,
+            // E8: gelijk aan directe Google-upload; alleen GRANTED (upload_allowed filtert rest).
+            'consent' => [
+                'adUserData' => 'GRANTED',
+            ],
         ];
         $gclid = (string) ($lead['gclid'] ?? '');
         $gbraid = (string) ($lead['gbraid'] ?? '');
