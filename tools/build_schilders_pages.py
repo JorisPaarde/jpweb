@@ -1,231 +1,296 @@
 #!/usr/bin/env python3
-"""Genereer /schilders/ en de 5 pijnpunt-landingspagina's met gedeeld formulier."""
+"""Genereer de 2 schildersfunnels v3: Profielbeheer + Digitale Opname."""
 
 from __future__ import annotations
 
+import shutil
+import subprocess
+import sys
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "schilders"
 
+STYLES_V = "103"
+SCHILDERS_CSS_V = "23"
+SCRIPT_V = "34"
+CONSENT_V = "5"
+
+# Productie-demo als klant (koppeling.md). UTM wordt client-side aangevuld.
+DEMO_RETURN = "/schilders/voor-niets-rijden/#voorstel"
+DEMO_URL = (
+    "https://intake-engine.nl/demo/start"
+    "?template=schilders"
+    "&rol=klant"
+    f"&return={quote(DEMO_RETURN, safe='')}"
+)
+PERSONAL_LINE = "Ik ben Joris Paardekooper Overman. Je praat rechtstreeks met mij."
+PERSONAL_META = "Bernadottelaan 273, 2037 GR Haarlem · KvK&nbsp;90397320"
+PRIVACY_TEXT = (
+    'Ik ga akkoord met de <a href="{privacy}">privacyverklaring</a> en geef toestemming '
+    "om contact met mij op te nemen over deze aanvraag."
+)
+
 PAGES = [
     {
-        "slug": "algemeen",
-        "dir": "",
-        "path": "/schilders/",
-        "title": "Voorrangslijst voor schilders | JP Web Creation",
+        "slug": "eigen-aanvragen",
+        "dir": "eigen-aanvragen",
+        "path": "/schilders/eigen-aanvragen/",
+        "title": "Eigen aanvragen via Google | JP Web Creation",
         "description": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in Kennemerland. "
-            "Zet je op de voorrangslijst voor meer serieuze aanvragen."
+            "Laat je Google-bedrijfsprofiel bijhouden voor €79/mnd excl. btw. "
+            "Maximaal 1 schilder per werkgebied. Vraag je gratis Plek- en Profielcheck aan."
         ),
-        "og_alt": "JP Web Creation: voorrangslijst voor schilders",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Meer serieuze aanvragen, minder voor niets rijden",
-        "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Een nieuwe aanpak voor meer serieuze "
-            "aanvragen zonder zelf te hoeven posten en minder voor niets rijden voor offertes."
-        ),
-        "card": [
-            "5 plekken voor begin 2027",
-            "Alleen schilders in Kennemerland",
-            "Je praat rechtstreeks met mij",
-            "Geen verplichting door je aan te melden",
-        ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
-        "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen, vul je gegevens in, dan zet ik je op de lijst."
-        ),
+        "og_alt": "JP Web Creation: Profielbeheer voor schilders",
+        "form_anchor": "plek-profielcheck",
+        "layout": "profielbeheer",
     },
     {
         "slug": "voor-niets-rijden",
         "dir": "voor-niets-rijden",
         "path": "/schilders/voor-niets-rijden/",
-        "title": "Minder voor niets rijden voor offertes | JP Web Creation",
+        "title": "Digitale Opname voor schilders | JP Web Creation",
         "description": (
-            "Vooraf gerichte foto's van schade, verflaag en bereikbaarheid, vóór je de auto "
-            "instapt. Voorrangslijst voor schilders in Kennemerland."
+            "Bekijk foto's, schilderwerk en gewenste periode vóór je de bus instapt. "
+            "Probeer de schildersdemo. Vraag daarna een schriftelijk voorstel met kosten aan."
         ),
-        "og_alt": "JP Web Creation: minder voor niets rijden voor offertes",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Minder voor niets rijden voor offertes",
-        "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Vooraf gerichte foto's van schade, "
-            "verflaag en bereikbaarheid, vóór je de auto instapt."
-        ),
-        "card": [
-            "Foto's vóór je rijdt",
-            "Schade, verflaag en bereikbaarheid",
-            "Jij bepaalt of je langsgaat",
-            "5 plekken voor begin 2027",
-        ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
-        "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen over je werk, dan zet ik je op de lijst."
-        ),
-    },
-    {
-        "slug": "eigen-aanvragen",
-        "dir": "eigen-aanvragen",
-        "path": "/schilders/eigen-aanvragen/",
-        "title": "Eigen lokale aanvragen zonder prijsjagers | JP Web Creation",
-        "description": (
-            "Eigen lokale aanvragen zonder met 4 tot 6 concurrenten op prijs te bieden. "
-            "Voorrangslijst voor schilders in Kennemerland."
-        ),
-        "og_alt": "JP Web Creation: eigen lokale aanvragen voor schilders",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Eigen lokale aanvragen, zonder prijsjagers",
-        "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Eigen lokale aanvragen, zonder met "
-            "4 tot 6 concurrenten op prijs te bieden via Werkspot, Trustoo of Homedeal."
-        ),
-        "card": [
-            "Eigen aanvraagroute",
-            "Lokaal in Kennemerland",
-            "Geen gedeelde prijsronde",
-            "5 plekken voor begin 2027",
-        ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
-        "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen over je werk, dan zet ik je op de lijst."
-        ),
-    },
-    {
-        "slug": "meerwerk-vastleggen",
-        "dir": "meerwerk-vastleggen",
-        "path": "/schilders/meerwerk-vastleggen/",
-        "title": "Meerwerk en houtrot vastleggen vanaf de klus | JP Web Creation",
-        "description": (
-            "Vanaf de klus in 1 minuut foto, omschrijving, prijs en klantakkoord vastleggen. "
-            "Voorrangslijst voor schilders in Kennemerland."
-        ),
-        "og_alt": "JP Web Creation: meerwerk vastleggen voor schilders",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Meerwerk vastleggen vóór het discussie wordt",
-        "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Vanaf de klus in één minuut foto, "
-            "omschrijving, prijs en klantakkoord vastleggen, ook bij houtrot of extra werk."
-        ),
-        "card": [
-            "Foto + omschrijving + prijs",
-            "Klantakkoord op de klus",
-            "Minder discussie achteraf",
-            "5 plekken voor begin 2027",
-        ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
-        "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen over je werk, dan zet ik je op de lijst."
-        ),
-    },
-    {
-        "slug": "winterwerk",
-        "dir": "winterwerk",
-        "path": "/schilders/winterwerk/",
-        "title": "Binnenwerk wanneer buitenwerk stopt | JP Web Creation",
-        "description": (
-            "Bestaande klanten en buurtbewoners gericht benaderen voor binnenwerk. "
-            "Voorrangslijst voor schilders in Kennemerland."
-        ),
-        "og_alt": "JP Web Creation: winterwerk en binnenwerk voor schilders",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Binnenwerk wanneer buitenwerk stopt",
-        "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Bestaande klanten en buurtbewoners "
-            "gericht benaderen voor binnenwerk, zodra buitenwerk stopt."
-        ),
-        "card": [
-            "Gericht binnenwerk werven",
-            "Bestaande klanten en buurt",
-            "Rustige maanden opvangen",
-            "5 plekken voor begin 2027",
-        ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
-        "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen over je werk, dan zet ik je op de lijst."
-        ),
-    },
-    {
-        "slug": "google-en-reviews",
-        "dir": "google-en-reviews",
-        "path": "/schilders/google-en-reviews/",
-        "title": "Google Bedrijfsprofiel en reviews op orde | JP Web Creation",
-        "description": (
-            "Google Bedrijfsprofiel op orde plus een vaste reviewstroom zonder zelf te posten. "
-            "Voorrangslijst voor schilders in Kennemerland."
-        ),
-        "og_alt": "JP Web Creation: Google Bedrijfsprofiel en reviews voor schilders",
-        "eyebrow": "Voor schilders in Kennemerland",
-        "h1": "Beter gevonden op Google, vaste reviewstroom",
-        "lead": (
-            "Begin 2027 open ik 5 plekken voor schildersbedrijven in regio Kennemerland "
-            "(Haarlem, Hoofddorp, Heemstede, Beverwijk). Je Google Bedrijfsprofiel op orde, "
-            "plus een vaste reviewstroom zonder zelf te posten."
-        ),
-        "card": [
-            "Bedrijfsprofiel op orde",
-            "Vaste reviewstroom",
-            "Zonder zelf te posten",
-            "5 plekken voor begin 2027",
-        ],
-        "card_note": "Ik kijk eerst of het past. Past het niet, dan zeg ik dat eerlijk.",
-        "form_intro": (
-            "De voorrangslijst voor begin 2027 staat nu open voor 5 plekken. "
-            "Beantwoord vijf korte vragen over je werk, dan zet ik je op de lijst."
-        ),
+        "og_alt": "JP Web Creation: Digitale Opname voor schilders",
+        "form_anchor": "voorstel",
+        "layout": "digitale-opname",
     },
 ]
 
-MONTHS = [
-    ("jan", "januari"),
-    ("feb", "februari"),
-    ("mrt", "maart"),
-    ("apr", "april"),
-    ("mei", "mei"),
-    ("jun", "juni"),
-    ("jul", "juli"),
-    ("aug", "augustus"),
-    ("sep", "september"),
-    ("okt", "oktober"),
-    ("nov", "november"),
-    ("dec", "december"),
-]
 
-CHANNELS = [
-    ("mond-tot-mond", "Mond-tot-mond / vaste klanten"),
-    ("google", "Google"),
-    ("eigen-website", "Eigen website"),
-    ("werkspot", "Werkspot"),
-    ("trustoo", "Trustoo"),
-    ("homedeal", "Homedeal"),
-    ("solvari", "Solvari"),
-    ("anders", "Anders"),
-]
+def personal_inline() -> str:
+    return f"""          <div class="schilders-personal">
+            <img
+              class="schilders-personal-photo"
+              src="/assets/joris-paardekooper.webp"
+              alt="Joris Paardekooper Overman van JP Web Creation"
+              width="64"
+              height="64"
+              loading="lazy"
+              decoding="async"
+            >
+            <div class="schilders-personal-copy">
+              <strong>Joris Paardekooper Overman</strong>
+              <p>{PERSONAL_LINE}</p>
+              <p class="schilders-personal-meta">{PERSONAL_META}</p>
+            </div>
+          </div>"""
 
 
-def form_html(page: dict, depth: int) -> str:
-    privacy = "../" * depth + "privacyverklaring/"
-    return f"""          <form
+def joris_block(intro: str, faqs_html: str, cross_html: str) -> str:
+    return f"""      <section class="schilders-story schilders-joris-section" aria-labelledby="schilders-joris-title">
+        <div class="section-heading">
+          <h2 id="schilders-joris-title">Je praat rechtstreeks met mij</h2>
+        </div>
+        <div class="schilders-story-copy">
+          <div class="schilders-personal">
+            <img
+              class="schilders-personal-photo"
+              src="/assets/joris-paardekooper.webp"
+              alt="Joris Paardekooper Overman van JP Web Creation"
+              width="64"
+              height="64"
+              loading="lazy"
+              decoding="async"
+            >
+            <div class="schilders-personal-copy">
+              <p>{intro}</p>
+              <p class="schilders-personal-meta">Bernadottelaan 273, 2037 GR Haarlem · KvK&nbsp;90397320</p>
+            </div>
+          </div>
+          <p>
+            <a class="button ghost" href="tel:+31621228884">Bel 06 21 22 88 84</a>
+          </p>
+          <div class="schilders-faq">
+{faqs_html}
+          </div>
+{cross_html}
+        </div>
+      </section>"""
+
+
+def exclusivity_diagram() -> str:
+    return """          <aside class="schilders-exclusivity" aria-label="Werkgebied-exclusiviteit">
+            <svg class="schilders-exclusivity-svg" viewBox="0 0 320 220" role="img" aria-labelledby="exclusivity-title exclusivity-desc">
+              <title id="exclusivity-title">Maximaal 1 schilder per werkgebied</title>
+              <desc id="exclusivity-desc">Cirkel van 3 kilometer. In Amsterdam geldt 2 kilometer, daarbuiten 3 kilometer.</desc>
+              <circle cx="160" cy="100" r="78" fill="rgba(49,95,79,0.10)" stroke="#315f4f" stroke-width="2"></circle>
+              <circle cx="160" cy="100" r="6" fill="#e5ad4d"></circle>
+              <text x="160" y="100" text-anchor="middle" dy="32" fill="#143024" font-size="13" font-family="system-ui,sans-serif">3 km</text>
+            </svg>
+            <p class="schilders-exclusivity-label"><strong>Maximaal 1 schilder per werkgebied</strong></p>
+            <p class="schilders-exclusivity-note">Amsterdam: 2 km. Daarbuiten: 3 km.</p>
+          </aside>"""
+
+
+def faq_items(items: list[tuple[str, str]]) -> str:
+    blocks = []
+    for question, answer in items:
+        blocks.append(
+            f"""          <div class="schilders-faq-item">
+            <h3>{question}</h3>
+            <p>{answer}</p>
+          </div>"""
+        )
+    return "\n".join(blocks)
+
+
+def content_profielbeheer() -> str:
+    bullets = "\n".join(
+        f"            <li><strong>{title}</strong> {text}</li>"
+        for title, text in [
+            (
+                "4 lokale berichten:",
+                "Ik schrijf en plaats 4 berichten per maand over jouw schilderwerk en aanbod. Ik vraag je niet elke keer om input.",
+            ),
+            (
+                "Categorieën en diensten op orde:",
+                "Ik houd je categorieën en diensten passend bij het schilderwerk dat je uitvoert.",
+            ),
+            (
+                "Foto's op orde:",
+                "Eigen werkfoto's die je doorstuurt, zet ik erbij. Zo blijft je recente schilderwerk zichtbaar.",
+            ),
+            (
+                "Een helder maandoverzicht:",
+                "Je krijgt elke maand een korte mail met wat ik gedaan heb en hoe je profiel ervoor staat, zonder vakjargon.",
+            ),
+        ]
+    )
+    faqs = faq_items(
+        [
+            (
+                "Moet ik zelf teksten schrijven?",
+                "Nee. Ik schrijf en plaats de 4 lokale berichten per maand. Heb je eigen werkfoto's, dan stuur je die door en zet ik ze erbij.",
+            ),
+            (
+                "Wat levert Profielbeheer mij op?",
+                "Een verzorgd en actueel Google-bedrijfsprofiel waarop klanten je diensten, werkfoto's en contactgegevens zien. Hoeveel mensen contact opnemen, hangt ook af van de vraag in jouw regio. Je kunt maandelijks opzeggen.",
+            ),
+            (
+                "Blijf ik eigenaar van mijn profiel?",
+                "Ja. Je blijft zelf eigenaar. Ik regel samen met jou dat ik als beheerder erbij kan.",
+            ),
+        ]
+    )
+    cross = (
+        '          <p class="schilders-crosslink">'
+        "Rijd je vaak voor niets naar opnames? "
+        '<a href="/schilders/voor-niets-rijden/">Bekijk Digitale Opname</a>.</p>'
+    )
+    return f"""      <section class="schilders-story" aria-labelledby="schilders-contrast-title">
+        <div class="section-heading">
+          <h2 id="schilders-contrast-title">Een aanvraag die rechtstreeks bij jou binnenkomt</h2>
+        </div>
+        <div class="schilders-story-copy">
+          <p>
+            Via Trustoo gaat een aanvraag naar maximaal 4 bedrijven. Via Homedeal naar maximaal 6.
+            Je bent dan een van de bedrijven die op dezelfde aanvraag reageren.
+          </p>
+          <p>
+            Vindt een klant je telefoonnummer via jouw eigen Google-bedrijfsprofiel, dan belt die
+            klant rechtstreeks met jou. Je eigen schilderwerk, diensten en contactgegevens staan bij elkaar.
+          </p>
+        </div>
+      </section>
+
+      <section class="schilders-story" aria-labelledby="schilders-maand-title">
+        <div class="section-heading">
+          <h2 id="schilders-maand-title">Dit doe ik elke maand voor je</h2>
+        </div>
+        <div class="schilders-story-copy">
+          <ul class="schilders-bullet-list">
+{bullets}
+          </ul>
+          <p>Je blijft zelf eigenaar van je Google-bedrijfsprofiel. Ik regel samen met jou dat ik erbij kan.</p>
+          <figure class="schilders-shot">
+            <img
+              src="/assets/schilders/gbp-schilder-maandoverzicht.webp"
+              alt="Voorbeeld van een maandoverzicht voor een schildersbedrijf, met de werkzaamheden van die maand en voorbeeldcijfers"
+              width="780"
+              height="1100"
+              loading="eager"
+              decoding="async"
+            >
+            <figcaption>Voorbeeld: zo ziet mijn maandoverzicht eruit.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="schilders-story" aria-labelledby="schilders-exclusief-title">
+        <div class="section-heading">
+          <h2 id="schilders-exclusief-title">Ik help niet twee concurrenten in dezelfde straat</h2>
+        </div>
+        <div class="schilders-story-copy">
+          <p>
+            Ik werk voor maximaal 1 bedrijf per branche per werkgebied: 2 km in Amsterdam en 3 km daarbuiten.
+            Voor deze dienst betekent dat maximaal 1 schilder in dat werkgebied.
+          </p>
+          <p>
+            Is jouw plek al vergeven, dan laat ik dat weten voordat er iets begint. Met de gratis
+            Plek- en Profielcheck controleer ik je werkgebied en bekijk ik je Google-bedrijfsprofiel.
+          </p>
+{exclusivity_diagram()}
+        </div>
+      </section>
+
+      <section class="schilders-story" aria-labelledby="schilders-prijs-title">
+        <div class="section-heading">
+          <h2 id="schilders-prijs-title">€79 per maand, alles erin</h2>
+        </div>
+        <div class="schilders-story-copy">
+          <p>
+            Profielbeheer kost €79 per maand excl. btw, all-in. €0 opstartkosten. Maandelijks opzegbaar.
+          </p>
+          <p>
+            De 4 lokale berichten, het bijhouden van categorieën, diensten en foto's en het korte
+            maandoverzicht zitten erin. Je houdt zelf de regie over je profiel en je abonnement.
+          </p>
+          <p>
+            <a class="button primary" href="#plek-profielcheck">Check mijn plek en profiel</a>
+          </p>
+        </div>
+      </section>
+
+{form_profielbeheer()}
+
+{joris_block(
+        "Ik werk vanuit Haarlem voor schilders in heel Nederland. Ik bekijk je Google-bedrijfsprofiel zelf. Besluit je te starten, dan regel ik samen met jou de toegang en houd ik je profiel bij.",
+        faqs,
+        cross,
+    )}
+"""
+
+
+def form_profielbeheer() -> str:
+    privacy = "../../privacyverklaring/"
+    return f"""      <section
+        id="plek-profielcheck"
+        class="contact-section schilders-waitlist is-open"
+        aria-labelledby="schilders-waitlist-title"
+      >
+        <div>
+          <h2 id="schilders-waitlist-title">Gratis Plek- en Profielcheck</h2>
+          <p class="schilders-waitlist-intro">
+            Laat je bedrijfsnaam en plaats achter. Ik controleer of jouw werkgebied nog vrij is
+            en bekijk je Google-bedrijfsprofiel. Ik stuur je mijn bevindingen per mail. Je zit nergens aan vast.
+          </p>
+          <form
             class="contact-form"
             action="/contact.php"
             method="post"
             accept-charset="UTF-8"
             data-form="schilders-voorrang"
-            data-pijnpunt="{page['slug']}"
+            data-pijnpunt="eigen-aanvragen"
             novalidate
           >
-            <input type="hidden" name="return_to" value="{page['path']}">
+            <input type="hidden" name="return_to" value="/schilders/eigen-aanvragen/">
             <input type="hidden" name="form_type" value="schilders-voorrang">
-            <input type="hidden" name="pijnpunt" value="{page['slug']}">
+            <input type="hidden" name="pijnpunt" value="eigen-aanvragen">
             <input type="hidden" name="utm_source" value="" data-utm="utm_source">
             <input type="hidden" name="utm_medium" value="" data-utm="utm_medium">
             <input type="hidden" name="utm_campaign" value="" data-utm="utm_campaign">
@@ -233,134 +298,32 @@ def form_html(page: dict, depth: int) -> str:
             <input type="hidden" name="utm_term" value="" data-utm="utm_term">
             <p id="contact-status" class="form-status" role="status" aria-live="polite" hidden></p>
 
-            <fieldset class="form-fieldset">
-              <legend>1. Hoeveel offertes en bezoeken had je de afgelopen 4 weken?</legend>
-              <p class="field-hint">Eerst je bedrijfsgrootte. Daarna drie korte getallen. Nul mag.</p>
-              <div class="form-check-grid form-check-grid-single" role="radiogroup" aria-describedby="contact-situatie-error">
-                <label class="form-check"><input type="radio" name="situatie" value="alleen-ik" required> <span>Alleen ik</span></label>
-                <label class="form-check"><input type="radio" name="situatie" value="team-2-5" required> <span>2–5 mensen</span></label>
-                <label class="form-check"><input type="radio" name="situatie" value="team-6-15" required> <span>6–15 mensen</span></label>
-                <label class="form-check"><input type="radio" name="situatie" value="team-meer-15" required> <span>Meer dan 15</span></label>
-              </div>
-              <span id="contact-situatie-error" class="field-error" hidden></span>
-
-              <div class="schilders-number-grid" data-offertes-block>
-                <label>
-                  Offertes gemaakt
-                  <input id="contact-offertes_gemaakt" type="number" name="offertes_gemaakt" inputmode="numeric" min="0" max="999" step="1">
-                  <span id="contact-offertes_gemaakt-error" class="field-error" hidden></span>
-                </label>
-                <label>
-                  Langs geweest
-                  <input id="contact-langs_geweest" type="number" name="langs_geweest" inputmode="numeric" min="0" max="999" step="1">
-                  <span id="contact-langs_geweest-error" class="field-error" hidden></span>
-                </label>
-                <label>
-                  Langs geweest zonder opdracht
-                  <input id="contact-langs_zonder_opdracht" type="number" name="langs_zonder_opdracht" inputmode="numeric" min="0" max="999" step="1">
-                  <span id="contact-langs_zonder_opdracht-error" class="field-error" hidden></span>
-                </label>
-              </div>
-              <label class="form-check schilders-soft-check">
-                <input type="checkbox" name="offertes_weet_niet" value="1" data-toggle-block="offertes">
-                <span>Weet ik niet</span>
-              </label>
-              <span id="contact-offertes-error" class="field-error" hidden></span>
-            </fieldset>
-
-            <fieldset class="form-fieldset">
-              <legend>2. Hoeveel uur ging vorige week naar offertes, administratie en planning?</legend>
-              <p class="field-hint">Ook ’s avonds. En waarmee deed je dat?</p>
-              <div class="schilders-number-grid schilders-number-grid-pair" data-uren-block>
-                <label>
-                  Uren vorige week
-                  <input id="contact-uren_admin" type="number" name="uren_admin" inputmode="decimal" min="0" max="168" step="0.5">
-                  <span id="contact-uren_admin-error" class="field-error" hidden></span>
-                </label>
-                <label>
-                  Hulpmiddel
-                  <input id="contact-hulpmiddel" type="text" name="hulpmiddel" maxlength="160" placeholder="Papier, Excel, app, boekhouder…">
-                  <span id="contact-hulpmiddel-error" class="field-error" hidden></span>
-                </label>
-              </div>
-              <label class="form-check schilders-soft-check">
-                <input type="checkbox" name="uren_weet_niet" value="1" data-toggle-block="uren">
-                <span>Weet ik niet</span>
-              </label>
-              <span id="contact-uren-error" class="field-error" hidden></span>
-            </fieldset>
-
-            <fieldset class="form-fieldset">
-              <legend>3. Hoe kwamen je klanten de afgelopen 3 maanden bij je?</legend>
-              <p class="field-hint">Vink aan wat klopt. Vul daaronder in wat je aan platforms betaalde.</p>
-              <div class="form-check-grid form-check-grid-single" role="group" aria-describedby="contact-kanalen-error">
-{channel_checks()}
-              </div>
-              <span id="contact-kanalen-error" class="field-error" hidden></span>
-
-              <div class="schilders-number-grid schilders-number-grid-pair" data-leads-block>
-                <label>
-                  Betaald aan platforms (€)
-                  <input id="contact-leadkosten" type="number" name="leadkosten" inputmode="decimal" min="0" max="999999" step="1">
-                  <span id="contact-leadkosten-error" class="field-error" hidden></span>
-                </label>
-              </div>
-              <div class="schilders-soft-checks">
-                <label class="form-check schilders-soft-check">
-                  <input type="checkbox" name="leadkosten_niets" value="1" data-toggle-block="leads">
-                  <span>Niets betaald</span>
-                </label>
-                <label class="form-check schilders-soft-check">
-                  <input type="checkbox" name="leadkosten_weet_niet" value="1" data-toggle-block="leads">
-                  <span>Weet ik niet</span>
-                </label>
-              </div>
-              <span id="contact-leadkosten_keuze-error" class="field-error" hidden></span>
-            </fieldset>
-
-            <fieldset class="form-fieldset">
-              <legend>4. In welke maanden had je minder werk dan je aankon?</legend>
-              <p class="field-hint">Afgelopen jaar. Tik aan wat klopt, of kies geen enkele maand.</p>
-              <div class="schilders-month-grid" role="group" aria-describedby="contact-maanden-error" data-months-block>
-{month_checks()}
-              </div>
-              <label class="form-check schilders-soft-check">
-                <input type="checkbox" name="geen_rustige_maand" value="1" data-toggle-block="months">
-                <span>Geen enkele maand</span>
-              </label>
-              <span id="contact-maanden-error" class="field-error" hidden></span>
-            </fieldset>
-
             <label>
-              5. Waar ging de afgelopen maand de meeste tijd of het meeste werk verloren?
-              <span class="field-hint">Optioneel. 1–3 zinnen is genoeg. “Niets bijzonders” mag ook.</span>
-              <textarea id="contact-open_vraag" name="open_vraag" rows="3" maxlength="2000"></textarea>
-              <span id="contact-open_vraag-error" class="field-error" hidden></span>
-            </label>
-
-            <label>
-              Je naam
-              <input id="contact-name" type="text" name="name" autocomplete="name" maxlength="120" required>
-              <span id="contact-name-error" class="field-error" hidden></span>
-            </label>
-
-            <label>
-              Naam van je bedrijf
+              Naam van je schildersbedrijf
+              <span class="field-hint">Zoals je bedrijf op Google staat.</span>
               <input id="contact-company" type="text" name="company" autocomplete="organization" maxlength="160" required>
               <span id="contact-company-error" class="field-error" hidden></span>
             </label>
 
             <label>
+              Postcode of plaats
+              <span class="field-hint">Van de vestiging waarvoor je de check aanvraagt.</span>
+              <input id="contact-postcode_plaats" type="text" name="postcode_plaats" autocomplete="postal-code" maxlength="120" required>
+              <span id="contact-postcode_plaats-error" class="field-error" hidden></span>
+            </label>
+
+            <label>
               E-mailadres
+              <span class="field-hint">Hier stuur ik mijn bevindingen naartoe.</span>
               <input id="contact-email" type="email" name="email" autocomplete="email" maxlength="254" required>
               <span id="contact-email-error" class="field-error" hidden></span>
             </label>
 
             <label>
-              Telefoonnummer
-              <span class="field-hint">Optioneel. Handig als ik je even wil bellen.</span>
-              <input id="contact-phone" type="tel" name="phone" autocomplete="tel" maxlength="40">
-              <span id="contact-phone-error" class="field-error" hidden></span>
+              Link naar je Google-bedrijfsprofiel of telefoonnummer
+              <span class="field-hint">Helpt mij het juiste profiel te vinden.</span>
+              <input id="contact-profiel_of_telefoon" type="text" name="profiel_of_telefoon" maxlength="300">
+              <span id="contact-profiel_of_telefoon-error" class="field-error" hidden></span>
             </label>
 
             <label class="form-honeypot" aria-hidden="true">
@@ -370,57 +333,408 @@ def form_html(page: dict, depth: int) -> str:
 
             <label class="form-consent">
               <input id="contact-privacy" type="checkbox" name="privacy" value="accepted" required>
-              <span>
-                Ik ga ermee akkoord dat mijn gegevens worden gebruikt om mij op de voorrangslijst te zetten en contact met mij op te nemen.
-                Lees de <a href="{privacy}">privacyverklaring</a>.
-              </span>
+              <span>{PRIVACY_TEXT.format(privacy=privacy)}</span>
               <span id="contact-privacy-error" class="field-error form-consent-error" hidden></span>
             </label>
 
-            <button class="button primary" type="submit">Plek reserveren</button>
-            <p class="form-after-submit">Ik reageer binnen één werkdag.</p>
-          </form>"""
+            <button class="button primary" type="submit">Check mijn plek en profiel</button>
+            <p class="form-after-submit">Gratis en vrijblijvend. Je vraagt een check aan en bestelt niets.</p>
+          </form>
+        </div>
+        <div class="contact-panel">
+          <p><strong>Liever direct?</strong></p>
+          <a href="tel:+31621228884"><span>Bel</span><strong>06 21 22 88 84</strong></a>
+          <a href="https://wa.me/31621228884" target="_blank" rel="noopener"><span>App</span><strong>WhatsApp</strong></a>
+          <a href="mailto:info@jpwebcreation.nl"><span>Mail</span><strong>info@jpwebcreation.nl</strong></a>
+          <p>Je neemt rechtstreeks contact met mij op.</p>
+        </div>
+      </section>"""
 
 
-def channel_checks() -> str:
-    lines = []
-    for value, label in CHANNELS:
-        lines.append(
-            f'                <label class="form-check"><input type="checkbox" name="kanalen[]" value="{value}"> <span>{label}</span></label>'
-        )
-    return "\n".join(lines)
+def time_calculator() -> str:
+    return """          <div
+            class="schilders-time-calculator"
+            data-schilders-time-calculator
+          >
+            <div class="schilders-time-field">
+              <div class="schilders-time-field-head">
+                <label for="schilders-opnames">Opnames per maand</label>
+                <input id="schilders-opnames-num" type="number" inputmode="numeric" min="0" max="100" step="1" value="12" data-schilders-num="opnames" aria-label="Opnames per maand als getal">
+              </div>
+              <input id="schilders-opnames" class="schilders-time-range" type="range" min="0" max="100" step="1" value="12" data-schilders-range="opnames">
+            </div>
+            <div class="schilders-time-field">
+              <div class="schilders-time-field-head">
+                <label for="schilders-deel">Deel zonder opdracht</label>
+                <span class="schilders-time-unit">
+                  <input id="schilders-deel-num" type="number" inputmode="numeric" min="0" max="100" step="1" value="50" data-schilders-num="deel" aria-label="Deel zonder opdracht als percentage">
+                  <span aria-hidden="true">%</span>
+                </span>
+              </div>
+              <input id="schilders-deel" class="schilders-time-range" type="range" min="0" max="100" step="1" value="50" data-schilders-range="deel">
+            </div>
+            <div class="schilders-time-field">
+              <div class="schilders-time-field-head">
+                <label for="schilders-minuten">Tijd per opname inclusief heen- en terugreis</label>
+                <span class="schilders-time-unit">
+                  <input id="schilders-minuten-num" type="number" inputmode="numeric" min="15" max="240" step="1" value="90" data-schilders-num="minuten" aria-label="Minuten per opname als getal">
+                  <span aria-hidden="true">min</span>
+                </span>
+              </div>
+              <input id="schilders-minuten" class="schilders-time-range" type="range" min="15" max="240" step="1" value="90" data-schilders-range="minuten">
+            </div>
+            <div class="schilders-time-result" aria-live="polite">
+              <div>
+                <span class="schilders-time-result-label">Uur per maand aan opnames zonder opdracht</span>
+                <strong><span data-schilders-month-hours>9,0</span></strong>
+              </div>
+              <div>
+                <span class="schilders-time-result-label">Uur per jaar aan opnames zonder opdracht</span>
+                <strong><span data-schilders-year-hours>108,0</span></strong>
+              </div>
+            </div>
+            <p class="schilders-time-note">
+              Dit is de tijd die je volgens jouw invoer nu besteedt aan opnames zonder opdracht.
+              Hoeveel ritten je kunt overslaan, hangt af van jouw aanvragen en beoordeling.
+            </p>
+          </div>"""
 
 
-def month_checks() -> str:
-    lines = []
-    for value, label in MONTHS:
-        lines.append(
-            f'                <label class="form-check"><input type="checkbox" name="maanden[]" value="{value}"> <span>{label}</span></label>'
-        )
-    return "\n".join(lines)
+def content_digitale_opname() -> str:
+    bullets = "\n".join(
+        f"            <li><strong>{title}</strong> {text}</li>"
+        for title, text in [
+            (
+                "Het schilderwerk:",
+                "binnen, buiten of beide, plus de onderdelen die de klant wil laten schilderen.",
+            ),
+            (
+                "Staat en bereikbaarheid:",
+                "hoe het werk erbij staat en hoe de onderdelen bereikbaar zijn.",
+            ),
+            (
+                "Foto's:",
+                "de geüploade foto's bij dezelfde aanvraag, zodat je het werk en details kunt bekijken.",
+            ),
+            (
+                "Periode en adres:",
+                "wanneer de klant het werk wil laten doen en waar het is.",
+            ),
+        ]
+    )
+    faqs = faq_items(
+        [
+            (
+                "Moet mijn klant iets installeren?",
+                "Nee. Je klant opent een persoonlijke link op de telefoon. Je kunt de opname ook zelf of samen invullen.",
+            ),
+            (
+                "Wat als een foto onduidelijk is?",
+                "Dan vraag je gericht een extra foto of plan je een bezoek. Jij kiest de volgende stap op basis van het dossier.",
+            ),
+            (
+                "Wat kost het?",
+                "Je krijgt vooraf mijn schriftelijke voorstel met kosten, afgestemd op hoe je de opname wilt gebruiken. Jij beslist daarna of je verder wilt.",
+            ),
+        ]
+    )
+    cross = (
+        '          <p class="schilders-crosslink">'
+        "Wil je meer eigen aanvragen via Google? "
+        '<a href="/schilders/eigen-aanvragen/">Bekijk Profielbeheer</a>.</p>'
+    )
+    return f"""      <section class="schilders-story" aria-labelledby="schilders-contrast-title">
+        <div class="section-heading">
+          <h2 id="schilders-contrast-title">Eerst kijken, dan pas rijden</h2>
+        </div>
+        <div class="schilders-story-copy">
+          <h3>Hoe het nu vaak gaat</h3>
+          <p>
+            Een aanvraag komt binnen. Je belt terug, plant een afspraak en rijdt heen en terug.
+            Pas ter plekke hoor je wanneer de klant wil beginnen en zie je wat er moet gebeuren.
+            Daarna werk je de opname uit.
+          </p>
+          <h3>Met Digitale Opname</h3>
+          <p>
+            Je klant opent een persoonlijke link op de telefoon en vult de opname in. Foto's en
+            antwoorden staan in één dossier. Jij bekijkt eerst de klus en kiest daarna je volgende stap:
+            een offerte voorbereiden, een extra foto vragen of een gericht bezoek plannen.
+          </p>
+        </div>
+      </section>
+
+      <section class="schilders-story schilders-story-dossier" aria-labelledby="schilders-dossier-title">
+        <div class="section-heading">
+          <h2 id="schilders-dossier-title">Dit ligt er voordat je een afspraak plant</h2>
+        </div>
+        <div class="schilders-story-copy schilders-dossier-body">
+          <div class="schilders-dossier-copy">
+            <ul class="schilders-bullet-list">
+{bullets}
+            </ul>
+            <p>
+              Alles staat bij elkaar in één dossier per aanvraag. Je hoeft antwoorden en losse foto's
+              niet bij elkaar te zoeken.
+            </p>
+            <p>
+              <a
+                href="{DEMO_URL}"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-schilders-demo-link
+                data-demo-pos="dossier"
+              >Open de live schildersdemo</a>
+            </p>
+          </div>
+          <figure class="schilders-shot schilders-dossier-shot">
+            <picture>
+              <source
+                media="(max-width: 900px)"
+                srcset="/assets/schilders/dossier-schilder-390.webp"
+                width="390"
+                height="1113"
+              >
+              <img
+                src="/assets/schilders/dossier-schilder-1440.webp"
+                alt="Demo van een schildersdossier met de antwoorden van een testklant over buitenschilderwerk"
+                width="896"
+                height="1035"
+                loading="lazy"
+                decoding="async"
+              >
+            </picture>
+            <figcaption>Demo met testgegevens: zo ontvang je de antwoorden van je klant.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="schilders-story" aria-labelledby="schilders-reken-title">
+        <div class="section-heading">
+          <h2 id="schilders-reken-title">Hoeveel tijd zit er in opnames zonder opdracht?</h2>
+        </div>
+        <div class="schilders-story-copy">
+          <p>
+            Zet de schuifjes op jouw aantallen. Je ziet hoeveel uur per maand en per jaar je nu
+            besteedt aan opnames die geen opdracht opleveren, inclusief reistijd.
+          </p>
+{time_calculator()}
+        </div>
+      </section>
+
+      <section class="schilders-story" aria-labelledby="schilders-tweede-title">
+        <div class="section-heading">
+          <h2 id="schilders-tweede-title">Je klant doet de eerste opname. Jij de tweede, als die nodig is.</h2>
+        </div>
+        <div class="schilders-story-copy">
+          <p>
+            Je klant opent een persoonlijke link op de telefoon en hoeft niets te installeren.
+            Binnen of buiten, onderdelen, staat, bereikbaarheid, foto's, periode en adres staan daarna bij elkaar.
+          </p>
+          <p>
+            Twijfel je over de ondergrond, houtrot of bereikbaarheid? Dan vraag je een extra foto of
+            ga je gericht kijken. Je kunt de opname ook zelf invullen of samen met je klant doen,
+            bijvoorbeeld aan de telefoon.
+          </p>
+        </div>
+      </section>
+
+{form_digitale_opname()}
+
+{joris_block(
+        "Ik werk vanuit Haarlem voor schilders in heel Nederland. Ik bespreek met je welke informatie je vooraf wilt ontvangen en maak daarvoor een schriftelijk voorstel met kosten.",
+        faqs,
+        cross,
+    )}
+"""
+
+
+def form_digitale_opname() -> str:
+    privacy = "../../privacyverklaring/"
+    return f"""      <section
+        id="voorstel"
+        class="contact-section schilders-waitlist is-open"
+        aria-labelledby="schilders-waitlist-title"
+      >
+        <div>
+          <h2 id="schilders-waitlist-title">Wil je dit voor jouw schildersbedrijf?</h2>
+          <p class="schilders-waitlist-intro">
+            Laat je gegevens achter. Ik neem contact op om kort door te nemen hoe jij nu opnames doet.
+            Daarna krijg je mijn schriftelijke voorstel met kosten. Jij beslist of je verder wilt.
+          </p>
+          <form
+            class="contact-form"
+            action="/contact.php"
+            method="post"
+            accept-charset="UTF-8"
+            data-form="schilders-voorrang"
+            data-pijnpunt="voor-niets-rijden"
+            novalidate
+          >
+            <input type="hidden" name="return_to" value="/schilders/voor-niets-rijden/">
+            <input type="hidden" name="form_type" value="schilders-voorrang">
+            <input type="hidden" name="pijnpunt" value="voor-niets-rijden">
+            <input type="hidden" name="utm_source" value="" data-utm="utm_source">
+            <input type="hidden" name="utm_medium" value="" data-utm="utm_medium">
+            <input type="hidden" name="utm_campaign" value="" data-utm="utm_campaign">
+            <input type="hidden" name="utm_content" value="" data-utm="utm_content">
+            <input type="hidden" name="utm_term" value="" data-utm="utm_term">
+            <p id="contact-status" class="form-status" role="status" aria-live="polite" hidden></p>
+
+            <label>
+              Je naam
+              <input id="contact-name" type="text" name="name" autocomplete="name" maxlength="120" required>
+              <span id="contact-name-error" class="field-error" hidden></span>
+            </label>
+
+            <label>
+              Naam van je schildersbedrijf
+              <input id="contact-company" type="text" name="company" autocomplete="organization" maxlength="160" required>
+              <span id="contact-company-error" class="field-error" hidden></span>
+            </label>
+
+            <label>
+              E-mailadres
+              <span class="field-hint">Hier stuur ik mijn reactie naartoe.</span>
+              <input id="contact-email" type="email" name="email" autocomplete="email" maxlength="254" required>
+              <span id="contact-email-error" class="field-error" hidden></span>
+            </label>
+
+            <label>
+              Telefoonnummer
+              <span class="field-hint">Handig als je liever even belt of appt.</span>
+              <input id="contact-phone" type="tel" name="phone" autocomplete="tel" maxlength="40">
+              <span id="contact-phone-error" class="field-error" hidden></span>
+            </label>
+
+            <label>
+              Welke vraag mis je nu het vaakst bij een aanvraag?
+              <span class="field-hint">Eén korte zin is genoeg.</span>
+              <input id="contact-open_vraag" type="text" name="open_vraag" maxlength="500">
+              <span id="contact-open_vraag-error" class="field-error" hidden></span>
+            </label>
+
+            <label class="form-honeypot" aria-hidden="true">
+              Laat dit veld leeg
+              <input type="text" name="hp_bevestig" tabindex="-1" autocomplete="off">
+            </label>
+
+            <label class="form-consent">
+              <input id="contact-privacy" type="checkbox" name="privacy" value="accepted" required>
+              <span>{PRIVACY_TEXT.format(privacy=privacy)}</span>
+              <span id="contact-privacy-error" class="field-error form-consent-error" hidden></span>
+            </label>
+
+            <button class="button primary" type="submit">Vraag mijn voorstel aan</button>
+            <p class="form-after-submit">Vrijblijvend. Je krijgt eerst een schriftelijk voorstel met kosten en beslist daarna.</p>
+          </form>
+        </div>
+        <div class="contact-panel">
+          <p><strong>Liever direct?</strong></p>
+          <a href="tel:+31621228884"><span>Bel</span><strong>06 21 22 88 84</strong></a>
+          <a href="https://wa.me/31621228884" target="_blank" rel="noopener"><span>App</span><strong>WhatsApp</strong></a>
+          <a href="mailto:info@jpwebcreation.nl"><span>Mail</span><strong>info@jpwebcreation.nl</strong></a>
+          <p>Je neemt rechtstreeks contact met mij op.</p>
+        </div>
+      </section>"""
+
+
+def hero_profielbeheer() -> str:
+    return f"""      <section class="ai-hero schilders-hero schilders-hero-split" aria-labelledby="schilders-title">
+        <div class="ai-hero-copy">
+          <h1 id="schilders-title">Laat klanten jou rechtstreeks bellen via Google</h1>
+          <p>
+            Ik houd je Google-bedrijfsprofiel elke maand bij met 4 berichten over jouw schilderwerk.
+            Per werkgebied help ik maar 1 schilder. Check gratis of jouw plek nog vrij is en wat er
+            op je profiel beter kan.
+          </p>
+          <div class="hero-actions ai-hero-actions">
+            <a class="button primary" href="#plek-profielcheck">Check mijn plek en profiel</a>
+          </div>
+          <p class="landing-hero-note">
+            Gratis en vrijblijvend. Ik bekijk je Google-bedrijfsprofiel en stuur je mijn bevindingen per mail.
+          </p>
+{personal_inline()}
+        </div>
+        <figure class="schilders-hero-media">
+          <img
+            src="/assets/schilders/gbp-schilder-hero.webp"
+            alt="Voorbeeld: Google-bericht op een schildersbedrijfsprofiel"
+            width="780"
+            height="1100"
+            loading="eager"
+            decoding="async"
+          >
+          <figcaption>Voorbeeld: zo kan een Google-bericht op een schildersbedrijfsprofiel eruitzien.</figcaption>
+        </figure>
+      </section>"""
+
+
+def hero_digitale_opname() -> str:
+    return f"""      <section class="ai-hero schilders-hero schilders-hero-split" aria-labelledby="schilders-title">
+        <div class="ai-hero-copy">
+          <h1 id="schilders-title">Bekijk het schilderwerk vóór je de bus instapt</h1>
+          <p>
+            Met mijn Digitale Opname stuurt je klant vooraf foto's, type schilderwerk, staat,
+            bereikbaarheid en gewenste periode via één link. Alles komt samen in één dossier per
+            aanvraag. Jij kiest: offerte voorbereiden, een extra foto vragen of gericht langsgaan.
+          </p>
+          <div class="hero-actions ai-hero-actions">
+            <a
+              class="button primary"
+              href="{DEMO_URL}"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-schilders-demo-link
+              data-demo-pos="hero"
+            >Probeer de schildersdemo</a>
+            <a class="button ghost" href="#voorstel">Vraag een voorstel aan</a>
+          </div>
+          <p class="landing-hero-note">
+            De demo opent in een nieuw tabblad. Probeer zelf hoe je klant de opname invult. Niets
+            installeren. Voor gebruik in je bedrijf krijg je vooraf mijn schriftelijke voorstel met kosten.
+          </p>
+{personal_inline()}
+        </div>
+        <figure class="schilders-hero-media">
+          <img
+            src="/assets/schilders/demo-klantstap-390.webp"
+            alt="Keuze voor binnen- of buitenschilderwerk in de schildersdemo"
+            width="780"
+            height="740"
+            loading="eager"
+            decoding="async"
+          >
+          <figcaption>Mijn schildersdemo met testgegevens.</figcaption>
+        </figure>
+      </section>"""
+
+
+def middle_content(page: dict) -> str:
+    if page["layout"] == "profielbeheer":
+        return content_profielbeheer()
+    return content_digitale_opname()
+
+
+def hero_content(page: dict) -> str:
+    if page["layout"] == "profielbeheer":
+        return hero_profielbeheer()
+    return hero_digitale_opname()
 
 
 def page_html(page: dict) -> str:
-    depth = 2 if page["dir"] else 1
+    depth = 2
     root = "../" * depth
-    css_styles = f"{root}styles.css?v=102"
-    css_page = f"{'../' if page['dir'] else ''}schilders.css?v=5"
-    js = f"{root}script.js?v=26"
-    brand = root
-    card_items = "\n".join(
-        f"            <li><span>{i:02d}</span><strong>{text}</strong></li>"
-        for i, text in enumerate(page["card"], start=1)
-    )
+    css_styles = f"{root}styles.css?v={STYLES_V}"
+    css_page = f"../schilders.css?v={SCHILDERS_CSS_V}"
+    js = f"{root}script.js?v={SCRIPT_V}"
+
     return f"""<!doctype html>
 <html lang="nl">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{page['title']}</title>
-    <meta
-      name="description"
-      content="{page['description']}"
-    >
+    <meta name="description" content="{page['description']}">
     <meta name="robots" content="noindex, nofollow">
     <link rel="canonical" href="https://jpwebcreation.nl{page['path']}">
     <meta property="og:locale" content="nl_NL">
@@ -468,96 +782,24 @@ def page_html(page: dict) -> str:
     }})(window,document,'script','dataLayer','GTM-WQ8RDBNK');</script>
     <!-- End Google Tag Manager -->
   </head>
-  <body class="project-page ai-page landing-schilders" data-pijnpunt="{page['slug']}">
+  <body class="project-page ai-page landing-schilders landing-schilders-v3" data-pijnpunt="{page['slug']}">
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WQ8RDBNK" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
-    <header class="site-header">
-      <a class="brand" href="{brand}" aria-label="JP Web Creation home">
+    <header class="site-header schilders-header">
+      <a class="brand" href="/" aria-label="JP Web Creation home">
         <span class="brand-mark" aria-hidden="true">
-          <img class="brand-mark-image brand-mark-image-light" src="/assets/logo/logo-mark-diap.svg" alt="" width="38" height="38">
-          <img class="brand-mark-image brand-mark-image-dark" src="/assets/logo/logo-mark.svg" alt="" width="38" height="38">
+          <img class="brand-mark-image" src="/assets/logo/logo-mark.svg" alt="" width="38" height="38">
         </span>
         <span>JP Web Creation</span>
       </a>
-      <button class="nav-toggle" type="button" aria-label="Menu openen" aria-expanded="false" aria-controls="site-nav">
-        <span></span><span></span><span></span>
-      </button>
-      <nav id="site-nav" class="site-nav" aria-label="Hoofdnavigatie">
-        <a href="/#diensten">Websites</a>
-        <a href="/#werk">Werk</a>
-        <a href="/#kosten">Prijzen</a>
-        <a href="/#over-mij">Over mij</a>
-        <a href="/ai/">AI</a>
-        <a href="/blog/">Blog</a>
-        <a href="/contact/">Contact</a>
-      </nav>
       <a class="header-phone" href="tel:+31621228884">06 21 22 88 84</a>
     </header>
 
     <main>
-      <section class="ai-hero schilders-hero" aria-labelledby="schilders-title">
-        <div class="ai-hero-copy">
-          <p class="eyebrow">{page['eyebrow']}</p>
-          <h1 id="schilders-title">{page['h1']}</h1>
-          <p>
-            {page['lead']}
-          </p>
-          <div class="hero-actions ai-hero-actions">
-            <button
-              class="button primary"
-              type="button"
-              data-open-waitlist
-              aria-controls="voorrang"
-              aria-expanded="false"
-            >
-              Zet mij op de voorrangslijst
-            </button>
-            <a class="button ghost" href="tel:+31621228884">Bel 06 21 22 88 84</a>
-          </div>
-          <p class="landing-hero-note">Vijf korte vragen. Gratis en vrijblijvend.</p>
-        </div>
-        <aside class="ai-process-card" aria-label="Wat je vooraf weet">
-          <p class="eyebrow">Wat je vooraf weet</p>
-          <ol>
-{card_items}
-          </ol>
-          <p>{page['card_note']}</p>
-        </aside>
-      </section>
+{hero_content(page)}
 
-      <section
-        id="voorrang"
-        class="contact-section schilders-waitlist"
-        aria-labelledby="schilders-waitlist-title"
-        hidden
-      >
-        <div>
-          <p class="eyebrow">Voorrangslijst</p>
-          <h2 id="schilders-waitlist-title">Plek reserveren</h2>
-          <p class="schilders-waitlist-intro">
-            {page['form_intro']}
-          </p>
-
-{form_html(page, depth)}
-        </div>
-        <div class="contact-panel">
-          <p class="eyebrow landing-contact-eyebrow">Liever direct?</p>
-          <a href="tel:+31621228884">
-            <span>Bel</span>
-            <strong>06 21 22 88 84</strong>
-          </a>
-          <a href="https://wa.me/31621228884" target="_blank" rel="noopener">
-            <span>App</span>
-            <strong>WhatsApp</strong>
-          </a>
-          <a href="mailto:info@jpwebcreation.nl">
-            <span>Mail</span>
-            <strong>info@jpwebcreation.nl</strong>
-          </a>
-          <p>Je neemt rechtstreeks contact met mij op.</p>
-        </div>
-      </section>
+{middle_content(page)}
     </main>
 
     <footer class="site-footer">
@@ -575,7 +817,7 @@ def page_html(page: dict) -> str:
       </nav>
     </footer>
     <script src="{js}"></script>
-    <script src="/consent.js?v=2" defer></script>
+    <script src="/consent.js?v={CONSENT_V}" defer></script>
   </body>
 </html>
 """
@@ -583,11 +825,26 @@ def page_html(page: dict) -> str:
 
 def main() -> None:
     for page in PAGES:
-        target_dir = OUT / page["dir"] if page["dir"] else OUT
+        target_dir = OUT / page["dir"]
         target_dir.mkdir(parents=True, exist_ok=True)
         path = target_dir / "index.html"
         path.write_text(page_html(page), encoding="utf-8")
         print(f"wrote {path.relative_to(ROOT)}")
+
+    index_html = OUT / "index.html"
+    if index_html.exists():
+        index_html.unlink()
+        print("removed schilders/index.html")
+
+    for obsolete in ("google-en-reviews", "meerwerk-vastleggen", "winterwerk"):
+        obsolete_dir = OUT / obsolete
+        if obsolete_dir.exists():
+            shutil.rmtree(obsolete_dir)
+            print(f"removed schilders/{obsolete}/")
+
+    nap = ROOT / ".github" / "scripts" / "nap.py"
+    subprocess.run([sys.executable, str(nap)], check=True)
+    print("2 schildersfunnels bijgewerkt.")
 
 
 if __name__ == "__main__":

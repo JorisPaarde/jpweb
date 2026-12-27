@@ -58,6 +58,14 @@ redirects=(
   "/post-sitemap.xml|/sitemap.xml"
   "/sitemap_index.xml|/sitemap.xml"
   "/wp-sitemap.xml|/sitemap.xml"
+  "/schilders|/schilders/eigen-aanvragen/"
+  "/schilders/|/schilders/eigen-aanvragen/"
+  "/schilders/google-en-reviews|/schilders/eigen-aanvragen/"
+  "/schilders/google-en-reviews/|/schilders/eigen-aanvragen/"
+  "/schilders/meerwerk-vastleggen|/schilders/voor-niets-rijden/"
+  "/schilders/meerwerk-vastleggen/|/schilders/voor-niets-rijden/"
+  "/schilders/winterwerk|/schilders/eigen-aanvragen/"
+  "/schilders/winterwerk/|/schilders/eigen-aanvragen/"
 )
 
 for mapping in "${redirects[@]}"; do

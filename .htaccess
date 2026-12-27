@@ -63,6 +63,12 @@ Redirect 301 /post-sitemap.xml /sitemap.xml
 Redirect 301 /sitemap_index.xml /sitemap.xml
 Redirect 301 /wp-sitemap.xml /sitemap.xml
 
+# Vervallen schilders-URL's → Profielbeheer (exacte match, geen prefixlus).
+RedirectMatch 301 ^/schilders/?$ /schilders/eigen-aanvragen/
+RedirectMatch 301 ^/schilders/google-en-reviews/?$ /schilders/eigen-aanvragen/
+RedirectMatch 301 ^/schilders/meerwerk-vastleggen/?$ /schilders/voor-niets-rijden/
+RedirectMatch 301 ^/schilders/winterwerk/?$ /schilders/eigen-aanvragen/
+
 # Oude WordPress-collecties zonder één-op-één vervanger.
 # /blog/ blijft bewust buiten deze regel: dat is nu een echte sectie.
 RedirectMatch 301 ^/stad(?:/.*)?$ /

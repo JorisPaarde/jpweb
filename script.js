@@ -55,6 +55,152 @@ if ("IntersectionObserver" in window) {
 updateHeader();
 window.addEventListener("scroll", updateHeader, { passive: true });
 
+document.querySelectorAll("[data-schilders-time-calculator]").forEach((calculator) => {
+  const ranges = {
+    opnames: calculator.querySelector('[data-schilders-range="opnames"]'),
+    deel: calculator.querySelector('[data-schilders-range="deel"]'),
+    minuten: calculator.querySelector('[data-schilders-range="minuten"]'),
+  };
+  const numbers = {
+    opnames: calculator.querySelector('[data-schilders-num="opnames"]'),
+    deel: calculator.querySelector('[data-schilders-num="deel"]'),
+    minuten: calculator.querySelector('[data-schilders-num="minuten"]'),
+  };
+  const monthHours = calculator.querySelector("[data-schilders-month-hours]");
+  const yearHours = calculator.querySelector("[data-schilders-year-hours]");
+  const formatter = new Intl.NumberFormat("nl-NL", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const snap = (value, min, max, step) => {
+    let next = clamp(value, min, max);
+    if (step > 0) {
+      next = Math.round((next - min) / step) * step + min;
+      next = clamp(next, min, max);
+    }
+    return next;
+  };
+
+  // Getypte waarden alleen klemmen, niet op de schuifstap afronden (H3).
+  const readPair = (key) => {
+    const range = ranges[key];
+    const number = numbers[key];
+    if (!(range instanceof HTMLInputElement)) {
+      return 0;
+    }
+    const min = Number(range.min);
+    const max = Number(range.max);
+    const step = Number(range.step) || 1;
+    if (number instanceof HTMLInputElement) {
+      const raw = number.value.trim();
+      if (raw !== "" && raw !== "-" && Number.isFinite(Number(raw))) {
+        return clamp(Number(raw), min, max);
+      }
+    }
+    return snap(Number(range.value), min, max, step);
+  };
+
+  // Schuifje: klemt/snapt en schrijft beide velden. Getalveld: tijdens typen
+  // niet terugschrijven; op blur/change alleen klemmen (geen stap-afronding).
+  const syncFromRange = (key) => {
+    const range = ranges[key];
+    const number = numbers[key];
+    if (!(range instanceof HTMLInputElement)) {
+      return;
+    }
+    const value = snap(
+      Number(range.value),
+      Number(range.min),
+      Number(range.max),
+      Number(range.step) || 1
+    );
+    range.value = String(value);
+    if (number instanceof HTMLInputElement) {
+      number.value = String(value);
+    }
+  };
+
+  const commitNumber = (key) => {
+    const range = ranges[key];
+    const number = numbers[key];
+    if (!(range instanceof HTMLInputElement) || !(number instanceof HTMLInputElement)) {
+      return;
+    }
+    const min = Number(range.min);
+    const max = Number(range.max);
+    const step = Number(range.step) || 1;
+    const raw = number.value.trim();
+    let value = Number(raw);
+    if (raw === "" || !Number.isFinite(value)) {
+      value = Number(range.value);
+    }
+    value = clamp(value, min, max);
+    number.value = String(value);
+    // Schuifje mag op stap blijven; berekening gebruikt het getalveld.
+    range.value = String(snap(value, min, max, step));
+  };
+
+  const previewFromNumber = (key) => {
+    const range = ranges[key];
+    const number = numbers[key];
+    if (!(range instanceof HTMLInputElement) || !(number instanceof HTMLInputElement)) {
+      return;
+    }
+    const raw = number.value.trim();
+    if (raw === "" || raw === "-") {
+      return;
+    }
+    const value = Number(raw);
+    if (!Number.isFinite(value)) {
+      return;
+    }
+    const min = Number(range.min);
+    const max = Number(range.max);
+    const step = Number(range.step) || 1;
+    range.value = String(snap(clamp(value, min, max), min, max, step));
+  };
+
+  const update = () => {
+    const opnames = readPair("opnames");
+    const deel = readPair("deel");
+    const minuten = readPair("minuten");
+    const hoursPerMonth = (opnames * (deel / 100) * minuten) / 60;
+    const hoursPerYear = hoursPerMonth * 12;
+    if (monthHours) monthHours.textContent = formatter.format(hoursPerMonth);
+    if (yearHours) yearHours.textContent = formatter.format(hoursPerYear);
+  };
+
+  Object.keys(ranges).forEach((key) => {
+    const range = ranges[key];
+    const number = numbers[key];
+    if (range instanceof HTMLInputElement) {
+      range.addEventListener("input", () => {
+        syncFromRange(key);
+        update();
+      });
+    }
+    if (number instanceof HTMLInputElement) {
+      number.addEventListener("input", () => {
+        previewFromNumber(key);
+        update();
+      });
+      number.addEventListener("change", () => {
+        commitNumber(key);
+        update();
+      });
+      number.addEventListener("blur", () => {
+        commitNumber(key);
+        update();
+      });
+    }
+    syncFromRange(key);
+  });
+  update();
+});
+
 document.querySelectorAll("[data-opname-calculator]").forEach((calculator) => {
   const input = calculator.querySelector('input[type="range"]');
   const requestCount = calculator.querySelector("[data-request-count]");
@@ -138,8 +284,21 @@ document.querySelectorAll("[data-open-waitlist]").forEach((trigger) => {
 
   trigger.addEventListener("click", () => {
     openWaitlist();
+    const twoStepForm = document.querySelector(
+      '#voorrang form[data-form="schilders-voorrang"][data-two-step="1"]'
+    );
+    if (twoStepForm instanceof HTMLFormElement) {
+      const step1 = twoStepForm.querySelector('[data-step="1"]');
+      const step2 = twoStepForm.querySelector('[data-step="2"]');
+      if (step1 instanceof HTMLElement) {
+        step1.hidden = false;
+      }
+      if (step2 instanceof HTMLElement) {
+        step2.hidden = true;
+      }
+    }
     const firstField = document.querySelector(
-      '#voorrang input[type="radio"], #voorrang input:not([type="hidden"]):not([type="radio"]), #voorrang textarea'
+      '#voorrang [data-step="1"] #contact-name, #voorrang input[type="radio"], #voorrang input:not([type="hidden"]):not([type="radio"]), #voorrang textarea'
     );
     if (
       firstField instanceof HTMLInputElement
@@ -152,12 +311,96 @@ document.querySelectorAll("[data-open-waitlist]").forEach((trigger) => {
   });
 });
 
+const SCHILDERS_UTM_KEYS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
+  "utm_term",
+];
+const SCHILDERS_UTM_STORAGE = "jpwc_schilders_utm";
+const JPWC_CONSENT_STORAGE = "jpwc_consent";
+const JPWC_CONSENT_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+
+const hasJpwcAnalyticsConsent = () => {
+  try {
+    const choice = JSON.parse(window.localStorage.getItem(JPWC_CONSENT_STORAGE) || "null");
+    return !!(
+      choice
+      && choice.v === 1
+      && choice.analytics
+      && Date.now() - choice.ts < JPWC_CONSENT_MAX_AGE_MS
+    );
+  } catch {
+    return false;
+  }
+};
+
+const readSchildersUtmBag = () => {
+  const fromUrl = {};
+  const params = new URLSearchParams(window.location.search);
+  let hasUrl = false;
+  SCHILDERS_UTM_KEYS.forEach((key) => {
+    const value = params.get(key);
+    if (typeof value === "string" && value.trim() !== "") {
+      fromUrl[key] = value.trim().slice(0, 120);
+      hasUrl = true;
+    }
+  });
+
+  // UTM via de URL altijd behouden (links, demo, formuliervelden).
+  // sessionStorage alleen met meettoestemming.
+  if (hasUrl) {
+    if (hasJpwcAnalyticsConsent()) {
+      try {
+        window.sessionStorage.setItem(SCHILDERS_UTM_STORAGE, JSON.stringify(fromUrl));
+      } catch {
+        // sessionStorage kan geblokkeerd zijn; URL blijft de bron.
+      }
+    }
+    return fromUrl;
+  }
+
+  if (!hasJpwcAnalyticsConsent()) {
+    return {};
+  }
+
+  try {
+    const raw = window.sessionStorage.getItem(SCHILDERS_UTM_STORAGE);
+    if (!raw) {
+      return {};
+    }
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const appendSchildersUtm = (url, utm) => {
+  try {
+    const next = new URL(url, window.location.origin);
+    SCHILDERS_UTM_KEYS.forEach((key) => {
+      const value = utm[key];
+      if (typeof value === "string" && value !== "") {
+        next.searchParams.set(key, value);
+      }
+    });
+    if (next.origin === window.location.origin) {
+      return `${next.pathname}${next.search}${next.hash}`;
+    }
+    return next.toString();
+  } catch {
+    return url;
+  }
+};
+
 const fillSchildersUtmFields = (form) => {
   if (!(form instanceof HTMLFormElement)) {
     return;
   }
 
-  const params = new URLSearchParams(window.location.search);
+  const utm = readSchildersUtmBag();
   form.querySelectorAll("[data-utm]").forEach((input) => {
     if (!(input instanceof HTMLInputElement)) {
       return;
@@ -168,12 +411,46 @@ const fillSchildersUtmFields = (form) => {
       return;
     }
 
-    const value = params.get(key);
-    if (typeof value === "string" && value.trim() !== "") {
-      input.value = value.trim().slice(0, 120);
+    const value = utm[key];
+    if (typeof value === "string" && value !== "") {
+      input.value = value;
     }
   });
 };
+
+const wireSchildersUtmLinks = () => {
+  if (!document.body.classList.contains("landing-schilders")) {
+    return;
+  }
+
+  const utm = readSchildersUtmBag();
+
+  document.querySelectorAll(".schilders-crosslink a[href]").forEach((link) => {
+    if (!(link instanceof HTMLAnchorElement)) {
+      return;
+    }
+    link.href = appendSchildersUtm(link.getAttribute("href") || link.href, utm);
+  });
+
+  document.querySelectorAll("[data-schilders-demo-link]").forEach((link) => {
+    if (!(link instanceof HTMLAnchorElement)) {
+      return;
+    }
+    link.href = appendSchildersUtm(link.getAttribute("href") || link.href, utm);
+    link.addEventListener("click", () => {
+      if (!hasJpwcAnalyticsConsent()) {
+        return;
+      }
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: "schilders_demo_click",
+        positie: link.dataset.demoPos || "onbekend",
+      });
+    });
+  });
+};
+
+wireSchildersUtmLinks();
 
 const syncSchildersToggleBlocks = (form) => {
   if (!(form instanceof HTMLFormElement)) {
@@ -460,20 +737,13 @@ if (contactStatus) {
     }
 
     clearInstallatieFieldErrors();
-    syncSchildersToggleBlocks(contactForm);
 
+    const pijnpunt = contactForm.dataset.pijnpunt || document.body.dataset.pijnpunt || "";
     const name = contactForm.elements.namedItem("name");
     const company = contactForm.elements.namedItem("company");
     const email = contactForm.elements.namedItem("email");
+    const postcodePlaats = contactForm.elements.namedItem("postcode_plaats");
     const privacy = contactForm.elements.namedItem("privacy");
-    const situatie = contactForm.querySelector('input[name="situatie"]:checked');
-    const offertesUnknown = contactForm.querySelector('input[name="offertes_weet_niet"]');
-    const urenUnknown = contactForm.querySelector('input[name="uren_weet_niet"]');
-    const leadNone = contactForm.querySelector('input[name="leadkosten_niets"]');
-    const leadUnknown = contactForm.querySelector('input[name="leadkosten_weet_niet"]');
-    const noMonths = contactForm.querySelector('input[name="geen_rustige_maand"]');
-    const kanalen = contactForm.querySelectorAll('input[name="kanalen[]"]:checked');
-    const maanden = contactForm.querySelectorAll('input[name="maanden[]"]:checked');
 
     let firstInvalid = null;
 
@@ -482,54 +752,20 @@ if (contactStatus) {
       firstInvalid ??= target;
     };
 
-    const numberFilled = (fieldName) => {
-      const field = contactForm.elements.namedItem(fieldName);
-      return field instanceof HTMLInputElement
-        && field.value.trim() !== ""
-        && Number.isFinite(Number(field.value));
-    };
-
-    if (!(situatie instanceof HTMLInputElement)) {
-      setError("situatie", "Kies je bedrijfsgrootte.");
-    }
-
-    if (!(offertesUnknown instanceof HTMLInputElement && offertesUnknown.checked)) {
-      if (
-        !numberFilled("offertes_gemaakt")
-        || !numberFilled("langs_geweest")
-        || !numberFilled("langs_zonder_opdracht")
-      ) {
-        setError("offertes", "Vul de drie getallen in, of kies “Weet ik niet”.");
+    if (pijnpunt === "eigen-aanvragen") {
+      if (!(company instanceof HTMLInputElement) || company.value.trim().length < 2) {
+        setError("company", "Vul de naam van je bedrijf in.");
       }
-    }
-
-    if (!(urenUnknown instanceof HTMLInputElement && urenUnknown.checked)) {
-      if (!numberFilled("uren_admin")) {
-        setError("uren", "Vul het aantal uren in, of kies “Weet ik niet”.");
+      if (!(postcodePlaats instanceof HTMLInputElement) || postcodePlaats.value.trim().length < 2) {
+        setError("postcode_plaats", "Vul je postcode of plaats in.");
       }
-    }
-
-    if (kanalen.length === 0) {
-      setError("kanalen", "Kies minstens één herkomst.");
-    }
-
-    const leadSkip =
-      (leadNone instanceof HTMLInputElement && leadNone.checked)
-      || (leadUnknown instanceof HTMLInputElement && leadUnknown.checked);
-    if (!leadSkip && !numberFilled("leadkosten")) {
-      setError("leadkosten_keuze", "Vul het bedrag in, of kies “Niets betaald” of “Weet ik niet”.");
-    }
-
-    if (!(noMonths instanceof HTMLInputElement && noMonths.checked) && maanden.length === 0) {
-      setError("maanden", "Kies minstens één maand, of “Geen enkele maand”.");
-    }
-
-    if (!(name instanceof HTMLInputElement) || name.value.trim().length < 2) {
-      setError("name", "Vul je naam in.");
-    }
-
-    if (!(company instanceof HTMLInputElement) || company.value.trim().length < 2) {
-      setError("company", "Vul de naam van je bedrijf in.");
+    } else {
+      if (!(name instanceof HTMLInputElement) || name.value.trim().length < 2) {
+        setError("name", "Vul je naam in.");
+      }
+      if (!(company instanceof HTMLInputElement) || company.value.trim().length < 2) {
+        setError("company", "Vul de naam van je bedrijf in.");
+      }
     }
 
     if (!(email instanceof HTMLInputElement) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
@@ -537,7 +773,7 @@ if (contactStatus) {
     }
 
     if (!(privacy instanceof HTMLInputElement) || !privacy.checked) {
-      setError("privacy", "Geef toestemming om je op de voorrangslijst te zetten.");
+      setError("privacy", "Geef toestemming om contact met je op te nemen.");
     }
 
     if (firstInvalid) {
@@ -568,9 +804,122 @@ if (contactStatus) {
     syncInstallatieFormUi();
   }
 
+  const validateSchildersStep1 = () => {
+    if (!(contactForm instanceof HTMLFormElement) || !isSchildersVoorrang) {
+      return true;
+    }
+
+    clearInstallatieFieldErrors();
+
+    const name = contactForm.elements.namedItem("name");
+    const company = contactForm.elements.namedItem("company");
+    const email = contactForm.elements.namedItem("email");
+    const privacy = contactForm.elements.namedItem("privacy");
+    let firstInvalid = null;
+
+    const setError = (fieldName, message) => {
+      const target = showInstallatieFieldError(fieldName, message);
+      firstInvalid ??= target;
+    };
+
+    if (!(name instanceof HTMLInputElement) || name.value.trim().length < 2) {
+      setError("name", "Vul je naam in.");
+    }
+
+    if (!(company instanceof HTMLInputElement) || company.value.trim().length < 2) {
+      setError("company", "Vul de naam van je bedrijf in.");
+    }
+
+    if (!(email instanceof HTMLInputElement) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+      setError("email", "Vul een geldig e-mailadres in.");
+    }
+
+    if (!(privacy instanceof HTMLInputElement) || !privacy.checked) {
+      setError("privacy", "Geef toestemming om contact met je op te nemen.");
+    }
+
+    if (firstInvalid) {
+      focusInstallatieError(firstInvalid);
+      return false;
+    }
+
+    return true;
+  };
+
+  const showSchildersStep = (step) => {
+    if (!(contactForm instanceof HTMLFormElement)) {
+      return;
+    }
+
+    const step1 = contactForm.querySelector('[data-step="1"]');
+    const step2 = contactForm.querySelector('[data-step="2"]');
+    if (!(step1 instanceof HTMLElement) || !(step2 instanceof HTMLElement)) {
+      return;
+    }
+
+    const goToStep2 = step === 2;
+    step1.hidden = goToStep2;
+    step2.hidden = !goToStep2;
+
+    if (goToStep2) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: "schilders_voorrang_stap2",
+        pijnpunt: contactForm.dataset.pijnpunt || document.body.dataset.pijnpunt || "algemeen",
+        form_page: window.location.pathname,
+      });
+
+      const firstResearch = step2.querySelector(
+        'input[type="radio"], input:not([type="hidden"]):not([type="radio"]), textarea'
+      );
+      if (
+        firstResearch instanceof HTMLInputElement
+        || firstResearch instanceof HTMLTextAreaElement
+      ) {
+        window.requestAnimationFrame(() => {
+          firstResearch.focus({ preventScroll: true });
+        });
+      }
+    } else {
+      const firstContact = step1.querySelector("#contact-name");
+      if (firstContact instanceof HTMLInputElement) {
+        window.requestAnimationFrame(() => {
+          firstContact.focus({ preventScroll: true });
+        });
+      }
+    }
+  };
+
   if (contactForm instanceof HTMLFormElement && isSchildersVoorrang) {
     fillSchildersUtmFields(contactForm);
     syncSchildersToggleBlocks(contactForm);
+
+    const isTwoStep = contactForm.dataset.twoStep === "1";
+    if (isTwoStep) {
+      contactForm.classList.add("is-two-step");
+      const step2 = contactForm.querySelector('[data-step="2"]');
+      if (step2 instanceof HTMLElement && !contactResult) {
+        step2.hidden = true;
+      }
+
+      const nextButton = contactForm.querySelector("[data-schilders-next]");
+      const backButton = contactForm.querySelector("[data-schilders-back]");
+
+      if (nextButton instanceof HTMLButtonElement) {
+        nextButton.addEventListener("click", () => {
+          if (validateSchildersStep1()) {
+            showSchildersStep(2);
+          }
+        });
+      }
+
+      if (backButton instanceof HTMLButtonElement) {
+        backButton.addEventListener("click", () => {
+          clearInstallatieFieldErrors();
+          showSchildersStep(1);
+        });
+      }
+    }
 
     contactForm.addEventListener("change", (event) => {
       if (!(event.target instanceof HTMLInputElement)) {
@@ -595,8 +944,32 @@ if (contactStatus) {
     });
 
     contactForm.addEventListener("submit", (event) => {
+      if (isTwoStep) {
+        const step2 = contactForm.querySelector('[data-step="2"]');
+        if (step2 instanceof HTMLElement && step2.hidden) {
+          event.preventDefault();
+          if (validateSchildersStep1()) {
+            showSchildersStep(2);
+          }
+          return;
+        }
+      }
+
       if (!validateSchildersForm()) {
         event.preventDefault();
+        if (isTwoStep) {
+          const nameError = document.getElementById("contact-name-error");
+          const hasContactError =
+            (nameError instanceof HTMLElement && !nameError.hidden)
+            || document.getElementById("contact-company-error")?.hidden === false
+            || document.getElementById("contact-email-error")?.hidden === false
+            || document.getElementById("contact-privacy-error")?.hidden === false;
+          if (hasContactError) {
+            showSchildersStep(1);
+          } else {
+            showSchildersStep(2);
+          }
+        }
       }
     });
   }
@@ -728,19 +1101,37 @@ if (contactStatus) {
   // "received" is de honeypot-status: zelfde bevestiging, maar consent.js telt die niet als conversie.
   if (contactResult === "success" || contactResult === "received") {
     if (isSchildersVoorrang) {
+      const pijnpunt = contactForm?.dataset.pijnpunt || document.body.dataset.pijnpunt || "";
+      const successBody = pijnpunt === "eigen-aanvragen"
+        ? "Ik controleer je werkgebied en bekijk je Google-bedrijfsprofiel. Ik stuur je mijn bevindingen per mail naar het adres dat je hebt ingevuld. Je hebt niets besteld. Zet info@jpwebcreation.nl in je contacten, dan valt mijn mail minder snel in spam."
+        : "Ik neem contact met je op via het e-mailadres of telefoonnummer dat je hebt ingevuld. Ik bespreek kort hoe jij nu opnames doet. Daarna krijg je mijn schriftelijke voorstel met kosten.";
       contactStatus.innerHTML = `
       <span class="form-status-icon" aria-hidden="true">✓</span>
-      <span class="form-status-kicker">Aanmelding ontvangen</span>
-      <strong>Bedankt, ik heb je aanmelding ontvangen.</strong>
-      <span>Ik zet je op de voorrangslijst en neem contact met je op. Je hoeft niets meer te doen.</span>
+      <span class="form-status-kicker">Aanvraag ontvangen</span>
+      <strong>Ik heb je aanvraag ontvangen.</strong>
+      <span>${successBody}</span>
     `;
-      if (contactResult === "success") {
-        window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push({
-          event: "schilders_voorrang_aanmelding",
-          pijnpunt: contactForm?.dataset.pijnpunt || document.body.dataset.pijnpunt || "algemeen",
-          form_page: window.location.pathname,
-        });
+      if (contactResult === "success" && hasJpwcAnalyticsConsent()) {
+        const conversionKey = `jpwc_schilders_conv:${window.location.pathname}`;
+        let alreadyCounted = false;
+        try {
+          alreadyCounted = window.sessionStorage.getItem(conversionKey) === "1";
+          if (!alreadyCounted) {
+            window.sessionStorage.setItem(conversionKey, "1");
+          }
+        } catch {
+          alreadyCounted = false;
+        }
+        if (!alreadyCounted) {
+          // Zelfde eventnaam als overige formulieren (GTM → Ads 7920347204).
+          // pijnpunt + form_page blijven om de schildersfunnels te onderscheiden.
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({
+            event: "contact_form_success",
+            pijnpunt: pijnpunt || "eigen-aanvragen",
+            form_page: window.location.pathname,
+          });
+        }
       }
     } else if (isInstallatieVoorbeeld) {
       contactStatus.innerHTML = `
@@ -761,6 +1152,21 @@ if (contactStatus) {
     contactStatus.setAttribute("tabindex", "-1");
     contactStatus.hidden = false;
     contactForm?.classList.add("has-success");
+
+    // Alleen op schilderslandings hier strippen (M6). Elders doet consent.js
+    // dat ná contact_form_success, anders mist de deferred meting de query.
+    if (document.body.classList.contains("landing-schilders")) {
+      try {
+        const clean = new URL(window.location.href);
+        if (clean.searchParams.has("contact")) {
+          clean.searchParams.delete("contact");
+          const next = `${clean.pathname}${clean.search}${clean.hash}`;
+          window.history.replaceState({}, "", next);
+        }
+      } catch {
+        // Geen harde afhankelijkheid van History API.
+      }
+    }
 
     window.requestAnimationFrame(() => {
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
