@@ -88,7 +88,7 @@
   var conversionEvents = !document.documentElement.hasAttribute("data-no-conversion-events");
 
   /* Conversie: alleen na een geslaagde verzending via /contact.php (303 naar ?contact=success). De honeypot stuurt naar ?contact=received en telt dus niet mee. */
-  /* Schildersfunnels hebben hun eigen event (schilders_voorrang_aanmelding); hier niet dubbel tellen. */
+  /* Schilderslandings: script.js pusht al contact_form_success (met pijnpunt); hier niet dubbel tellen. */
   if (conversionEvents && new URLSearchParams(window.location.search).get("contact") === "success") {
     var isSchildersLanding = document.body.classList.contains("landing-schilders");
     if (!isSchildersLanding) {

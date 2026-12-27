@@ -1123,9 +1123,11 @@ if (contactStatus) {
           alreadyCounted = false;
         }
         if (!alreadyCounted) {
+          // Zelfde eventnaam als overige formulieren (GTM → Ads 7920347204).
+          // pijnpunt + form_page blijven om de schildersfunnels te onderscheiden.
           window.dataLayer = window.dataLayer || [];
           window.dataLayer.push({
-            event: "schilders_voorrang_aanmelding",
+            event: "contact_form_success",
             pijnpunt: pijnpunt || "eigen-aanvragen",
             form_page: window.location.pathname,
           });

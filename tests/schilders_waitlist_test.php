@@ -305,8 +305,13 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     assert_true(str_contains($js, 'data-schilders-time-calculator'), 'calculator hook');
     assert_true(str_contains($js, 'previewFromNumber'), 'calculator typt zonder terugschrijven');
     assert_true(str_contains($js, 'commitNumber'), 'calculator commit op blur');
-    assert_true(str_contains($js, 'schilders_voorrang_aanmelding'), 'ga4 event');
+    assert_true(str_contains($js, 'event: "contact_form_success"'), 'ads conversie-event');
+    assert_true(str_contains($js, 'pijnpunt: pijnpunt || "eigen-aanvragen"'), 'pijnpunt op conversie');
+    assert_true(!str_contains($js, 'schilders_voorrang_aanmelding'), 'geen apart schilders lead-event');
     assert_true(str_contains($js, 'schilders_demo_click'), 'demo click event');
+    $consent = (string) file_get_contents(dirname(__DIR__) . '/consent.js');
+    assert_true(str_contains($consent, 'landing-schilders'), 'consent skip schilders dubbel');
+    assert_true(str_contains($consent, 'isSchildersLanding'), 'consent skip schilders dubbel var');
     assert_true(str_contains($js, 'fillSchildersUtmFields'), 'utm');
     assert_true(str_contains($js, 'SCHILDERS_UTM_STORAGE'), 'utm sessionStorage');
     assert_true(str_contains($js, 'Ik heb je aanvraag ontvangen.'), 'bevestiging kop');
