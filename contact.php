@@ -514,6 +514,37 @@ if (!in_array($requestHost, $allowedHosts, true)) {
     exit('Bad Request');
 }
 
+/**
+ * E24: Origin/Referer-check. Ontbrekende headers laten we door (sommige browsers
+ * of privacytools sturen geen Origin bij same-origin POST), zodat legitieme
+ * inzendingen niet sneuvelen. Is de header wél aanwezig, dan moet de host kloppen.
+ */
+function contact_request_origin_allowed(array $allowedHosts): bool
+{
+    $localDevHosts = ['127.0.0.1', 'localhost'];
+    $okHosts = array_merge($allowedHosts, $localDevHosts);
+
+    $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if ($origin !== '') {
+        $parts = parse_url($origin);
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        return $host !== '' && in_array($host, $okHosts, true);
+    }
+
+    $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+    if ($referer !== '') {
+        $parts = parse_url($referer);
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        // Geen host in Referer: niet blokkeren.
+        if ($host === '') {
+            return true;
+        }
+        return in_array($host, $okHosts, true);
+    }
+
+    return true;
+}
+
 $requestMethod = (string) ($_SERVER['REQUEST_METHOD'] ?? '');
 
 if ($requestMethod === 'GET' && (string) ($_GET['action'] ?? '') === 'state') {
@@ -522,6 +553,11 @@ if ($requestMethod === 'GET' && (string) ($_GET['action'] ?? '') === 'state') {
 
 if ($requestMethod === 'GET' && (string) ($_GET['action'] ?? '') === 'conversion') {
     send_contact_conversion();
+}
+
+if ($requestMethod === 'POST' && !contact_request_origin_allowed($allowedHosts)) {
+    http_response_code(403);
+    exit('Forbidden');
 }
 
 if ($requestMethod !== 'POST') {
@@ -555,7 +591,7 @@ if (is_schilders_voorrang_form()) {
         $pijnpunt = 'eigen-aanvragen';
     }
 
-    $name = clean_input('name', 120);
+    $name = str_replace(["\r", "\n"], '', clean_input('name', 120));
     $company = clean_input('company', 160);
     $email = clean_input('email', 254);
     $phone = clean_input('phone', 40);
@@ -771,7 +807,7 @@ if (is_schilders_voorrang_form()) {
         } else {
             $autoSubject = 'Ik heb je aanvraag voor Digitale Opname ontvangen';
             $autoBody = implode("\n", [
-                'Hoi' . ($name !== '' ? ' ' . $name : '') . ',',
+                'Hoi,',
                 '',
                 'Ik heb je aanvraag ontvangen.',
                 'Ik neem contact met je op via het e-mailadres of telefoonnummer dat je hebt ingevuld.',
@@ -803,7 +839,7 @@ if (is_schilders_voorrang_form()) {
 }
 
 if (is_installatie_voorbeeld_form()) {
-    $name = clean_input('name', 120);
+    $name = str_replace(["\r", "\n"], '', clean_input('name', 120));
     $company = clean_input('company', 160);
     $area = clean_input('area', 160);
     $services = contact_selected_services();
@@ -935,7 +971,7 @@ if (is_installatie_voorbeeld_form()) {
     redirect_with_status('error', $returnPath);
 }
 
-$name = clean_input('name', 120);
+$name = str_replace(["\r", "\n"], '', clean_input('name', 120));
 $company = clean_input('company', 160);
 $email = clean_input('email', 254);
 $phone = clean_input('phone', 40);

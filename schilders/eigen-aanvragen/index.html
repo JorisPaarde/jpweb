@@ -76,7 +76,7 @@
     <link rel="shortcut icon" href="/favicon.ico?v=20260714" type="image/x-icon">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260714">
     <link rel="stylesheet" href="../../styles.css?v=103">
-    <link rel="stylesheet" href="../schilders.css?v=23">
+    <link rel="stylesheet" href="../schilders.css?v=24">
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -189,13 +189,18 @@
           <div class="hero-actions ai-hero-actions">
             <a class="button primary" href="#plek-profielcheck">Check mijn plek en profiel</a>
           </div>
+          <p class="landing-hero-note landing-hero-price">
+            Profielbeheer kost €79 per maand excl. btw, all-in. Maandelijks opzegbaar.
+          </p>
           <p class="landing-hero-note">
             Gratis en vrijblijvend. Ik bekijk je Google-bedrijfsprofiel en stuur je mijn bevindingen per mail.
           </p>
           <div class="schilders-personal">
             <img
               class="schilders-personal-photo"
-              src="/assets/joris-paardekooper.webp"
+              src="/assets/joris-paardekooper-128.webp"
+              srcset="/assets/joris-paardekooper-128.webp 128w, /assets/joris-paardekooper.webp 800w"
+              sizes="64px"
               alt="Joris Paardekooper Overman van JP Web Creation"
               width="64"
               height="64"
@@ -212,10 +217,13 @@
         <figure class="schilders-hero-media">
           <img
             src="/assets/schilders/gbp-schilder-hero.webp"
+            srcset="/assets/schilders/gbp-schilder-hero-420.webp 420w, /assets/schilders/gbp-schilder-hero-560.webp 560w, /assets/schilders/gbp-schilder-hero.webp 780w"
+            sizes="(max-width: 900px) 92vw, 520px"
             alt="Voorbeeld: Google-bericht op een schildersbedrijfsprofiel"
             width="780"
             height="1100"
             loading="eager"
+            fetchpriority="high"
             decoding="async"
           >
           <figcaption>Voorbeeld: zo kan een Google-bericht op een schildersbedrijfsprofiel eruitzien.</figcaption>
@@ -228,8 +236,7 @@
         </div>
         <div class="schilders-story-copy">
           <p>
-            Via Trustoo gaat een aanvraag naar maximaal 4 bedrijven. Via Homedeal naar maximaal 6.
-            Je bent dan een van de bedrijven die op dezelfde aanvraag reageren.
+            Via Trustoo en Homedeal reageren meerdere bedrijven op dezelfde aanvraag.
           </p>
           <p>
             Vindt een klant je telefoonnummer via jouw eigen Google-bedrijfsprofiel, dan belt die
@@ -244,7 +251,7 @@
         </div>
         <div class="schilders-story-copy">
           <ul class="schilders-bullet-list">
-            <li><strong>4 lokale berichten:</strong> Ik schrijf en plaats 4 berichten per maand over jouw schilderwerk en aanbod. Ik vraag je niet elke keer om input.</li>
+            <li><strong>4 lokale berichten:</strong> Ik schrijf en plaats 4 berichten per maand over jouw schilderwerk en aanbod. Je hoeft niet elke maand zelf iets aan te leveren.</li>
             <li><strong>Categorieën en diensten op orde:</strong> Ik houd je categorieën en diensten passend bij het schilderwerk dat je uitvoert.</li>
             <li><strong>Foto's op orde:</strong> Eigen werkfoto's die je doorstuurt, zet ik erbij. Zo blijft je recente schilderwerk zichtbaar.</li>
             <li><strong>Een helder maandoverzicht:</strong> Je krijgt elke maand een korte mail met wat ik gedaan heb en hoe je profiel ervoor staat, zonder vakjargon.</li>
@@ -253,10 +260,12 @@
           <figure class="schilders-shot">
             <img
               src="/assets/schilders/gbp-schilder-maandoverzicht.webp"
+              srcset="/assets/schilders/gbp-schilder-maandoverzicht-420.webp 420w, /assets/schilders/gbp-schilder-maandoverzicht-560.webp 560w, /assets/schilders/gbp-schilder-maandoverzicht.webp 780w"
+              sizes="(max-width: 900px) 92vw, 390px"
               alt="Voorbeeld van een maandoverzicht voor een schildersbedrijf, met de werkzaamheden van die maand en voorbeeldcijfers"
               width="780"
               height="1100"
-              loading="eager"
+              loading="lazy"
               decoding="async"
             >
             <figcaption>Voorbeeld: zo ziet mijn maandoverzicht eruit.</figcaption>
@@ -372,7 +381,7 @@
             </label>
 
             <label>
-              Link naar je Google-bedrijfsprofiel of telefoonnummer
+              Link naar je Google-bedrijfsprofiel of telefoonnummer (niet verplicht)
               <span class="field-hint">Helpt mij het juiste profiel te vinden.</span>
               <input id="contact-profiel_of_telefoon" type="text" name="profiel_of_telefoon" maxlength="300">
               <span id="contact-profiel_of_telefoon-error" class="field-error" hidden></span>
@@ -410,7 +419,9 @@
           <div class="schilders-personal">
             <img
               class="schilders-personal-photo"
-              src="/assets/joris-paardekooper.webp"
+              src="/assets/joris-paardekooper-128.webp"
+              srcset="/assets/joris-paardekooper-128.webp 128w, /assets/joris-paardekooper.webp 800w"
+              sizes="64px"
               alt="Joris Paardekooper Overman van JP Web Creation"
               width="64"
               height="64"
@@ -423,7 +434,7 @@
             </div>
           </div>
           <p>
-            <a class="button ghost" href="tel:+31621228884">Bel 06 21 22 88 84</a>
+            <a class="button ghost schilders-joris-phone" href="tel:+31621228884">Bel 06 21 22 88 84</a>
           </p>
           <div class="schilders-faq">
           <div class="schilders-faq-item">
@@ -459,7 +470,7 @@
         <button type="button" class="footer-cookie-link" data-cookie-settings>Cookie-instellingen</button>
       </nav>
     </footer>
-    <script src="../../script.js?v=44"></script>
+    <script src="../../script.js?v=45"></script>
     <script src="/consent.js?v=7" defer></script>
   </body>
 </html>

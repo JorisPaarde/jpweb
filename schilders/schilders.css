@@ -20,21 +20,37 @@ body.landing-schilders .schilders-header .header-phone {
   text-decoration: none;
 }
 
-/* Compacte cookiebanner */
+/* Compacte cookiebanner (UX-7 / FV-2 / FV-3 / FV-4) — alleen schilderspagina's */
 body.landing-schilders .cookie-banner {
   left: 16px;
   right: auto;
   bottom: 16px;
-  width: min(340px, calc(100vw - 32px));
+  width: min(320px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
-  padding: 14px 14px 12px;
+  max-height: min(40svh, calc(100svh - 32px));
+  overflow-y: auto;
+  padding: 12px 12px 10px;
   z-index: 40;
 }
 
 body.landing-schilders .cookie-banner-text {
-  font-size: 0.86rem;
-  line-height: 1.4;
-  margin: 0 0 10px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  margin: 0 0 8px;
+}
+
+body.landing-schilders .cookie-banner-text a {
+  display: inline-block;
+  padding: 6px 2px;
+  margin: -6px 0;
+  min-height: 44px;
+  line-height: 1.35;
+  box-sizing: border-box;
+}
+
+body.landing-schilders .cookie-banner.is-expanded .cookie-banner-options {
+  max-height: 40svh;
+  overflow-y: auto;
 }
 
 body.landing-schilders .cookie-banner-actions {
@@ -42,13 +58,22 @@ body.landing-schilders .cookie-banner-actions {
 }
 
 body.landing-schilders .cookie-button {
-  min-height: 40px;
-  padding: 8px 12px;
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 10px 12px;
   font-size: 0.88rem;
 }
 
+body.landing-schilders .cookie-button-save {
+  flex-basis: 100%;
+  min-height: 44px;
+}
+
 body.landing-schilders .cookie-link {
-  font-size: 0.84rem;
+  flex: 1 1 100%;
+  min-height: 44px;
+  padding: 10px 4px;
+  font-size: 0.88rem;
 }
 
 @media (max-width: 520px) {
@@ -60,12 +85,32 @@ body.landing-schilders .cookie-link {
   }
 
   body.landing-schilders .cookie-banner-text {
-    font-size: 0.82rem;
+    font-size: 0.8rem;
   }
 
   body.landing-schilders .cookie-button {
     flex: 1 1 auto;
   }
+}
+
+/* FV-1: belknop in lichte Joris-sectie — niet wit-op-crème */
+body.landing-schilders .schilders-joris-section .schilders-joris-phone.button.ghost {
+  color: var(--green-dark);
+  border-color: var(--green-dark);
+  background: transparent;
+}
+
+body.landing-schilders .schilders-joris-section .schilders-joris-phone.button.ghost:hover,
+body.landing-schilders .schilders-joris-section .schilders-joris-phone.button.ghost:focus-visible {
+  color: var(--green-dark);
+  border-color: var(--green-dark);
+  background: rgba(21, 57, 47, 0.06);
+}
+
+/* UX-10 / FV-6 / FV-7 */
+body.landing-schilders .schilders-waitlist > div > h2,
+body.landing-schilders #contact-status {
+  scroll-margin-top: 90px;
 }
 
 /* Full-bleed hero; content band keeps columns close on wide screens */
@@ -482,6 +527,14 @@ body.landing-schilders .schilders-time-unit input[type="number"] {
   background: #fff;
   color: var(--ink);
   font: inherit;
+  font-size: 16px; /* FV-8: voorkomt iOS-zoom */
+}
+
+body.landing-schilders .schilders-time-field-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.35;
 }
 
 body.landing-schilders .schilders-time-range {

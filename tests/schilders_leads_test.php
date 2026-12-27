@@ -994,6 +994,13 @@ test('schilders offline: google.external slaat PHP-Google over; CLI export/check
         schilders_leads_revoke($config, $id, '');
         $revoked = schilders_leads_get($config, $id);
         assert_true(($revoked['ads_consent'] ?? '') === 'revoked' || ($revoked['email'] ?? '') === '');
+        $statusBeforeUploadAck = (string) ($revoked['google_status'] ?? '');
+        // L-3: uploaded-ack mag een geweigerde lead niet als uploaded markeren.
+        $ackUploadRevoked = schilders_offline_google_ack($config, $id, 'uploaded');
+        assert_true($ackUploadRevoked['ok']);
+        $afterUploadAck = schilders_leads_get($config, $id);
+        assert_true(($afterUploadAck['google_status'] ?? '') !== 'uploaded' || $statusBeforeUploadAck === 'uploaded');
+        assert_same($statusBeforeUploadAck, (string) ($afterUploadAck['google_status'] ?? ''), 'L-3: google_status ongewijzigd bij revoked+uploaded');
         $ackFail = schilders_offline_google_ack($config, $id, 'failed', 'connector_error');
         assert_true($ackFail['ok']);
         $after = schilders_leads_get($config, $id);
@@ -1183,7 +1190,9 @@ test('script.js: click-ID via jpwc_demo_* alleen mét ads-consent; geen Broadcas
     assert_true(!str_contains($js, 'persistSchildersClickPending'), 'geen pending-schrijven');
     assert_true(!str_contains($js, 'stripSchildersClickIdsFromUrl'), 'geen gclid-URL-strip');
     assert_true(str_contains($js, 'hasJpwcAdsConsent() ? readSchildersClickBag() : {}'), 'demo-params alleen mét ads-consent');
-    assert_true(str_contains($js, 'fromDemo && hasJpwcAdsConsent()'), 'return alleen mét ads-consent');
+    // L-2: jpwc_demo_* altijd strippen; met toestemming opslaan, zonder alleen tab-geheugen.
+    assert_true(str_contains($js, 'stripSchildersDemoClickParamsFromUrl()'), 'L-2 strip bij laden');
+    assert_true(str_contains($js, 'if (fromDemo)'), 'demo-return lezen');
     assert_true(str_contains($js, 'persistSchildersClickIds'));
     assert_true(str_contains($js, 'appendSchildersUtm'));
 });
@@ -1709,10 +1718,11 @@ test('E4: synchroon head-script stript jpwc_sclk vóór GTM op beide schilderspa
     }
 });
 
-test('cache-bust: script.js overal op v=44 na E4 head-boot', static function (): void {
+test('cache-bust: script.js overal op v=45', static function (): void {
     $root = dirname(__DIR__);
     $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
-    assert_true(str_contains($build, 'SCRIPT_V = "44"'));
+    assert_true(str_contains($build, 'SCRIPT_V = "45"'));
+    assert_true(str_contains($build, 'SCHILDERS_CSS_V = "24"'));
     foreach ([
         '/index.html',
         '/schilders/eigen-aanvragen/index.html',
@@ -1720,7 +1730,7 @@ test('cache-bust: script.js overal op v=44 na E4 head-boot', static function ():
         '/404.html',
     ] as $rel) {
         $html = (string) file_get_contents($root . $rel);
-        assert_true(str_contains($html, 'script.js?v=44'), $rel . ' mist v=44');
-        assert_true(!str_contains($html, 'script.js?v=43'), $rel . ' heeft nog v=43');
+        assert_true(str_contains($html, 'script.js?v=45'), $rel . ' mist v=45');
+        assert_true(!str_contains($html, 'script.js?v=44'), $rel . ' heeft nog v=44');
     }
 });

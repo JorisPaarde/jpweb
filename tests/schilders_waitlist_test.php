@@ -222,8 +222,21 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     assert_true(str_contains($eigen, 'name="profiel_of_telefoon"'), 'eigen: profiel');
     assert_true(!str_contains($eigen, 'name="name"'), 'eigen: geen name-veld');
     assert_true(str_contains($eigen, 'gbp-schilder-hero.webp'), 'eigen: hero shot');
+    assert_true(str_contains($eigen, 'gbp-schilder-hero-420.webp'), 'eigen: hero 420');
+    assert_true(str_contains($eigen, 'gbp-schilder-hero-560.webp'), 'eigen: hero 560');
+    assert_true(str_contains($eigen, 'sizes="(max-width: 900px) 92vw, 520px"'), 'eigen: hero sizes');
+    assert_true(str_contains($eigen, 'fetchpriority="high"'), 'eigen: hero fetchpriority');
     assert_true(str_contains($eigen, 'gbp-schilder-maandoverzicht.webp'), 'eigen: maandoverzicht shot');
+    assert_true(str_contains($eigen, 'gbp-schilder-maandoverzicht-420.webp'), 'eigen: maandoverzicht 420');
+    assert_true(str_contains($eigen, 'loading="lazy"'), 'eigen: maandoverzicht lazy');
     assert_true(!str_contains($eigen, 'gbp-schilder-diensten.webp'), 'eigen: geen oud dienstenbeeld');
+    assert_true(str_contains($eigen, 'Je hoeft niet elke maand zelf iets aan te leveren.'), 'eigen: PAG-E2');
+    assert_true(str_contains($eigen, 'Via Trustoo en Homedeal reageren meerdere bedrijven op dezelfde aanvraag.'), 'eigen: PC-17');
+    assert_true(!str_contains($eigen, 'Je bent dan een van de bedrijven die op dezelfde aanvraag reageren.'), 'eigen: geen PC-17 dubbeling');
+    assert_true(str_contains($eigen, 'Profielbeheer kost €79 per maand excl. btw, all-in. Maandelijks opzegbaar.'), 'eigen: UX-6');
+    assert_true(str_contains($eigen, '(niet verplicht)'), 'eigen: UX-5');
+    assert_true(str_contains($eigen, 'schilders-joris-phone'), 'eigen: FV-1 class');
+    assert_true(str_contains($eigen, 'joris-paardekooper-128.webp'), 'eigen: portret 128');
     assert_true(!str_contains($eigen, 'gbp-jpweb-'), 'eigen: geen oude jpweb gbp-assets');
     assert_true(str_contains($eigen, 'alt="Voorbeeld: Google-bericht op een schildersbedrijfsprofiel"'), 'eigen: hero alt');
     assert_true(
@@ -248,11 +261,15 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     assert_true(str_contains($voor, 'data-schilders-time-calculator'), 'voor: calculator');
     assert_true(!str_contains($voor, 'Bekijk Profielbeheer'), 'voor: geen kruislink (PAG-N4)');
     assert_true(!str_contains($voor, 'schilders-crosslink'), 'voor: geen crosslink-class');
-    assert_true(substr_count($voor, 'demo-klantstap-390.webp') === 1, 'voor: klantstap één keer');
+    assert_true(str_contains($voor, 'demo-klantstap-390.webp'), 'voor: klantstap bron');
+    assert_true(str_contains($voor, 'demo-klantstap-420.webp'), 'voor: klantstap 420');
+    assert_true(str_contains($voor, 'demo-klantstap-560.webp'), 'voor: klantstap 560');
     assert_true(str_contains($voor, 'dossier-schilder-1440.webp'), 'voor: dossier desktop');
     assert_true(str_contains($voor, 'dossier-schilder-390.webp'), 'voor: dossier mobiel');
+    assert_true(str_contains($voor, 'dossier-schilder-780.webp'), 'voor: dossier tablet');
     assert_true(str_contains($voor, '<picture>'), 'voor: picture voor dossier');
-    assert_true(str_contains($voor, 'media="(max-width: 900px)"'), 'voor: mobiele source');
+    assert_true(str_contains($voor, 'media="(max-width: 599px)"'), 'voor: telefoon source');
+    assert_true(str_contains($voor, 'media="(max-width: 900px)"'), 'voor: tablet source');
     assert_true(
         str_contains(
             $voor,
@@ -273,7 +290,15 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     );
     assert_true(str_contains($voor, 'data-demo-pos="hero"'), 'voor: demo pos hero');
     assert_true(str_contains($voor, 'data-demo-pos="dossier"'), 'voor: demo pos dossier');
+    assert_true(str_contains($voor, 'data-demo-pos="rekentool"'), 'voor: demo pos rekentool');
     assert_true(str_contains($voor, 'Open de live schildersdemo'), 'voor: demo tekstlink');
+    assert_true(str_contains($voor, 'De demo is gratis en opent in een nieuw tabblad.'), 'voor: PAG-N2');
+    assert_true(str_contains($voor, 'De schuifjes staan op een voorbeeld. Zet ze op jouw aantallen.'), 'voor: PAG-N3');
+    assert_true(str_contains($voor, 'Minimaal 15 minuten'), 'voor: E23 hint');
+    assert_true(str_contains($voor, 'Je besteedt nu ±'), 'voor: E23 samenvatting');
+    assert_true(str_contains($voor, '(niet verplicht)'), 'voor: UX-5');
+    assert_true(str_contains($voor, 'schilders-joris-phone'), 'voor: FV-1 class');
+    assert_true(str_contains($voor, 'joris-paardekooper-128.webp'), 'voor: portret 128');
     assert_true(!str_contains($voor, 'staging.intake-engine.nl'), 'voor: geen staging');
     assert_true(str_contains($voor, 'Ik werk vanuit Haarlem voor schilders in heel Nederland.'), 'voor: landelijk');
     assert_true(!preg_match('/€\s*\d/', $voor), 'voor: geen eurobedragen');
@@ -314,8 +339,13 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     assert_true(!str_contains($js, 'event: "contact_form_success"'), 'leadconversie niet meer in script.js');
     assert_true(!str_contains($js, 'schilders_voorrang_aanmelding'), 'geen apart schilders lead-event');
     assert_true(str_contains($js, 'schilders_demo_click'), 'demo click event');
+    assert_true(str_contains($js, 'whatsapp_click'), 'E13 whatsapp_click');
+    assert_true(str_contains($js, 'email_click'), 'E13 email_click');
+    assert_true(str_contains($js, 'rememberSchildersRevokePair(leadInput.value, revokeInput.value)'), 'E15 revoke bij submit');
+    assert_true(str_contains($js, 'stripSchildersDemoClickParamsFromUrl'), 'L-2 strip demo params');
     assert_true(str_contains($js, 'hasJpwcMeasurementConsent'), 'demo/utm met meten of ads');
     assert_true(str_contains($js, 'pijnpunt: document.body.dataset.pijnpunt'), 'demo pijnpunt');
+    assert_true(str_contains($js, 'scroll-margin') || str_contains($js, 'block: "start"'), 'UX-10 scroll start');
     $consent = (string) file_get_contents(dirname(__DIR__) . '/consent.js');
     assert_true(str_contains($consent, 'event: "contact_form_success"'), 'leadconversie in consent.js');
     assert_true(str_contains($consent, 'action=conversion'), 'conversieclaim');
@@ -333,6 +363,10 @@ test('contact.php: schilders autoreply blijft standaard uit', static function ()
     $src = (string) file_get_contents(dirname(__DIR__) . '/contact.php');
     assert_true(str_contains($src, 'JPWEB_SCHILDERS_AUTOREPLY'), 'autoreply env-flag');
     assert_true(str_contains($src, "getenv('JPWEB_SCHILDERS_AUTOREPLY') === '1'"), 'autoreply alleen met flag');
+    assert_true(str_contains($src, "contact_request_origin_allowed"), 'E24 Origin-check');
+    assert_true(str_contains($src, "str_replace([\"\\r\", \"\\n\"], '', clean_input('name'"), 'E24 CR/LF uit name');
+    assert_true(str_contains($src, "'Hoi,'"), 'E24 geen naam in autoreply');
+    assert_true(!str_contains($src, "'Hoi' . (\$name"), 'E24 geen naam-concat in autoreply');
 });
 
 /**

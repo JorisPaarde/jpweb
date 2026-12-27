@@ -76,7 +76,7 @@
     <link rel="shortcut icon" href="/favicon.ico?v=20260714" type="image/x-icon">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260714">
     <link rel="stylesheet" href="../../styles.css?v=103">
-    <link rel="stylesheet" href="../schilders.css?v=23">
+    <link rel="stylesheet" href="../schilders.css?v=24">
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -182,9 +182,9 @@
         <div class="ai-hero-copy">
           <h1 id="schilders-title">Bekijk het schilderwerk vóór je de bus instapt</h1>
           <p>
-            Met mijn Digitale Opname stuurt je klant vooraf foto's, type schilderwerk, staat,
-            bereikbaarheid en gewenste periode via één link. Alles komt samen in één dossier per
-            aanvraag. Jij kiest: offerte voorbereiden, een extra foto vragen of gericht langsgaan.
+            Met mijn Digitale Opname stuurt je klant via één link vooraf foto's en de gewenste periode.
+            Alles komt samen in één dossier per aanvraag. Jij kiest: offerte voorbereiden, een extra
+            foto vragen of gericht langsgaan.
           </p>
           <div class="hero-actions ai-hero-actions">
             <a
@@ -198,13 +198,16 @@
             <a class="button ghost" href="#voorstel">Vraag een voorstel aan</a>
           </div>
           <p class="landing-hero-note">
-            De demo opent in een nieuw tabblad. Probeer zelf hoe je klant de opname invult. Niets
-            installeren. Voor gebruik in je bedrijf krijg je vooraf mijn schriftelijke voorstel met kosten.
+            De demo is gratis en opent in een nieuw tabblad. Probeer zelf hoe je klant de opname invult.
+            Je hoeft niets te installeren. Voor gebruik in je bedrijf krijg je vooraf mijn schriftelijke
+            voorstel met kosten.
           </p>
           <div class="schilders-personal">
             <img
               class="schilders-personal-photo"
-              src="/assets/joris-paardekooper.webp"
+              src="/assets/joris-paardekooper-128.webp"
+              srcset="/assets/joris-paardekooper-128.webp 128w, /assets/joris-paardekooper.webp 800w"
+              sizes="64px"
               alt="Joris Paardekooper Overman van JP Web Creation"
               width="64"
               height="64"
@@ -221,10 +224,13 @@
         <figure class="schilders-hero-media">
           <img
             src="/assets/schilders/demo-klantstap-390.webp"
+            srcset="/assets/schilders/demo-klantstap-420.webp 420w, /assets/schilders/demo-klantstap-560.webp 560w, /assets/schilders/demo-klantstap-390.webp 780w"
+            sizes="(max-width: 900px) 92vw, 520px"
             alt="Keuze voor binnen- of buitenschilderwerk in de schildersdemo"
             width="780"
             height="740"
             loading="eager"
+            fetchpriority="high"
             decoding="async"
           >
           <figcaption>Mijn schildersdemo met testgegevens.</figcaption>
@@ -280,10 +286,16 @@
           <figure class="schilders-shot schilders-dossier-shot">
             <picture>
               <source
-                media="(max-width: 900px)"
+                media="(max-width: 599px)"
                 srcset="/assets/schilders/dossier-schilder-390.webp"
                 width="390"
                 height="1113"
+              >
+              <source
+                media="(max-width: 900px)"
+                srcset="/assets/schilders/dossier-schilder-780.webp"
+                width="780"
+                height="901"
               >
               <img
                 src="/assets/schilders/dossier-schilder-1440.webp"
@@ -305,8 +317,8 @@
         </div>
         <div class="schilders-story-copy">
           <p>
-            Zet de schuifjes op jouw aantallen. Je ziet hoeveel uur per maand en per jaar je nu
-            besteedt aan opnames die geen opdracht opleveren, inclusief reistijd.
+            De schuifjes staan op een voorbeeld. Zet ze op jouw aantallen. Je ziet hoeveel uur per
+            maand en per jaar je nu besteedt aan opnames die geen opdracht opleveren, inclusief reistijd.
           </p>
           <div
             class="schilders-time-calculator"
@@ -337,6 +349,7 @@
                   <span aria-hidden="true">min</span>
                 </span>
               </div>
+              <p class="schilders-time-field-hint">Minimaal 15 minuten</p>
               <input id="schilders-minuten" class="schilders-time-range" type="range" min="15" max="240" step="1" value="90" data-schilders-range="minuten">
             </div>
             <div class="schilders-time-result" aria-live="polite">
@@ -349,9 +362,16 @@
                 <strong><span data-schilders-year-hours>108,0</span></strong>
               </div>
             </div>
-            <p class="schilders-time-note">
-              Dit is de tijd die je volgens jouw invoer nu besteedt aan opnames zonder opdracht.
-              Hoeveel ritten je kunt overslaan, hangt af van jouw aanvragen en beoordeling.
+            <p class="schilders-time-note" data-schilders-time-summary>
+              Je besteedt nu ±<span data-schilders-month-hours-text>9,0</span> uur per maand aan opnames zonder opdracht.
+              Ik laat je zien hoeveel daarvan je kunt overslaan.
+              <a
+                href="https://intake-engine.nl/demo/start?template=schilders&rol=klant&return=%2Fschilders%2Fvoor-niets-rijden%2F%23voorstel"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-schilders-demo-link
+                data-demo-pos="rekentool"
+              >Open de live schildersdemo</a>
             </p>
           </div>
         </div>
@@ -435,14 +455,14 @@
             </label>
 
             <label>
-              Telefoonnummer
+              Telefoonnummer (niet verplicht)
               <span class="field-hint">Handig als je liever even belt of appt.</span>
               <input id="contact-phone" type="tel" name="phone" autocomplete="tel" maxlength="40">
               <span id="contact-phone-error" class="field-error" hidden></span>
             </label>
 
             <label>
-              Welke vraag mis je nu het vaakst bij een aanvraag?
+              Welke vraag mis je nu het vaakst bij een aanvraag? (niet verplicht)
               <span class="field-hint">Eén korte zin is genoeg.</span>
               <input id="contact-open_vraag" type="text" name="open_vraag" maxlength="500">
               <span id="contact-open_vraag-error" class="field-error" hidden></span>
@@ -480,7 +500,9 @@
           <div class="schilders-personal">
             <img
               class="schilders-personal-photo"
-              src="/assets/joris-paardekooper.webp"
+              src="/assets/joris-paardekooper-128.webp"
+              srcset="/assets/joris-paardekooper-128.webp 128w, /assets/joris-paardekooper.webp 800w"
+              sizes="64px"
               alt="Joris Paardekooper Overman van JP Web Creation"
               width="64"
               height="64"
@@ -493,7 +515,7 @@
             </div>
           </div>
           <p>
-            <a class="button ghost" href="tel:+31621228884">Bel 06 21 22 88 84</a>
+            <a class="button ghost schilders-joris-phone" href="tel:+31621228884">Bel 06 21 22 88 84</a>
           </p>
           <div class="schilders-faq">
           <div class="schilders-faq-item">
@@ -529,7 +551,7 @@
         <button type="button" class="footer-cookie-link" data-cookie-settings>Cookie-instellingen</button>
       </nav>
     </footer>
-    <script src="../../script.js?v=44"></script>
+    <script src="../../script.js?v=45"></script>
     <script src="/consent.js?v=7" defer></script>
   </body>
 </html>
