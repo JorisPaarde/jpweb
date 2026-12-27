@@ -1,0 +1,53 @@
+name: Schilders offline sync
+
+# Dagelijkse sync zonder cPanel-cron: SSH naar productie en draai de PHP CLI.
+# Standaard disabled/dry-run via $HOME/private/schilders-ads-config.php.
+# Geen secrets in logs; rapport bevat geen e-mail of click-ID's.
+
+on:
+  schedule:
+    # 05:17 UTC ≈ 06:17/07:17 Europe/Amsterdam
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: schilders-offline-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync offline conversions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      DEPLOY_HOST: jpwebcreation.nl
+      DEPLOY_USER: jpwebcreation
+      DEPLOY_PATH: /home/jpwebcreation/public_html
+
+    steps:
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.JPWEB_DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "Missing required secret: JPWEB_DEPLOY_SSH_KEY" >&2
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/jpweb_deploy_key
+          chmod 600 ~/.ssh/jpweb_deploy_key
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Ensure private lead dir
+        run: |
+          ssh -i ~/.ssh/jpweb_deploy_key -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+            'set -e; mkdir -p "$HOME/private/schilders-leads"; chmod 700 "$HOME/private" "$HOME/private/schilders-leads"; [ ! -f "$HOME/private/schilders-leads/leads.json" ] || chmod 600 "$HOME/private/schilders-leads/leads.json"; [ ! -f "$HOME/private/schilders-ads-config.php" ] || chmod 600 "$HOME/private/schilders-ads-config.php"'
+
+      - name: Run offline sync (CLI)
+        run: |
+          set -euo pipefail
+          # Draait op de gedeployde code. Zonder enabled/secrets blijft dit een dry statusrapport.
+          ssh -i ~/.ssh/jpweb_deploy_key -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+            "php '$DEPLOY_PATH/api/schilders-offline.php' sync"

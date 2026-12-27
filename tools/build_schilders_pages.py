@@ -14,8 +14,8 @@ OUT = ROOT / "schilders"
 
 STYLES_V = "103"
 SCHILDERS_CSS_V = "23"
-SCRIPT_V = "35"
-CONSENT_V = "6"
+SCRIPT_V = "36"
+CONSENT_V = "7"
 
 # Productie-demo als klant (koppeling.md). UTM wordt client-side aangevuld.
 DEMO_RETURN = "/schilders/voor-niets-rijden/#voorstel"
@@ -296,6 +296,16 @@ def form_profielbeheer() -> str:
             <input type="hidden" name="utm_campaign" value="" data-utm="utm_campaign">
             <input type="hidden" name="utm_content" value="" data-utm="utm_content">
             <input type="hidden" name="utm_term" value="" data-utm="utm_term">
+            <input type="hidden" name="lead_ref" value="" data-schilders-lead-ref>
+            <input type="hidden" name="ads_consent" value="" data-schilders-ads-consent>
+            <input type="hidden" name="ads_consent_ts" value="" data-schilders-ads-consent-ts>
+            <input type="hidden" name="click_ts" value="" data-schilders-click="click_ts">
+            <input type="hidden" name="gclid" value="" data-schilders-click="gclid">
+            <input type="hidden" name="gbraid" value="" data-schilders-click="gbraid">
+            <input type="hidden" name="wbraid" value="" data-schilders-click="wbraid">
+            <input type="hidden" name="fbclid" value="" data-schilders-click="fbclid">
+            <input type="hidden" name="fbc" value="" data-schilders-click="fbc">
+            <input type="hidden" name="fbp" value="" data-schilders-click="fbp">
             <p id="contact-status" class="form-status" role="status" aria-live="polite" hidden></p>
 
             <label>
@@ -578,6 +588,16 @@ def form_digitale_opname() -> str:
             <input type="hidden" name="utm_campaign" value="" data-utm="utm_campaign">
             <input type="hidden" name="utm_content" value="" data-utm="utm_content">
             <input type="hidden" name="utm_term" value="" data-utm="utm_term">
+            <input type="hidden" name="lead_ref" value="" data-schilders-lead-ref>
+            <input type="hidden" name="ads_consent" value="" data-schilders-ads-consent>
+            <input type="hidden" name="ads_consent_ts" value="" data-schilders-ads-consent-ts>
+            <input type="hidden" name="click_ts" value="" data-schilders-click="click_ts">
+            <input type="hidden" name="gclid" value="" data-schilders-click="gclid">
+            <input type="hidden" name="gbraid" value="" data-schilders-click="gbraid">
+            <input type="hidden" name="wbraid" value="" data-schilders-click="wbraid">
+            <input type="hidden" name="fbclid" value="" data-schilders-click="fbclid">
+            <input type="hidden" name="fbc" value="" data-schilders-click="fbc">
+            <input type="hidden" name="fbp" value="" data-schilders-click="fbp">
             <p id="contact-status" class="form-status" role="status" aria-live="polite" hidden></p>
 
             <label>

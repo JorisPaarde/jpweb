@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/http.php';
 require_once __DIR__ . '/lib/normalize.php';
+require_once __DIR__ . '/lib/schilders_leads.php';
 
 const CONTACT_STATE_TTL = 600;
 const CONTACT_CONVERSION_TTL = 600;
@@ -473,6 +474,21 @@ if (is_schilders_voorrang_form()) {
     $utmContent = schilders_utm_value('utm_content');
     $utmTerm = schilders_utm_value('utm_term');
 
+    $leadRef = schilders_sanitize_lead_id(clean_input('lead_ref', 40));
+    $adsConsent = schilders_sanitize_ads_consent(clean_input('ads_consent', 20));
+    $adsConsentTs = clean_input('ads_consent_ts', 40);
+    $clickTs = clean_input('click_ts', 40);
+    $gclid = schilders_sanitize_click_id(clean_input('gclid', SCHILDERS_CLICK_ID_MAX));
+    $gbraid = schilders_sanitize_click_id(clean_input('gbraid', SCHILDERS_CLICK_ID_MAX));
+    $wbraid = schilders_sanitize_click_id(clean_input('wbraid', SCHILDERS_CLICK_ID_MAX));
+    $fbclid = schilders_sanitize_click_id(clean_input('fbclid', SCHILDERS_CLICK_ID_MAX));
+    $fbc = schilders_sanitize_click_id(clean_input('fbc', SCHILDERS_CLICK_ID_MAX));
+    $fbp = schilders_sanitize_click_id(clean_input('fbp', SCHILDERS_CLICK_ID_MAX));
+    if ($adsConsent !== 'granted') {
+        $gclid = $gbraid = $wbraid = $fbclid = $fbc = $fbp = '';
+        $clickTs = '';
+    }
+
     $isProfielcheck = $pijnpunt === 'eigen-aanvragen';
 
     if ($isProfielcheck) {
@@ -538,8 +554,18 @@ if (is_schilders_voorrang_form()) {
         $subject = mb_encode_mimeheader($subject, 'UTF-8');
     }
 
+    $utmLines = [
+        'UTM source: ' . ($utmSource !== '' ? $utmSource : '-'),
+        'UTM medium: ' . ($utmMedium !== '' ? $utmMedium : '-'),
+        'UTM campaign: ' . ($utmCampaign !== '' ? $utmCampaign : '-'),
+        'UTM content: ' . ($utmContent !== '' ? $utmContent : '-'),
+        'UTM term: ' . ($utmTerm !== '' ? $utmTerm : '-'),
+        'Lead-id: ' . ($leadRef !== '' ? $leadRef : '-'),
+        'Advertentietoestemming: ' . $adsConsent,
+    ];
+
     if ($isProfielcheck) {
-        $body = implode("\n", [
+        $body = implode("\n", array_merge([
             $subjectLabel,
             '',
             'Formulier: Plek- en Profielcheck',
@@ -549,14 +575,9 @@ if (is_schilders_voorrang_form()) {
             'E-mail: ' . $email,
             'Profiel of telefoon: ' . ($profielOfTelefoon !== '' ? $profielOfTelefoon : '-'),
             '',
-            'UTM source: ' . ($utmSource !== '' ? $utmSource : '-'),
-            'UTM medium: ' . ($utmMedium !== '' ? $utmMedium : '-'),
-            'UTM campaign: ' . ($utmCampaign !== '' ? $utmCampaign : '-'),
-            'UTM content: ' . ($utmContent !== '' ? $utmContent : '-'),
-            'UTM term: ' . ($utmTerm !== '' ? $utmTerm : '-'),
-        ]);
+        ], $utmLines));
     } else {
-        $body = implode("\n", [
+        $body = implode("\n", array_merge([
             $subjectLabel,
             '',
             'Formulier: Voorstel Digitale Opname',
@@ -569,15 +590,43 @@ if (is_schilders_voorrang_form()) {
             'Welke vraag mis je nu het vaakst bij een aanvraag?:',
             $openVraag !== '' ? $openVraag : '-',
             '',
-            'UTM source: ' . ($utmSource !== '' ? $utmSource : '-'),
-            'UTM medium: ' . ($utmMedium !== '' ? $utmMedium : '-'),
-            'UTM campaign: ' . ($utmCampaign !== '' ? $utmCampaign : '-'),
-            'UTM content: ' . ($utmContent !== '' ? $utmContent : '-'),
-            'UTM term: ' . ($utmTerm !== '' ? $utmTerm : '-'),
-        ]);
+        ], $utmLines));
     }
 
     $sent = contact_send_mail('info@jpwebcreation.nl', $subject, $body, $safeEmail);
+
+    // Offline meting: lead vastleggen na geslaagde mail. Fout hier mag verzending niet breken.
+    if ($sent) {
+        try {
+            $adsConfig = schilders_ads_load_config();
+            $storedLeadId = schilders_leads_store_submission($adsConfig, [
+                'lead_id' => $leadRef,
+                'funnel' => $pijnpunt,
+                'form_page' => $returnPath,
+                'utm_source' => $utmSource,
+                'utm_medium' => $utmMedium,
+                'utm_campaign' => $utmCampaign,
+                'utm_content' => $utmContent,
+                'utm_term' => $utmTerm,
+                'ads_consent' => $adsConsent,
+                'ads_consent_ts' => $adsConsentTs,
+                'click_ts' => $clickTs,
+                'gclid' => $gclid,
+                'gbraid' => $gbraid,
+                'wbraid' => $wbraid,
+                'fbclid' => $fbclid,
+                'fbc' => $fbc,
+                'fbp' => $fbp,
+                'email' => $email,
+                'phone' => $phone !== '' ? $phone : $profielOfTelefoon,
+            ]);
+            if (is_string($storedLeadId) && $storedLeadId !== '' && $leadRef === '') {
+                // lead_ref ontbrak in POST; id staat wel in de store. Mail is al weg.
+            }
+        } catch (Throwable $e) {
+            // Bewust stil: opslagfout mag de bevestiging niet blokkeren.
+        }
+    }
 
     // H4 — bevestigingsmail als niet-actief concept (testversie).
     // Alleen via PHP mail() / Hoasted, nooit Resend. Geen harde reactietermijn.

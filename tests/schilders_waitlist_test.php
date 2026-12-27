@@ -197,6 +197,8 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
         assert_true(str_contains($html, 'name="robots" content="noindex, nofollow"'), $rel . ': noindex');
         assert_true(str_contains($html, 'data-form="schilders-voorrang"'), $rel . ': form type');
         assert_true(str_contains($html, 'name="utm_source"'), $rel . ': utm');
+        assert_true(str_contains($html, 'name="gclid"'), $rel . ': gclid');
+        assert_true(str_contains($html, 'name="lead_ref"'), $rel . ': lead_ref');
         assert_true(str_contains($html, 'name="hp_bevestig"'), $rel . ': honeypot');
         assert_true(!str_contains($html, 'data-two-step'), $rel . ': geen two-step');
         assert_true(!str_contains($html, 'name="situatie"'), $rel . ': geen enquête situatie');

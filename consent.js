@@ -170,6 +170,9 @@
       consent_analytics: choice.analytics ? "granted" : "denied",
       consent_ads: choice.ads ? "granted" : "denied"
     });
+    try {
+      window.dispatchEvent(new CustomEvent("jpwc:consent", { detail: choice }));
+    } catch (e) {}
     if (choice.analytics || choice.ads) {
       loadMaps();
       tryFirePending();
