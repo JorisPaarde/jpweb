@@ -14,7 +14,7 @@ OUT = ROOT / "schilders"
 
 STYLES_V = "103"
 SCHILDERS_CSS_V = "23"
-SCRIPT_V = "40"
+SCRIPT_V = "41"
 CONSENT_V = "7"
 
 # Productie-demo als klant (koppeling.md). UTM wordt client-side aangevuld.
@@ -177,11 +177,8 @@ def content_profielbeheer() -> str:
             ),
         ]
     )
-    cross = (
-        '          <p class="schilders-crosslink">'
-        "Rijd je vaak voor niets naar opnames? "
-        '<a href="/schilders/voor-niets-rijden/">Bekijk Digitale Opname</a>.</p>'
-    )
+    # PAG-E3: één product per pagina — geen kruislink naar Digitale Opname.
+    cross = ""
     return f"""      <section class="schilders-story" aria-labelledby="schilders-contrast-title">
         <div class="section-heading">
           <h2 id="schilders-contrast-title">Een aanvraag die rechtstreeks bij jou binnenkomt</h2>
@@ -449,11 +446,8 @@ def content_digitale_opname() -> str:
             ),
         ]
     )
-    cross = (
-        '          <p class="schilders-crosslink">'
-        "Wil je meer eigen aanvragen via Google? "
-        '<a href="/schilders/eigen-aanvragen/">Bekijk Profielbeheer</a>.</p>'
-    )
+    # PAG-N4: één product per pagina — geen kruislink naar Profielbeheer.
+    cross = ""
     return f"""      <section class="schilders-story" aria-labelledby="schilders-contrast-title">
         <div class="section-heading">
           <h2 id="schilders-contrast-title">Eerst kijken, dan pas rijden</h2>

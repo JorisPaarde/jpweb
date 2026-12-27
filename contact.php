@@ -5,6 +5,16 @@ declare(strict_types=1);
 require_once __DIR__ . '/lib/http.php';
 require_once __DIR__ . '/lib/normalize.php';
 require_once __DIR__ . '/lib/schilders_leads.php';
+// Formulierfoutlog: ontbreekt het helperbestand, dan is logging een no-op (formulier blijft werken).
+if (is_file(__DIR__ . '/lib/schilders_form_log.php')) {
+    require_once __DIR__ . '/lib/schilders_form_log.php';
+}
+if (!function_exists('schilders_form_log')) {
+    function schilders_form_log(string $code, string $funnel, ?array $config = null): bool
+    {
+        return false;
+    }
+}
 
 const CONTACT_STATE_TTL = 600;
 const CONTACT_CONVERSION_TTL = 600;
@@ -680,40 +690,56 @@ if (is_schilders_voorrang_form()) {
         ], $utmLines));
     }
 
+    // E11 / HOST-2 / PC-2: lead opslaan vóór mail; zelfde lead_ref maakt geen duplicaat.
+    // Opslagfout blokkeert de mail niet; mislukte mail laat de lead niet verdwijnen.
+    $adsConfig = schilders_ads_load_config();
+    $storedLeadId = null;
+    try {
+        $storedLeadId = schilders_leads_store_submission($adsConfig, [
+            'lead_id' => $leadRef,
+            'funnel' => $pijnpunt,
+            'form_page' => $returnPath,
+            'utm_source' => $utmSource,
+            'utm_medium' => $utmMedium,
+            'utm_campaign' => $utmCampaign,
+            'utm_content' => $utmContent,
+            'utm_term' => $utmTerm,
+            'ads_consent' => $adsConsent,
+            'ads_consent_ts' => $adsConsentTs,
+            'click_ts' => $clickTs,
+            'gclid' => $gclid,
+            'gbraid' => $gbraid,
+            'wbraid' => $wbraid,
+            'fbclid' => $fbclid,
+            'fbc' => $fbc,
+            'fbp' => $fbp,
+            'email' => $email,
+            'phone' => $storePhone,
+            'company' => $company,
+            'postcode_plaats' => $postcodePlaats,
+            'profiel_of_telefoon' => $profielOfTelefoon,
+            'sent' => false,
+            'revoke_token' => $revokeToken,
+        ]);
+        if (!is_string($storedLeadId) || $storedLeadId === '') {
+            schilders_form_log('store_failed', $pijnpunt, $adsConfig);
+            $storedLeadId = null;
+        }
+    } catch (Throwable $e) {
+        // Opslagfout mag de mail niet blokkeren; wel zichtbaar maken (zonder details).
+        schilders_form_log('store_failed', $pijnpunt, $adsConfig);
+        $storedLeadId = null;
+    }
+
     $sent = contact_send_mail('info@jpwebcreation.nl', $subject, $body, $safeEmail);
 
-    // Offline meting: lead vastleggen na geslaagde mail. Fout hier mag verzending niet breken.
-    if ($sent) {
+    if (!$sent) {
+        schilders_form_log('mail_failed', $pijnpunt, $adsConfig);
+    } elseif (is_string($storedLeadId) && $storedLeadId !== '') {
         try {
-            $adsConfig = schilders_ads_load_config();
-            $storedLeadId = schilders_leads_store_submission($adsConfig, [
-                'lead_id' => $leadRef,
-                'funnel' => $pijnpunt,
-                'form_page' => $returnPath,
-                'utm_source' => $utmSource,
-                'utm_medium' => $utmMedium,
-                'utm_campaign' => $utmCampaign,
-                'utm_content' => $utmContent,
-                'utm_term' => $utmTerm,
-                'ads_consent' => $adsConsent,
-                'ads_consent_ts' => $adsConsentTs,
-                'click_ts' => $clickTs,
-                'gclid' => $gclid,
-                'gbraid' => $gbraid,
-                'wbraid' => $wbraid,
-                'fbclid' => $fbclid,
-                'fbc' => $fbc,
-                'fbp' => $fbp,
-                'email' => $email,
-                'phone' => $storePhone,
-                'profiel_of_telefoon' => $profielOfTelefoon,
-                'revoke_token' => $revokeToken,
-            ]);
-            if (is_string($storedLeadId) && $storedLeadId !== '' && $leadRef === '') {
-                // lead_ref ontbrak in POST; id staat wel in de store. Mail is al weg.
-            }
+            schilders_leads_mark_sent($adsConfig, $storedLeadId, true);
         } catch (Throwable $e) {
-            // Bewust stil: opslagfout mag de bevestiging niet blokkeren.
+            // sent-markering is secundair; lead blijft staan met sent=false.
         }
     }
 

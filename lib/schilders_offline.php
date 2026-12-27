@@ -71,6 +71,11 @@ function schilders_offline_sync(array $config, ?callable $http = null): array
         $report['errors'][] = 'rompslomp:' . schilders_offline_safe_error($e->getMessage());
     }
 
+    // E10: testomgeving stuurt nooit echte conversies (dry_run afgedwongen in load_config).
+    if (schilders_is_test_environment()) {
+        $config['dry_run'] = true;
+    }
+
     $store = schilders_leads_read($config);
     $report['leads_total'] = count($store['leads']);
 
@@ -135,7 +140,26 @@ function schilders_offline_sync(array $config, ?callable $http = null): array
         }
     }
 
+    if ($report['errors'] !== []) {
+        $report['ok'] = false;
+    }
+
     return $report;
+}
+
+/**
+ * Kliktijd voor 90-dagenvenster: lege click_ts valt terug op ontvangen_op (E9).
+ *
+ * @param array<string, mixed> $lead
+ */
+function schilders_offline_effective_click_ts(array $lead): string
+{
+    $clickTs = trim((string) ($lead['click_ts'] ?? ''));
+    if ($clickTs !== '') {
+        return $clickTs;
+    }
+
+    return trim((string) ($lead['ontvangen_op'] ?? ''));
 }
 
 /**
@@ -687,7 +711,10 @@ function schilders_rompslomp_quotation_value(array $quotation): float
 }
 
 /**
- * Conversietijd uit offertedatum, altijd ná klik en lead, nooit in de toekomst.
+ * Conversietijd bij akkoord/factuur (E3).
+ * Rompslomp geeft geen approved_at/invoiced_at; status approved/invoiced betekent
+ * dat het akkoord nu bekend is → gebruik detectietijd (nu), niet de offertedatum.
+ * Altijd ná klik en lead, nooit in de toekomst.
  *
  * @param array<string, mixed> $quotation
  * @param array<string, mixed>|null $lead
@@ -696,14 +723,17 @@ function schilders_rompslomp_quotation_datetime(array $quotation, ?array $lead =
 {
     $tz = new DateTimeZone('Europe/Amsterdam');
     $now = new DateTimeImmutable('now', $tz);
+    // Akkoord/factuur-moment ≈ wanneer sync de status approved/invoiced ziet.
     $candidate = $now;
-
-    $date = (string) ($quotation['date'] ?? '');
-    if ($date !== '' && preg_match('/^\d{4}-\d{2}-\d{2}/', $date)) {
-        try {
-            $candidate = new DateTimeImmutable(substr($date, 0, 10) . ' 12:00:00', $tz);
-        } catch (Throwable $e) {
-            $candidate = $now;
+    $status = (string) ($quotation['status'] ?? '');
+    if (!in_array($status, ['approved', 'invoiced'], true)) {
+        $date = (string) ($quotation['date'] ?? '');
+        if ($date !== '' && preg_match('/^\d{4}-\d{2}-\d{2}/', $date)) {
+            try {
+                $candidate = new DateTimeImmutable(substr($date, 0, 10) . ' 12:00:00', $tz);
+            } catch (Throwable $e) {
+                $candidate = $now;
+            }
         }
     }
 
@@ -819,7 +849,7 @@ function schilders_offline_upload_google(array $config, array $lead, callable $h
         });
         $lead['klant_op'] = $klantOp;
     }
-    $clickTs = (string) ($lead['click_ts'] ?? $lead['ontvangen_op'] ?? '');
+    $clickTs = schilders_offline_effective_click_ts($lead);
     if ($clickTs !== '' && !schilders_offline_within_click_window($clickTs, $klantOp, SCHILDERS_CLICK_RETENTION_DAYS)) {
         return ['skipped' => true, 'error' => 'outside_window'];
     }
@@ -840,6 +870,10 @@ function schilders_offline_upload_google(array $config, array $lead, callable $h
         'conversionValue' => (float) $lead['waarde_excl_btw'],
         'currencyCode' => 'EUR',
         'orderId' => $leadId,
+        // E8: EER-toestemming meegeven (lead heeft ads_consent=granted).
+        'consent' => [
+            'adUserData' => 'GRANTED',
+        ],
     ];
     if ($gclid !== '') {
         $conversion['gclid'] = $gclid;
@@ -899,8 +933,39 @@ function schilders_offline_upload_google(array $config, array $lead, callable $h
     }
 
     $decoded = json_decode($resp['body'], true);
-    if (is_array($decoded) && !empty($decoded['partialFailureError'])) {
+    if (!is_array($decoded)) {
+        $err = 'invalid_response';
+        schilders_offline_record_attempt($config, $leadId, 'google', false, $err);
+
+        return ['error' => $err];
+    }
+    if (!empty($decoded['partialFailureError'])) {
         $err = 'partial_failure';
+        schilders_offline_record_attempt($config, $leadId, 'google', false, $err);
+
+        return ['error' => $err];
+    }
+    // E7: alleen uploaded bij geldige results[i] met gclid of conversionDateTime.
+    $results = $decoded['results'] ?? null;
+    if (!is_array($results) || $results === []) {
+        $err = 'missing_results';
+        schilders_offline_record_attempt($config, $leadId, 'google', false, $err);
+
+        return ['error' => $err];
+    }
+    $first = $results[0] ?? null;
+    if (!is_array($first)) {
+        $err = 'invalid_result';
+        schilders_offline_record_attempt($config, $leadId, 'google', false, $err);
+
+        return ['error' => $err];
+    }
+    $hasGclid = isset($first['gclid']) && (string) $first['gclid'] !== '';
+    $hasGbraid = isset($first['gbraid']) && (string) $first['gbraid'] !== '';
+    $hasWbraid = isset($first['wbraid']) && (string) $first['wbraid'] !== '';
+    $hasDt = isset($first['conversionDateTime']) && (string) $first['conversionDateTime'] !== '';
+    if (!$hasGclid && !$hasGbraid && !$hasWbraid && !$hasDt) {
+        $err = 'incomplete_result';
         schilders_offline_record_attempt($config, $leadId, 'google', false, $err);
 
         return ['error' => $err];
@@ -955,7 +1020,12 @@ function schilders_offline_upload_meta(array $config, array $lead, callable $htt
         $eventTime = time();
     }
     if ((time() - $eventTime) > SCHILDERS_META_EVENT_MAX_AGE_SECONDS) {
-        // Meta weigert events ouder dan 7 dagen; definitief overslaan (geen retries / geen dubbels).
+        // E3: Meta weigert events ouder dan 7 dagen. In dry-run niet definitief markeren
+        // en geen sync-fout (voorkomt dat een week dry-run leads "verbrandt" of de cron
+        // elke dag rood zet). Live: wel definitief skippen; Google mag dan nog wel.
+        if (!empty($config['dry_run'])) {
+            return ['skipped' => true];
+        }
         schilders_offline_record_attempt($config, $leadId, 'meta', false, 'event_too_old');
 
         return ['skipped' => true, 'error' => 'event_too_old'];
@@ -1172,7 +1242,7 @@ function schilders_offline_google_upload_allowed(array $lead): bool
     if (!is_numeric($waarde)) {
         return false;
     }
-    $clickTs = (string) ($lead['click_ts'] ?? $lead['ontvangen_op'] ?? '');
+    $clickTs = schilders_offline_effective_click_ts($lead);
     $klantOp = schilders_offline_effective_conversion_time($lead);
     if ($clickTs !== '' && !schilders_offline_within_click_window($clickTs, $klantOp, SCHILDERS_CLICK_RETENTION_DAYS)) {
         return false;

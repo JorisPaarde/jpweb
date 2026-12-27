@@ -239,11 +239,15 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     assert_true(str_contains($eigen, 'Maximaal 1 schilder per werkgebied'), 'eigen: exclusivity');
     assert_true(!str_contains($eigen, '€1.400'), 'eigen: geen websiteprijs');
     assert_true(!str_contains($eigen, 'staging.intake-engine.nl'), 'eigen: geen staging');
+    assert_true(!str_contains($eigen, 'Bekijk Digitale Opname'), 'eigen: geen kruislink (PAG-E3)');
+    assert_true(!str_contains($eigen, 'schilders-crosslink'), 'eigen: geen crosslink-class');
 
     $voor = schilders_page_html('schilders/voor-niets-rijden/index.html');
     assert_true(str_contains($voor, 'name="name"'), 'voor: name');
     assert_true(str_contains($voor, 'name="open_vraag"'), 'voor: open vraag');
     assert_true(str_contains($voor, 'data-schilders-time-calculator'), 'voor: calculator');
+    assert_true(!str_contains($voor, 'Bekijk Profielbeheer'), 'voor: geen kruislink (PAG-N4)');
+    assert_true(!str_contains($voor, 'schilders-crosslink'), 'voor: geen crosslink-class');
     assert_true(substr_count($voor, 'demo-klantstap-390.webp') === 1, 'voor: klantstap één keer');
     assert_true(str_contains($voor, 'dossier-schilder-1440.webp'), 'voor: dossier desktop');
     assert_true(str_contains($voor, 'dossier-schilder-390.webp'), 'voor: dossier mobiel');

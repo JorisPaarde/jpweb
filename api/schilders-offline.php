@@ -26,6 +26,8 @@ declare(strict_types=1);
  *
  * Publiek (geen sync_token; wel lead_ref + revoke_token van dezelfde browser):
  *   POST ?action=browser_revoke  body JSON: {lead_id, revoke_token}
+ *   POST ?action=browser_ads_attach  body JSON: {lead_id, revoke_token, ads_consent, click-IDs…}
+ *     Alleen na advertentietoestemming; beveiligd met revoke_token (geen andermans leads).
  *
  * google_export / google_check / google_ack zijn CLI-only (niet via HTTP).
  * Standaard disabled/dry-run via schilders-ads-config.php.
@@ -37,6 +39,39 @@ require_once dirname(__DIR__) . '/lib/schilders_offline.php';
 
 /** @var list<string> */
 const SCHILDERS_OFFLINE_CLI_ONLY_ACTIONS = ['google_export', 'google_check', 'google_ack'];
+/** Max. browser_revoke / browser_ads_attach-pogingen per IP per venster. */
+const SCHILDERS_BROWSER_RATE_MAX = 20;
+const SCHILDERS_BROWSER_RATE_WINDOW = 60;
+
+/**
+ * Eenvoudige bestands-rate-limit voor publieke browser-acties. true = toegestaan.
+ */
+function schilders_offline_browser_rate_allow(string $bucket): bool
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    $hash = hash('sha256', $bucket . '|' . $ip);
+    $file = sys_get_temp_dir() . '/jpweb-schilders-br-' . $hash;
+    $now = time();
+    $times = [];
+    if (is_file($file)) {
+        $raw = @file_get_contents($file);
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+        if (is_array($decoded)) {
+            foreach ($decoded as $ts) {
+                if (is_int($ts) && ($now - $ts) < SCHILDERS_BROWSER_RATE_WINDOW) {
+                    $times[] = $ts;
+                }
+            }
+        }
+    }
+    if (count($times) >= SCHILDERS_BROWSER_RATE_MAX) {
+        return false;
+    }
+    $times[] = $now;
+    @file_put_contents($file, json_encode($times), LOCK_EX);
+
+    return true;
+}
 
 function schilders_offline_cli_args(array $argv): array
 {
@@ -160,6 +195,18 @@ function schilders_offline_run_action(string $action, array $config, array $para
         return ['ok' => true];
     }
 
+    if ($action === 'browser_ads_attach') {
+        $leadId = (string) ($params['lead_id'] ?? $params['lead'] ?? '');
+        $token = (string) ($params['revoke_token'] ?? '');
+        $result = schilders_leads_attach_ads_after_consent($config, $leadId, $token, $params);
+        if (empty($result['ok'])) {
+            // Geen enumeratie: zelfde foutcode naar buiten.
+            return ['ok' => false, 'error' => 'attach_failed'];
+        }
+
+        return ['ok' => true];
+    }
+
     if ($action === 'sync') {
         return schilders_offline_sync($config);
     }
@@ -206,9 +253,17 @@ if (PHP_SAPI === 'cli') {
         'error' => $args['error'],
         'preview' => $args['preview'],
     ];
-    $result = schilders_offline_run_action((string) $args['cmd'], $config, $params);
+    $cmd = (string) $args['cmd'];
+    $result = schilders_offline_run_action($cmd, $config, $params);
     echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . "\n";
-    exit(!empty($result['ok']) || isset($result['enabled']) || isset($result['conversions']) ? 0 : 1);
+    // E11: sync eindigt met foutcode bij fouten (niet altijd 0 door isset(enabled)).
+    if ($cmd === 'sync') {
+        exit(!empty($result['ok']) && empty($result['errors']) ? 0 : 1);
+    }
+    if ($cmd === 'google_export') {
+        exit(isset($result['conversions']) ? 0 : 1);
+    }
+    exit(!empty($result['ok']) ? 0 : 1);
 }
 
 // HTTP
@@ -235,12 +290,15 @@ if (in_array($action, SCHILDERS_OFFLINE_CLI_ONLY_ACTIONS, true)) {
     schilders_offline_json(['ok' => false, 'error' => 'cli_only'], 403);
 }
 
-// Publieke browser-revoke: alleen met lead_id + revoke_token, geen sync_token.
-if ($action === 'browser_revoke') {
+// Publieke browser-acties: alleen met lead_id + revoke_token, geen sync_token.
+if ($action === 'browser_revoke' || $action === 'browser_ads_attach') {
     if ($method !== 'POST') {
         schilders_offline_json(['ok' => false, 'error' => 'method'], 405);
     }
-    $result = schilders_offline_run_action('browser_revoke', $config, $body);
+    if (!schilders_offline_browser_rate_allow($action)) {
+        schilders_offline_json(['ok' => false, 'error' => 'rate_limited'], 429);
+    }
+    $result = schilders_offline_run_action($action, $config, $body);
     schilders_offline_json($result, !empty($result['ok']) ? 200 : 400);
 }
 
