@@ -6,6 +6,7 @@ require_once __DIR__ . '/lib/http.php';
 require_once __DIR__ . '/lib/normalize.php';
 
 const CONTACT_STATE_TTL = 600;
+const CONTACT_CONVERSION_TTL = 600;
 const CONTACT_ASSET_MAX_FILES = 5;
 const CONTACT_ASSET_MAX_BYTES = 3_145_728; // 3 MB per file
 
@@ -151,6 +152,77 @@ function send_contact_state(): void
     header('Cache-Control: no-store, max-age=0');
     header('X-Content-Type-Options: nosniff');
     echo json_encode($state ?? ['values' => [], 'errors' => []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+/**
+ * Bewijs van een echte geslaagde verzending (geen honeypot, geen directe success-URL).
+ * Geen persoonsgegevens: alleen pad, optioneel pijnpunt, en tijdstip.
+ *
+ * @param array{pijnpunt?:string} $meta
+ */
+function store_contact_conversion(string $path, array $meta = []): void
+{
+    if (!start_form_session()) {
+        return;
+    }
+
+    $entry = [
+        'created_at' => time(),
+        'path' => $path,
+    ];
+    $pijnpunt = isset($meta['pijnpunt']) ? (string) $meta['pijnpunt'] : '';
+    if ($pijnpunt !== '') {
+        $entry['pijnpunt'] = $pijnpunt;
+    }
+
+    $_SESSION['contact_conversion'] = $entry;
+    session_write_close();
+}
+
+/**
+ * Lees of rond af: one-time conversiebewijs voor de dataLayer.
+ * Zonder complete=1 blijft het bewijs staan (uitgestelde toestemming / herladen).
+ * Met complete=1 wordt het gewist (na fire of weigering).
+ */
+function send_contact_conversion(): void
+{
+    $complete = (string) ($_GET['complete'] ?? '') === '1';
+    $payload = ['ok' => false];
+
+    if (start_form_session()) {
+        $candidate = $_SESSION['contact_conversion'] ?? null;
+
+        if (
+            is_array($candidate)
+            && isset($candidate['created_at'], $candidate['path'])
+            && is_int($candidate['created_at'])
+            && (time() - $candidate['created_at']) <= CONTACT_CONVERSION_TTL
+            && is_string($candidate['path'])
+            && $candidate['path'] !== ''
+        ) {
+            $payload = [
+                'ok' => true,
+                'form_page' => $candidate['path'],
+            ];
+            if (isset($candidate['pijnpunt']) && is_string($candidate['pijnpunt']) && $candidate['pijnpunt'] !== '') {
+                $payload['pijnpunt'] = $candidate['pijnpunt'];
+            }
+        } else {
+            unset($_SESSION['contact_conversion']);
+        }
+
+        if ($complete) {
+            unset($_SESSION['contact_conversion']);
+        }
+
+        session_write_close();
+    }
+
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store, max-age=0');
+    header('X-Content-Type-Options: nosniff');
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 
@@ -352,6 +424,10 @@ if ($requestMethod === 'GET' && (string) ($_GET['action'] ?? '') === 'state') {
     send_contact_state();
 }
 
+if ($requestMethod === 'GET' && (string) ($_GET['action'] ?? '') === 'conversion') {
+    send_contact_conversion();
+}
+
 if ($requestMethod !== 'POST') {
     http_response_code(405);
     header('Allow: GET, POST');
@@ -551,7 +627,12 @@ if (is_schilders_voorrang_form()) {
         contact_send_mail($safeEmail, $autoSubject, $autoBody, 'info@jpwebcreation.nl');
     }
 
-    redirect_with_status($sent ? 'success' : 'error', $returnPath);
+    if ($sent) {
+        store_contact_conversion($returnPath, ['pijnpunt' => $pijnpunt]);
+        redirect_with_status('success', $returnPath);
+    }
+
+    redirect_with_status('error', $returnPath);
 }
 
 if (is_installatie_voorbeeld_form()) {
@@ -679,7 +760,12 @@ if (is_installatie_voorbeeld_form()) {
     ]);
 
     $sent = contact_send_mail('info@jpwebcreation.nl', $subject, $body, $replyTo, $attachments);
-    redirect_with_status($sent ? 'success' : 'error', $returnPath);
+    if ($sent) {
+        store_contact_conversion($returnPath);
+        redirect_with_status('success', $returnPath);
+    }
+
+    redirect_with_status('error', $returnPath);
 }
 
 $name = clean_input('name', 120);
@@ -758,4 +844,9 @@ $body = implode("\n", [
 
 $sent = contact_send_mail('info@jpwebcreation.nl', $subject, $body, $safeEmail);
 
-redirect_with_status($sent ? 'success' : 'error', $returnPath);
+if ($sent) {
+    store_contact_conversion($returnPath);
+    redirect_with_status('success', $returnPath);
+}
+
+redirect_with_status('error', $returnPath);

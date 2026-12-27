@@ -25,17 +25,38 @@ test('contact: honeypot krijgt status received, geen success', static function (
     assert_true($honeypot !== false, 'honeypot gevonden');
     $next = substr($src, (int) $honeypot, 200);
     assert_true(str_contains($next, "redirect_with_status('received', \$returnPath)"), 'honeypot moet naar received');
-    // Drie mail-paden: schilders-voorrang, installatie-voorbeeld én algemeen contactformulier.
-    assert_same(3, substr_count($src, "redirect_with_status(\$sent ? 'success' : 'error'"), 'echte verzending blijft success');
-    assert_same(3, substr_count($src, "'success'"), 'success alleen na mail()');
+    // Drie mail-paden: schilders, installatie-voorbeeld én algemeen contactformulier.
+    assert_same(3, substr_count($src, 'store_contact_conversion($returnPath'), 'claim alleen na echte mail');
+    assert_same(3, substr_count($src, "redirect_with_status('success'"), 'success alleen na mail()');
+    assert_true(str_contains($src, "redirect_with_status('error'"), 'foutpad blijft');
 });
 
 test('consent.js: conversie alleen bij ?contact=success en niet op ingelogde pagina\'s', static function (): void {
     $js = consent_test_src('consent.js');
-    assert_true(str_contains($js, 'get("contact") === "success"'), 'event alleen op success');
-    assert_true(!str_contains($js, '"received"'), 'received telt niet mee');
+    assert_true(str_contains($js, 'get("contact") !== "success"') || str_contains($js, 'get("contact") === "success"'), 'event alleen op success');
+    assert_true(!str_contains($js, 'get("contact") === "received"'), 'received telt niet mee');
+    assert_true(str_contains($js, 'action=conversion'), 'one-time conversieclaim');
+    assert_true(str_contains($js, 'hasMeasurementConsent'), 'meten of advertenties');
+    assert_true(str_contains($js, 'pendingConversion'), 'uitgestelde toestemming');
     assert_true(str_contains($js, 'data-no-conversion-events'), 'vlag voor ingelogde pagina\'s');
     assert_true(str_contains($js, 'event: "consent_update"'), 'consent_update blijft');
+    assert_true(str_contains($js, 'event: "contact_form_success"'), 'contact_form_success blijft');
+    assert_true(str_contains($js, 'event: "phone_click"'), 'phone_click blijft');
+});
+
+test('contact.php: conversieclaim endpoint zonder persoonsgegevens', static function (): void {
+    $src = consent_test_src('contact.php');
+    assert_true(str_contains($src, "[\$_GET['action']") || str_contains($src, "(\$_GET['action'] ?? '') === 'conversion'"), 'GET action=conversion');
+    assert_true(str_contains($src, 'store_contact_conversion'), 'bewijs na echte mail');
+    assert_true(str_contains($src, 'send_contact_conversion'), 'claim endpoint');
+    assert_true(str_contains($src, 'CONTACT_CONVERSION_TTL'), 'ttl');
+    assert_true(str_contains($src, "'complete'"), 'complete wist bewijs');
+    // Honeypot mag geen conversiebewijs zetten.
+    $hp = strpos($src, "clean_input('website', 200) !== ''");
+    assert_true($hp !== false, 'honeypot');
+    $slice = substr($src, (int) $hp, 260);
+    assert_true(str_contains($slice, "redirect_with_status('received'"), 'honeypot → received');
+    assert_true(!str_contains($slice, 'store_contact_conversion'), 'honeypot zonder claim');
 });
 
 test('consent: PHP-fragment is gelijk aan het statische fragment op de homepage', static function (): void {

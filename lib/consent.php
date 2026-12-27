@@ -11,7 +11,8 @@ declare(strict_types=1);
  *
  * Alleen voor pagina's zonder persoonsgegevens of tokens in de URL of titel. Ingelogde
  * pagina's krijgen data-no-conversion-events op <html> (zie jpwc_consent_html_attr), zodat
- * consent.js daar alleen consent_update pusht.
+ * consent.js daar alleen consent_update pusht. Leadconversies (contact_form_success) gaan
+ * via consent.js + /contact.php?action=conversion, ook op /schilders/.
  *
  * Bewust NIET op: de afgeschermde persoonlijke pagina met pincode (keuze Joris, 27 nov 2026), /app/* (bedrijfsnaam van de klant in de titel), /dashboard/, /admin/*,
  * /ai-scan.php?confirm=… en /ai-scan/wachtwoord/?t=… en /app/confirm-email.php?t=…
@@ -19,7 +20,7 @@ declare(strict_types=1);
  */
 
 const JPWC_GTM_ID = 'GTM-WQ8RDBNK';
-const JPWC_CONSENT_JS = '/consent.js?v=5';
+const JPWC_CONSENT_JS = '/consent.js?v=6';
 
 /** Attribuut voor <html> op ingelogde of afgeschermde pagina's: geen conversie-events. */
 function jpwc_consent_html_attr(bool $loggedIn): string
@@ -52,7 +53,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','GTM-WQ8RDBNK');</script>
 <!-- End Google Tag Manager -->
-<script src="/consent.js?v=5" defer></script>
+<script src="/consent.js?v=6" defer></script>
 
 HTML;
 }

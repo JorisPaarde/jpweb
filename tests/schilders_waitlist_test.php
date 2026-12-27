@@ -305,26 +305,208 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     assert_true(str_contains($js, 'data-schilders-time-calculator'), 'calculator hook');
     assert_true(str_contains($js, 'previewFromNumber'), 'calculator typt zonder terugschrijven');
     assert_true(str_contains($js, 'commitNumber'), 'calculator commit op blur');
-    assert_true(str_contains($js, 'event: "contact_form_success"'), 'ads conversie-event');
-    assert_true(str_contains($js, 'pijnpunt: pijnpunt || "eigen-aanvragen"'), 'pijnpunt op conversie');
+    assert_true(!str_contains($js, 'event: "contact_form_success"'), 'leadconversie niet meer in script.js');
     assert_true(!str_contains($js, 'schilders_voorrang_aanmelding'), 'geen apart schilders lead-event');
     assert_true(str_contains($js, 'schilders_demo_click'), 'demo click event');
+    assert_true(str_contains($js, 'hasJpwcMeasurementConsent'), 'demo/utm met meten of ads');
+    assert_true(str_contains($js, 'pijnpunt: document.body.dataset.pijnpunt'), 'demo pijnpunt');
     $consent = (string) file_get_contents(dirname(__DIR__) . '/consent.js');
-    assert_true(str_contains($consent, 'landing-schilders'), 'consent skip schilders dubbel');
-    assert_true(str_contains($consent, 'isSchildersLanding'), 'consent skip schilders dubbel var');
+    assert_true(str_contains($consent, 'event: "contact_form_success"'), 'leadconversie in consent.js');
+    assert_true(str_contains($consent, 'action=conversion'), 'conversieclaim');
+    assert_true(str_contains($consent, 'pijnpunt'), 'pijnpunt op lead-event');
+    assert_true(!str_contains($consent, 'isSchildersLanding'), 'geen aparte schilders-skip meer');
     assert_true(str_contains($js, 'fillSchildersUtmFields'), 'utm');
     assert_true(str_contains($js, 'SCHILDERS_UTM_STORAGE'), 'utm sessionStorage');
     assert_true(str_contains($js, 'Ik heb je aanvraag ontvangen.'), 'bevestiging kop');
     assert_true(str_contains($js, 'Ik controleer je werkgebied en bekijk je Google-bedrijfsprofiel'), 'profielcheck bevestiging');
     assert_true(str_contains($js, 'e-mailadres of telefoonnummer'), 'voorstel bevestiging bel/mail');
     assert_true(str_contains($js, 'schriftelijke voorstel met kosten'), 'voorstel bevestiging');
-    assert_true(str_contains($js, 'history.replaceState'), 'geen dubbele conversie bij herladen');
 });
 
 test('contact.php: schilders autoreply blijft standaard uit', static function (): void {
     $src = (string) file_get_contents(dirname(__DIR__) . '/contact.php');
     assert_true(str_contains($src, 'JPWEB_SCHILDERS_AUTOREPLY'), 'autoreply env-flag');
     assert_true(str_contains($src, "getenv('JPWEB_SCHILDERS_AUTOREPLY') === '1'"), 'autoreply alleen met flag');
+});
+
+/**
+ * @return array{code:int, body:string, location:?string, cookie:?string}
+ */
+function schilders_contact_request(string $method, array $post = [], ?string $cookie = null, string $query = ''): array
+{
+    $root = dirname(__DIR__);
+    $host = '127.0.0.1';
+    $router = sys_get_temp_dir() . '/jpweb-schilders-router-' . bin2hex(random_bytes(4)) . '.php';
+    $rateFile = sys_get_temp_dir() . '/jpweb-contact-' . ai_scan_ip_hash('127.0.0.1');
+    @unlink($rateFile);
+
+    file_put_contents($router, '<?php
+        $_SERVER["HTTP_HOST"] = "jpwebcreation.nl";
+        require ' . var_export($root . '/contact.php', true) . ';
+    ');
+
+    $proc = null;
+    $port = 0;
+    $stderr = sys_get_temp_dir() . '/jpweb-schilders-stderr-' . bin2hex(random_bytes(4)) . '.log';
+
+    for ($attempt = 0; $attempt < 8; $attempt++) {
+        $port = random_int(19000, 19999);
+        @unlink($stderr);
+        $cmd = escapeshellarg(PHP_BINARY)
+            . ' -d display_errors=0 -d sendmail_path=/bin/true'
+            . ' -S ' . escapeshellarg($host . ':' . $port)
+            . ' ' . escapeshellarg($router);
+        $descriptors = [
+            0 => ['file', '/dev/null', 'r'],
+            1 => ['file', '/dev/null', 'w'],
+            2 => ['file', $stderr, 'w'],
+        ];
+        $proc = proc_open($cmd, $descriptors, $pipes, $root);
+        assert_true(is_resource($proc), 'php server startte niet');
+
+        $ready = false;
+        for ($i = 0; $i < 40; $i++) {
+            usleep(50000);
+            $status = proc_get_status($proc);
+            if (!$status['running']) {
+                break;
+            }
+            $errno = 0;
+            $errstr = '';
+            $socket = @fsockopen($host, $port, $errno, $errstr, 0.2);
+            if (is_resource($socket)) {
+                fclose($socket);
+                $ready = true;
+                break;
+            }
+        }
+
+        if ($ready) {
+            break;
+        }
+
+        proc_terminate($proc);
+        proc_close($proc);
+        $proc = null;
+    }
+
+    if ($proc === null || $port === 0) {
+        @unlink($router);
+        @unlink($stderr);
+        throw new RuntimeException('php server werd niet bereikbaar');
+    }
+
+    $headers = [
+        'Host: jpwebcreation.nl',
+    ];
+    $content = '';
+    if ($method === 'POST') {
+        $content = http_build_query($post);
+        $headers[] = 'Content-Type: application/x-www-form-urlencoded';
+        $headers[] = 'Content-Length: ' . strlen($content);
+    }
+    if ($cookie !== null && $cookie !== '') {
+        $headers[] = 'Cookie: ' . $cookie;
+    }
+
+    $context = stream_context_create([
+        'http' => [
+            'method' => $method,
+            'header' => implode("\r\n", $headers),
+            'content' => $content,
+            'ignore_errors' => true,
+            'follow_location' => 0,
+            'timeout' => 5,
+        ],
+    ]);
+
+    $url = 'http://' . $host . ':' . $port . '/contact.php' . $query;
+    $responseBody = (string) @file_get_contents($url, false, $context);
+    $responseHeaders = $http_response_header ?? [];
+    $statusLine = $responseHeaders[0] ?? '';
+    preg_match('/\s(\d{3})\s/', $statusLine, $match);
+    $code = isset($match[1]) ? (int) $match[1] : 0;
+    $location = null;
+    $setCookie = null;
+    foreach ($responseHeaders as $header) {
+        if (stripos($header, 'Location:') === 0) {
+            $location = trim(substr($header, 9));
+        }
+        if (stripos($header, 'Set-Cookie:') === 0) {
+            $raw = trim(substr($header, 11));
+            $setCookie = explode(';', $raw, 2)[0];
+        }
+    }
+
+    proc_terminate($proc);
+    proc_close($proc);
+    @unlink($router);
+    @unlink($rateFile);
+    @unlink($stderr);
+
+    return [
+        'code' => $code,
+        'body' => $responseBody,
+        'location' => $location,
+        'cookie' => $setCookie,
+    ];
+}
+
+test('contact.php: conversieclaim na echte inzending, niet na honeypot', static function (): void {
+    $post = [
+        'form_type' => 'schilders-voorrang',
+        'return_to' => '/schilders/eigen-aanvragen/',
+        'pijnpunt' => 'eigen-aanvragen',
+        'company' => 'Test Schilders BV',
+        'postcode_plaats' => '2037 GR Haarlem',
+        'email' => 'test-claim@example.com',
+        'profiel_of_telefoon' => 'https://maps.google.com/?cid=1',
+        'privacy' => 'accepted',
+        'hp_bevestig' => '',
+        'utm_source' => 'google',
+        'utm_medium' => 'cpc',
+        'utm_campaign' => 'schilders',
+        'utm_content' => 'eigen-aanvragen',
+        'utm_term' => '',
+    ];
+
+    $submit = schilders_contact_request('POST', $post);
+    assert_same(303, $submit['code'], 'echte inzending redirect');
+    assert_true(is_string($submit['location']) && str_contains((string) $submit['location'], 'contact=success'), 'success redirect');
+    assert_true(is_string($submit['cookie']) && $submit['cookie'] !== '', 'sessiecookie');
+
+    $peek = schilders_contact_request('GET', [], $submit['cookie'], '?action=conversion');
+    assert_same(200, $peek['code'], 'claim peek');
+    $peekJson = json_decode($peek['body'], true);
+    assert_true(is_array($peekJson) && ($peekJson['ok'] ?? false) === true, 'claim ok');
+    assert_same('/schilders/eigen-aanvragen/', $peekJson['form_page'] ?? null, 'form_page');
+    assert_same('eigen-aanvragen', $peekJson['pijnpunt'] ?? null, 'pijnpunt');
+    assert_true(!isset($peekJson['email']) && !isset($peekJson['company']), 'geen PII in claim');
+
+    $peekAgain = schilders_contact_request('GET', [], $submit['cookie'], '?action=conversion');
+    $peekAgainJson = json_decode($peekAgain['body'], true);
+    assert_true(is_array($peekAgainJson) && ($peekAgainJson['ok'] ?? false) === true, 'claim blijft tot complete');
+
+    $done = schilders_contact_request('GET', [], $submit['cookie'], '?action=conversion&complete=1');
+    $doneJson = json_decode($done['body'], true);
+    assert_true(is_array($doneJson) && ($doneJson['ok'] ?? false) === true, 'complete geeft laatste ok');
+
+    $after = schilders_contact_request('GET', [], $submit['cookie'], '?action=conversion');
+    $afterJson = json_decode($after['body'], true);
+    assert_true(is_array($afterJson) && ($afterJson['ok'] ?? true) === false, 'na complete geen claim');
+
+    $hp = $post;
+    $hp['hp_bevestig'] = 'bot';
+    $hpSubmit = schilders_contact_request('POST', $hp);
+    assert_same(303, $hpSubmit['code'], 'honeypot redirect');
+    assert_true(is_string($hpSubmit['location']) && str_contains((string) $hpSubmit['location'], 'contact=received'), 'received');
+    $hpClaim = schilders_contact_request('GET', [], $hpSubmit['cookie'] ?? '', '?action=conversion');
+    $hpJson = json_decode($hpClaim['body'], true);
+    assert_true(is_array($hpJson) && ($hpJson['ok'] ?? true) === false, 'honeypot geen claim');
+
+    $direct = schilders_contact_request('GET', [], null, '?action=conversion');
+    $directJson = json_decode($direct['body'], true);
+    assert_true(is_array($directJson) && ($directJson['ok'] ?? true) === false, 'zonder sessie geen claim');
 });
 
 test('schilders formulier: profielcheck validatie en succes', static function (): void {
