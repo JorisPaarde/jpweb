@@ -575,10 +575,11 @@
       if (bottom <= available + 0.5) {
         lastFullBottom = bottom;
       } else if (top < available - 1) {
-        // Alleen knippen tussen opties — geen peek door een tekstregel.
-        var snapTo = lastFullBottom > 0 ? lastFullBottom : top;
+        // Knip tussen opties; reserveer lege ruimte voor de fade (geen tekst vervagen).
+        var fadeReserve = 20;
+        var snapTo = lastFullBottom > 0 ? lastFullBottom + fadeReserve : top;
         if (snapTo > 8) {
-          body.style.maxHeight = Math.ceil(snapTo) + "px";
+          body.style.maxHeight = Math.ceil(Math.min(available, snapTo)) + "px";
         }
         updateSchildersBannerScrollHint();
         return;

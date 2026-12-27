@@ -1807,7 +1807,7 @@ test('cache-bust: script.js overal op v=52', static function (): void {
     $root = dirname(__DIR__);
     $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
     assert_true(str_contains($build, 'SCRIPT_V = "52"'));
-    assert_true(str_contains($build, 'SCHILDERS_CSS_V = "31"'));
+    assert_true(str_contains($build, 'SCHILDERS_CSS_V = "32"'));
     foreach ([
         '/index.html',
         '/schilders/eigen-aanvragen/index.html',

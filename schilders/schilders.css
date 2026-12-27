@@ -88,16 +88,24 @@ body.landing-schilders .cookie-banner.is-expanded .cookie-banner-body {
   overscroll-behavior: contain;
 }
 
-/* Scrollhint: fade net boven de vaste knoppenrij als er nog opties onder staan. */
+/* Scrollhint: lege padding onder de laatste volle optie + fade (geen tekst doorsnijden). */
+body.landing-schilders .cookie-banner.is-expanded .cookie-banner-body.has-more-below .cookie-banner-options {
+  padding-bottom: 20px;
+}
+
 body.landing-schilders .cookie-banner.is-expanded:has(.cookie-banner-body.has-more-below) .cookie-banner-actions::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  top: -28px;
-  height: 28px;
+  top: -20px;
+  height: 20px;
   pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--paper));
+}
+
+body.landing-schilders .cookie-banner.is-expanded .cookie-banner-body.has-more-below {
+  scrollbar-width: thin;
 }
 
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-options {
