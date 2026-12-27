@@ -38,6 +38,12 @@ test('consent.js: conversie alleen bij ?contact=success en niet op ingelogde pag
     assert_true(str_contains($js, 'action=conversion'), 'one-time conversieclaim');
     assert_true(str_contains($js, 'hasMeasurementConsent'), 'meten of advertenties');
     assert_true(str_contains($js, 'pendingConversion'), 'uitgestelde toestemming');
+    assert_true(str_contains($js, 'fetchConversionClaim'), 'claim fetch met retry');
+    assert_true(str_contains($js, 'retryable'), 'technische fout blijft retrybaar');
+    assert_true(str_contains($js, 'scheduleClaimRetry'), 'latere poging na fout');
+    assert_true(str_contains($js, 'jpwc_contact_success:" + claimId'), 'dedupe per claim-id');
+    assert_true(str_contains($js, 'utmFromPayload'), 'UTM uit claim');
+    assert_true(str_contains($js, 'jpwc_schilders_utm'), 'UTM-sessie na toestemming');
     assert_true(str_contains($js, 'data-no-conversion-events'), 'vlag voor ingelogde pagina\'s');
     assert_true(str_contains($js, 'event: "consent_update"'), 'consent_update blijft');
     assert_true(str_contains($js, 'event: "contact_form_success"'), 'contact_form_success blijft');
@@ -46,17 +52,29 @@ test('consent.js: conversie alleen bij ?contact=success en niet op ingelogde pag
 
 test('contact.php: conversieclaim endpoint zonder persoonsgegevens', static function (): void {
     $src = consent_test_src('contact.php');
-    assert_true(str_contains($src, "[\$_GET['action']") || str_contains($src, "(\$_GET['action'] ?? '') === 'conversion'"), 'GET action=conversion');
+    assert_true(str_contains($src, "(\$_GET['action'] ?? '') === 'conversion'"), 'GET action=conversion');
     assert_true(str_contains($src, 'store_contact_conversion'), 'bewijs na echte mail');
     assert_true(str_contains($src, 'send_contact_conversion'), 'claim endpoint');
     assert_true(str_contains($src, 'CONTACT_CONVERSION_TTL'), 'ttl');
     assert_true(str_contains($src, "'complete'"), 'complete wist bewijs');
+    assert_true(str_contains($src, 'contact_utm_bag_from_values'), 'utm validatie');
+    assert_true(str_contains($src, "'id' => \$id"), 'uniek claim-id');
     // Honeypot mag geen conversiebewijs zetten.
     $hp = strpos($src, "clean_input('website', 200) !== ''");
     assert_true($hp !== false, 'honeypot');
     $slice = substr($src, (int) $hp, 260);
     assert_true(str_contains($slice, "redirect_with_status('received'"), 'honeypot → received');
     assert_true(!str_contains($slice, 'store_contact_conversion'), 'honeypot zonder claim');
+});
+
+test('privacyverklaring: Meta advertentiemeting in definitieve ik-vorm', static function (): void {
+    $html = consent_test_src('privacyverklaring/index.html');
+    $flat = consent_test_squash($html);
+    assert_true(str_contains($flat, 'Meta (Facebook en Instagram)'), 'noemt Meta');
+    assert_true(!str_contains($flat, 'als ik daarvoor een pixel gebruik'), 'geen tijdelijke pixelzin');
+    assert_true(!str_contains($flat, 'zodra die meting is ingericht'), 'geen tijdelijke inrichtzin');
+    assert_true(str_contains($flat, 'Bij akkoord voor advertenties verwerkt Meta'), 'definitieve delen-tekst');
+    assert_true(str_contains($flat, 'Met Google Ads en Meta (Facebook en Instagram) meet ik'), 'definitieve advertentietekst');
 });
 
 test('consent: PHP-fragment is gelijk aan het statische fragment op de homepage', static function (): void {

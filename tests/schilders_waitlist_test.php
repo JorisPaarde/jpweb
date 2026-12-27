@@ -467,7 +467,7 @@ test('contact.php: conversieclaim na echte inzending, niet na honeypot', static 
         'utm_medium' => 'cpc',
         'utm_campaign' => 'schilders',
         'utm_content' => 'eigen-aanvragen',
-        'utm_term' => '',
+        'utm_term' => 'verf-buiten',
     ];
 
     $submit = schilders_contact_request('POST', $post);
@@ -481,11 +481,19 @@ test('contact.php: conversieclaim na echte inzending, niet na honeypot', static 
     assert_true(is_array($peekJson) && ($peekJson['ok'] ?? false) === true, 'claim ok');
     assert_same('/schilders/eigen-aanvragen/', $peekJson['form_page'] ?? null, 'form_page');
     assert_same('eigen-aanvragen', $peekJson['pijnpunt'] ?? null, 'pijnpunt');
+    assert_true(isset($peekJson['id']) && is_string($peekJson['id']) && $peekJson['id'] !== '', 'claim-id');
+    assert_same('google', $peekJson['utm_source'] ?? null, 'utm_source in claim');
+    assert_same('cpc', $peekJson['utm_medium'] ?? null, 'utm_medium in claim');
+    assert_same('schilders', $peekJson['utm_campaign'] ?? null, 'utm_campaign in claim');
+    assert_same('eigen-aanvragen', $peekJson['utm_content'] ?? null, 'utm_content in claim');
+    assert_same('verf-buiten', $peekJson['utm_term'] ?? null, 'utm_term in claim');
     assert_true(!isset($peekJson['email']) && !isset($peekJson['company']), 'geen PII in claim');
+    $firstId = (string) $peekJson['id'];
 
     $peekAgain = schilders_contact_request('GET', [], $submit['cookie'], '?action=conversion');
     $peekAgainJson = json_decode($peekAgain['body'], true);
     assert_true(is_array($peekAgainJson) && ($peekAgainJson['ok'] ?? false) === true, 'claim blijft tot complete');
+    assert_same($firstId, $peekAgainJson['id'] ?? null, 'zelfde claim-id tot complete');
 
     $done = schilders_contact_request('GET', [], $submit['cookie'], '?action=conversion&complete=1');
     $doneJson = json_decode($done['body'], true);
@@ -494,6 +502,15 @@ test('contact.php: conversieclaim na echte inzending, niet na honeypot', static 
     $after = schilders_contact_request('GET', [], $submit['cookie'], '?action=conversion');
     $afterJson = json_decode($after['body'], true);
     assert_true(is_array($afterJson) && ($afterJson['ok'] ?? true) === false, 'na complete geen claim');
+
+    // Tweede echte inzending in dezelfde sessie krijgt een nieuw claim-id.
+    $submit2 = schilders_contact_request('POST', $post, $submit['cookie']);
+    assert_same(303, $submit2['code'], 'tweede inzending redirect');
+    $cookie2 = $submit2['cookie'] ?: $submit['cookie'];
+    $peek2 = schilders_contact_request('GET', [], $cookie2, '?action=conversion');
+    $peek2Json = json_decode($peek2['body'], true);
+    assert_true(is_array($peek2Json) && ($peek2Json['ok'] ?? false) === true, 'tweede claim ok');
+    assert_true(isset($peek2Json['id']) && $peek2Json['id'] !== $firstId, 'nieuw claim-id tweede inzending');
 
     $hp = $post;
     $hp['hp_bevestig'] = 'bot';
@@ -507,6 +524,56 @@ test('contact.php: conversieclaim na echte inzending, niet na honeypot', static 
     $direct = schilders_contact_request('GET', [], null, '?action=conversion');
     $directJson = json_decode($direct['body'], true);
     assert_true(is_array($directJson) && ($directJson['ok'] ?? true) === false, 'zonder sessie geen claim');
+});
+
+test('contact.php: UTM-validatie weigert @ en lange cijferreeksen', static function (): void {
+    $src = (string) file_get_contents(dirname(__DIR__) . '/contact.php');
+    assert_true(str_contains($src, 'function contact_utm_bag_from_values'), 'helper');
+    assert_true(str_contains($src, "str_contains(\$value, '@')"), 'weigert e-mailachtig');
+    assert_true(str_contains($src, '/\\d{8,}/'), 'weigert telefoonachtig');
+
+    // Runtime-check van dezelfde regels (zonder contact.php te booten / mail te sturen).
+    $bag = static function (
+        string $source,
+        string $medium,
+        string $campaign,
+        string $content,
+        string $term
+    ): array {
+        $raw = [
+            'utm_source' => $source,
+            'utm_medium' => $medium,
+            'utm_campaign' => $campaign,
+            'utm_content' => $content,
+            'utm_term' => $term,
+        ];
+        $out = [];
+        foreach ($raw as $key => $value) {
+            $value = trim($value);
+            if ($value === '' || strlen($value) > 120) {
+                continue;
+            }
+            if (str_contains($value, '@') || str_contains($value, ' ')) {
+                continue;
+            }
+            if (preg_match('/\d{8,}/', $value) === 1) {
+                continue;
+            }
+            if (preg_match('/^[\p{L}\p{N}._%+\-|]+$/u', $value) !== 1) {
+                continue;
+            }
+            $out[$key] = $value;
+        }
+
+        return $out;
+    };
+
+    $filtered = $bag('google', 'cpc', 'iemand@bedrijf.nl', 'eigen-aanvragen', '0611223344');
+    assert_same('google', $filtered['utm_source'] ?? null, 'bron ok');
+    assert_same('cpc', $filtered['utm_medium'] ?? null, 'medium ok');
+    assert_true(!isset($filtered['utm_campaign']), 'e-mailachtige campaign geweigerd');
+    assert_true(!isset($filtered['utm_term']), 'telefoonachtige term geweigerd');
+    assert_same('eigen-aanvragen', $filtered['utm_content'] ?? null, 'content ok');
 });
 
 test('schilders formulier: profielcheck validatie en succes', static function (): void {
