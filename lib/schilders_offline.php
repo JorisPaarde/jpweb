@@ -1294,6 +1294,10 @@ function schilders_offline_google_export(array $config, bool $preview = false): 
             'currencyCode' => 'EUR',
             'orderId' => $leadId,
             'conversionAction' => $conversionAction,
+            // E8: gelijk aan directe Google-upload; alleen GRANTED (upload_allowed filtert rest).
+            'consent' => [
+                'adUserData' => 'GRANTED',
+            ],
         ];
         $gclid = (string) ($lead['gclid'] ?? '');
         $gbraid = (string) ($lead['gbraid'] ?? '');
@@ -1368,18 +1372,19 @@ function schilders_offline_google_ack(
         }
         $row = $store['leads'][$leadId];
 
-        // Ingetrokken: nooit persoonsgegevens of toestemming terugzetten; status mag wel.
+        // Ingetrokken/geweigerd: nooit persoonsgegevens of toestemming terugzetten.
+        // L-3: uploaded-ack mag een geweigerde lead niet als uploaded markeren.
         if ((string) ($row['ads_consent'] ?? '') === 'revoked'
+            || (string) ($row['ads_consent'] ?? '') === 'denied'
             || (string) ($row['status'] ?? '') === 'revoked'
         ) {
             if ($status === 'uploaded') {
-                $row['google_status'] = 'uploaded';
-                $row['google_op'] = schilders_amsterdam_now();
-                $row['google_error'] = null;
-            } else {
-                $row['google_status'] = 'failed';
-                $row['google_error'] = $safeError ?? 'ack_failed';
+                $result = ['ok' => true, 'lead' => schilders_lead_safe_summary($row), 'skipped' => 'revoked'];
+
+                return $store;
             }
+            $row['google_status'] = 'failed';
+            $row['google_error'] = $safeError ?? 'ack_failed';
             $row['google_attempts'] = schilders_offline_platform_attempts($row, 'google') + 1;
             $metaError = $row['meta_error'] ?? null;
             $row['last_error'] = is_string($row['google_error'] ?? null) && $row['google_error'] !== ''

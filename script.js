@@ -67,6 +67,7 @@ document.querySelectorAll("[data-schilders-time-calculator]").forEach((calculato
     minuten: calculator.querySelector('[data-schilders-num="minuten"]'),
   };
   const monthHours = calculator.querySelector("[data-schilders-month-hours]");
+  const monthHoursText = calculator.querySelector("[data-schilders-month-hours-text]");
   const yearHours = calculator.querySelector("[data-schilders-year-hours]");
   const formatter = new Intl.NumberFormat("nl-NL", {
     minimumFractionDigits: 1,
@@ -169,7 +170,9 @@ document.querySelectorAll("[data-schilders-time-calculator]").forEach((calculato
     const minuten = readPair("minuten");
     const hoursPerMonth = (opnames * (deel / 100) * minuten) / 60;
     const hoursPerYear = hoursPerMonth * 12;
-    if (monthHours) monthHours.textContent = formatter.format(hoursPerMonth);
+    const monthLabel = formatter.format(hoursPerMonth);
+    if (monthHours) monthHours.textContent = monthLabel;
+    if (monthHoursText) monthHoursText.textContent = monthLabel;
     if (yearHours) yearHours.textContent = formatter.format(hoursPerYear);
   };
 
@@ -761,6 +764,7 @@ const readSchildersClickBag = () => {
     }
     // Fragment wél strippen (geen click-ID in de adresbalk laten staan).
     adoptSchildersClickFragmentIntoMemory();
+    stripSchildersDemoClickParamsFromUrl();
     return {};
   }
 
@@ -774,15 +778,24 @@ const readSchildersClickBag = () => {
     if (hasJpwcAdsConsent()) {
       persistSchildersClickIds(fromUrl);
     }
+    stripSchildersDemoClickParamsFromUrl();
     return fromUrl;
   }
 
-  // Teruggegeven demo-params alleen bij bestaande advertentietoestemming.
+  // Teruggegeven demo-params: met toestemming opslaan; zonder alleen tab-geheugen.
+  // L-2: jpwc_demo_* altijd uit de adresbalk (UTM/anker blijven).
   const fromDemo = readSchildersClickFromDemoReturn();
-  if (fromDemo && hasJpwcAdsConsent()) {
+  if (fromDemo) {
     schildersClickMemory = fromDemo;
-    persistSchildersClickIds(fromDemo);
-    return fromDemo;
+    if (hasJpwcAdsConsent()) {
+      persistSchildersClickIds(fromDemo);
+    }
+    stripSchildersDemoClickParamsFromUrl();
+    if (hasJpwcAdsConsent()) {
+      return fromDemo;
+    }
+  } else {
+    stripSchildersDemoClickParamsFromUrl();
   }
 
   if (schildersClickMemory && hasJpwcAdsConsent()) {
@@ -1206,8 +1219,8 @@ const ensureSchildersRevokeToken = (form, leadRef) => {
   if (!(input instanceof HTMLInputElement)) {
     return "";
   }
+  // E15: token in form/session; localStorage (jpwc_schilders_revoke) pas bij verzenden.
   if (input.value && /^[a-z0-9]{16,64}$/.test(input.value)) {
-    rememberSchildersRevokePair(leadRef, input.value);
     return input.value;
   }
   const storageKey = schildersRevokeSessionKey();
@@ -1215,7 +1228,6 @@ const ensureSchildersRevokeToken = (form, leadRef) => {
     const existing = window.sessionStorage.getItem(storageKey);
     if (existing && /^[a-z0-9]{16,64}$/.test(existing)) {
       input.value = existing;
-      rememberSchildersRevokePair(leadRef, existing);
       return existing;
     }
   } catch {
@@ -1228,7 +1240,6 @@ const ensureSchildersRevokeToken = (form, leadRef) => {
   } catch {
     // negeren
   }
-  rememberSchildersRevokePair(leadRef, token);
   return token;
 };
 
@@ -1413,12 +1424,43 @@ const wireSchildersUtmLinks = () => {
         const leadInput = form.querySelector("[data-schilders-lead-ref]");
         const revokeInput = form.querySelector("[data-schilders-revoke-token]");
         if (leadInput instanceof HTMLInputElement && revokeInput instanceof HTMLInputElement) {
+          // E15: revoke-paar pas bij verzenden in localStorage (Weigeren zonder inzending → geen browser_revoke).
+          rememberSchildersRevokePair(leadInput.value, revokeInput.value);
           // Alleen deze inzending mag later click-ID's krijgen (niet eerdere localStorage-paren).
           rememberSchildersAttachPending(leadInput.value, revokeInput.value);
         }
       });
     }
   });
+
+  // E13: secundaire dataLayer-events voor WhatsApp/e-mail, alleen mét toestemming, zonder PII.
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+    const link = event.target.closest("a[href]");
+    if (!(link instanceof HTMLAnchorElement)) {
+      return;
+    }
+    const href = (link.getAttribute("href") || "").trim().toLowerCase();
+    let eventName = "";
+    if (href.startsWith("https://wa.me/") || href.startsWith("http://wa.me/")) {
+      eventName = "whatsapp_click";
+    } else if (href.startsWith("mailto:")) {
+      eventName = "email_click";
+    } else {
+      return;
+    }
+    if (!hasJpwcMeasurementConsent()) {
+      return;
+    }
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+      event: eventName,
+      form_page: window.location.pathname,
+      pijnpunt: document.body.dataset.pijnpunt || "",
+    });
+  }, true);
 };
 
 window.addEventListener("jpwc:consent", (event) => {
@@ -2128,11 +2170,14 @@ if (contactStatus) {
 
     // contact-query strippen doet consent.js ná claim/toestemming (uitgestelde meting).
 
+    // UX-10 / FV-7: scroll naar sectiekop van de bevestiging (niet half onder de vaste header).
     window.requestAnimationFrame(() => {
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      contactStatus.scrollIntoView({
-        block: "center",
+      const section = contactStatus.closest("section");
+      const heading = section?.querySelector("h2");
+      const scrollTarget = heading instanceof HTMLElement ? heading : contactStatus;
+      scrollTarget.scrollIntoView({
+        block: "start",
         behavior: reduceMotion ? "auto" : "smooth",
       });
       contactStatus.focus({ preventScroll: true });
@@ -2140,13 +2185,18 @@ if (contactStatus) {
   } else if (contactResult && messages[contactResult]) {
     contactStatus.textContent = messages[contactResult];
     contactStatus.classList.add("is-error");
+    contactStatus.setAttribute("tabindex", "-1");
     contactStatus.hidden = false;
 
+    // FV-6: bij invalid scroll + focus op #contact-status.
     window.requestAnimationFrame(() => {
       contactStatus.scrollIntoView({
-        block: "center",
+        block: "start",
         behavior: reduceMotionQuery.matches ? "auto" : "smooth",
       });
+      if (contactResult === "invalid") {
+        contactStatus.focus({ preventScroll: true });
+      }
     });
 
     if (contactResult === "invalid") {

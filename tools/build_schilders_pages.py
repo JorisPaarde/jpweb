@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "schilders"
 
 STYLES_V = "103"
-SCHILDERS_CSS_V = "23"
-SCRIPT_V = "44"
+SCHILDERS_CSS_V = "24"
+SCRIPT_V = "45"
 CONSENT_V = "7"
 
 # Synchroon vóór GTM: #jpwc_sclk=… → paginageheugen, strip uit URL.
@@ -112,17 +112,23 @@ PAGES = [
 ]
 
 
-def personal_inline() -> str:
-    return f"""          <div class="schilders-personal">
-            <img
+def personal_photo(*, loading: str = "lazy") -> str:
+    return f"""            <img
               class="schilders-personal-photo"
-              src="/assets/joris-paardekooper.webp"
+              src="/assets/joris-paardekooper-128.webp"
+              srcset="/assets/joris-paardekooper-128.webp 128w, /assets/joris-paardekooper.webp 800w"
+              sizes="64px"
               alt="Joris Paardekooper Overman van JP Web Creation"
               width="64"
               height="64"
-              loading="lazy"
+              loading="{loading}"
               decoding="async"
-            >
+            >"""
+
+
+def personal_inline() -> str:
+    return f"""          <div class="schilders-personal">
+{personal_photo()}
             <div class="schilders-personal-copy">
               <strong>Joris Paardekooper Overman</strong>
               <p>{PERSONAL_LINE}</p>
@@ -138,22 +144,14 @@ def joris_block(intro: str, faqs_html: str, cross_html: str) -> str:
         </div>
         <div class="schilders-story-copy">
           <div class="schilders-personal">
-            <img
-              class="schilders-personal-photo"
-              src="/assets/joris-paardekooper.webp"
-              alt="Joris Paardekooper Overman van JP Web Creation"
-              width="64"
-              height="64"
-              loading="lazy"
-              decoding="async"
-            >
+{personal_photo()}
             <div class="schilders-personal-copy">
               <p>{intro}</p>
               <p class="schilders-personal-meta">Bernadottelaan 273, 2037 GR Haarlem · KvK&nbsp;90397320</p>
             </div>
           </div>
           <p>
-            <a class="button ghost" href="tel:+31621228884">Bel 06 21 22 88 84</a>
+            <a class="button ghost schilders-joris-phone" href="tel:+31621228884">Bel 06 21 22 88 84</a>
           </p>
           <div class="schilders-faq">
 {faqs_html}
@@ -195,7 +193,7 @@ def content_profielbeheer() -> str:
         for title, text in [
             (
                 "4 lokale berichten:",
-                "Ik schrijf en plaats 4 berichten per maand over jouw schilderwerk en aanbod. Ik vraag je niet elke keer om input.",
+                "Ik schrijf en plaats 4 berichten per maand over jouw schilderwerk en aanbod. Je hoeft niet elke maand zelf iets aan te leveren.",
             ),
             (
                 "Categorieën en diensten op orde:",
@@ -235,8 +233,7 @@ def content_profielbeheer() -> str:
         </div>
         <div class="schilders-story-copy">
           <p>
-            Via Trustoo gaat een aanvraag naar maximaal 4 bedrijven. Via Homedeal naar maximaal 6.
-            Je bent dan een van de bedrijven die op dezelfde aanvraag reageren.
+            Via Trustoo en Homedeal reageren meerdere bedrijven op dezelfde aanvraag.
           </p>
           <p>
             Vindt een klant je telefoonnummer via jouw eigen Google-bedrijfsprofiel, dan belt die
@@ -257,10 +254,12 @@ def content_profielbeheer() -> str:
           <figure class="schilders-shot">
             <img
               src="/assets/schilders/gbp-schilder-maandoverzicht.webp"
+              srcset="/assets/schilders/gbp-schilder-maandoverzicht-420.webp 420w, /assets/schilders/gbp-schilder-maandoverzicht-560.webp 560w, /assets/schilders/gbp-schilder-maandoverzicht.webp 780w"
+              sizes="(max-width: 900px) 92vw, 390px"
               alt="Voorbeeld van een maandoverzicht voor een schildersbedrijf, met de werkzaamheden van die maand en voorbeeldcijfers"
               width="780"
               height="1100"
-              loading="eager"
+              loading="lazy"
               decoding="async"
             >
             <figcaption>Voorbeeld: zo ziet mijn maandoverzicht eruit.</figcaption>
@@ -378,7 +377,7 @@ def form_profielbeheer() -> str:
             </label>
 
             <label>
-              Link naar je Google-bedrijfsprofiel of telefoonnummer
+              Link naar je Google-bedrijfsprofiel of telefoonnummer (niet verplicht)
               <span class="field-hint">Helpt mij het juiste profiel te vinden.</span>
               <input id="contact-profiel_of_telefoon" type="text" name="profiel_of_telefoon" maxlength="300">
               <span id="contact-profiel_of_telefoon-error" class="field-error" hidden></span>
@@ -410,7 +409,7 @@ def form_profielbeheer() -> str:
 
 
 def time_calculator() -> str:
-    return """          <div
+    return f"""          <div
             class="schilders-time-calculator"
             data-schilders-time-calculator
           >
@@ -439,6 +438,7 @@ def time_calculator() -> str:
                   <span aria-hidden="true">min</span>
                 </span>
               </div>
+              <p class="schilders-time-field-hint">Minimaal 15 minuten</p>
               <input id="schilders-minuten" class="schilders-time-range" type="range" min="15" max="240" step="1" value="90" data-schilders-range="minuten">
             </div>
             <div class="schilders-time-result" aria-live="polite">
@@ -451,9 +451,16 @@ def time_calculator() -> str:
                 <strong><span data-schilders-year-hours>108,0</span></strong>
               </div>
             </div>
-            <p class="schilders-time-note">
-              Dit is de tijd die je volgens jouw invoer nu besteedt aan opnames zonder opdracht.
-              Hoeveel ritten je kunt overslaan, hangt af van jouw aanvragen en beoordeling.
+            <p class="schilders-time-note" data-schilders-time-summary>
+              Je besteedt nu ±<span data-schilders-month-hours-text>9,0</span> uur per maand aan opnames zonder opdracht.
+              Ik laat je zien hoeveel daarvan je kunt overslaan.
+              <a
+                href="{DEMO_URL}"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-schilders-demo-link
+                data-demo-pos="rekentool"
+              >Open de live schildersdemo</a>
             </p>
           </div>"""
 
@@ -544,13 +551,19 @@ def content_digitale_opname() -> str:
           <figure class="schilders-shot schilders-dossier-shot">
             <picture>
               <source
-                media="(max-width: 900px)"
-                srcset="/assets/schilders/dossier-schilder-390.webp"
+                media="(max-width: 599px)"
+                srcset="/assets/schilders/dossier-schilder-v2-390.webp"
                 width="390"
                 height="1113"
               >
+              <source
+                media="(max-width: 900px)"
+                srcset="/assets/schilders/dossier-schilder-v2-780.webp"
+                width="780"
+                height="901"
+              >
               <img
-                src="/assets/schilders/dossier-schilder-1440.webp"
+                src="/assets/schilders/dossier-schilder-v2-1440.webp"
                 alt="Demo van een schildersdossier met de antwoorden van een testklant over buitenschilderwerk"
                 width="896"
                 height="1035"
@@ -569,8 +582,8 @@ def content_digitale_opname() -> str:
         </div>
         <div class="schilders-story-copy">
           <p>
-            Zet de schuifjes op jouw aantallen. Je ziet hoeveel uur per maand en per jaar je nu
-            besteedt aan opnames die geen opdracht opleveren, inclusief reistijd.
+            De schuifjes staan op een voorbeeld. Zet ze op jouw aantallen. Je ziet hoeveel uur per
+            maand en per jaar je nu besteedt aan opnames die geen opdracht opleveren, inclusief reistijd.
           </p>
 {time_calculator()}
         </div>
@@ -666,14 +679,14 @@ def form_digitale_opname() -> str:
             </label>
 
             <label>
-              Telefoonnummer
+              Telefoonnummer (niet verplicht)
               <span class="field-hint">Handig als je liever even belt of appt.</span>
               <input id="contact-phone" type="tel" name="phone" autocomplete="tel" maxlength="40">
               <span id="contact-phone-error" class="field-error" hidden></span>
             </label>
 
             <label>
-              Welke vraag mis je nu het vaakst bij een aanvraag?
+              Welke vraag mis je nu het vaakst bij een aanvraag? (niet verplicht)
               <span class="field-hint">Eén korte zin is genoeg.</span>
               <input id="contact-open_vraag" type="text" name="open_vraag" maxlength="500">
               <span id="contact-open_vraag-error" class="field-error" hidden></span>
@@ -716,6 +729,9 @@ def hero_profielbeheer() -> str:
           <div class="hero-actions ai-hero-actions">
             <a class="button primary" href="#plek-profielcheck">Check mijn plek en profiel</a>
           </div>
+          <p class="landing-hero-note landing-hero-price">
+            Profielbeheer kost €79 per maand excl. btw, all-in. Maandelijks opzegbaar.
+          </p>
           <p class="landing-hero-note">
             Gratis en vrijblijvend. Ik bekijk je Google-bedrijfsprofiel en stuur je mijn bevindingen per mail.
           </p>
@@ -724,10 +740,13 @@ def hero_profielbeheer() -> str:
         <figure class="schilders-hero-media">
           <img
             src="/assets/schilders/gbp-schilder-hero.webp"
+            srcset="/assets/schilders/gbp-schilder-hero-420.webp 420w, /assets/schilders/gbp-schilder-hero-560.webp 560w, /assets/schilders/gbp-schilder-hero.webp 780w"
+            sizes="(max-width: 900px) 92vw, 520px"
             alt="Voorbeeld: Google-bericht op een schildersbedrijfsprofiel"
             width="780"
             height="1100"
             loading="eager"
+            fetchpriority="high"
             decoding="async"
           >
           <figcaption>Voorbeeld: zo kan een Google-bericht op een schildersbedrijfsprofiel eruitzien.</figcaption>
@@ -740,9 +759,9 @@ def hero_digitale_opname() -> str:
         <div class="ai-hero-copy">
           <h1 id="schilders-title">Bekijk het schilderwerk vóór je de bus instapt</h1>
           <p>
-            Met mijn Digitale Opname stuurt je klant vooraf foto's, type schilderwerk, staat,
-            bereikbaarheid en gewenste periode via één link. Alles komt samen in één dossier per
-            aanvraag. Jij kiest: offerte voorbereiden, een extra foto vragen of gericht langsgaan.
+            Met mijn Digitale Opname stuurt je klant via één link vooraf foto's en de gewenste periode.
+            Alles komt samen in één dossier per aanvraag. Jij kiest: offerte voorbereiden, een extra
+            foto vragen of gericht langsgaan.
           </p>
           <div class="hero-actions ai-hero-actions">
             <a
@@ -756,18 +775,22 @@ def hero_digitale_opname() -> str:
             <a class="button ghost" href="#voorstel">Vraag een voorstel aan</a>
           </div>
           <p class="landing-hero-note">
-            De demo opent in een nieuw tabblad. Probeer zelf hoe je klant de opname invult. Niets
-            installeren. Voor gebruik in je bedrijf krijg je vooraf mijn schriftelijke voorstel met kosten.
+            De demo is gratis en opent in een nieuw tabblad. Probeer zelf hoe je klant de opname invult.
+            Je hoeft niets te installeren. Voor gebruik in je bedrijf krijg je vooraf mijn schriftelijke
+            voorstel met kosten.
           </p>
 {personal_inline()}
         </div>
         <figure class="schilders-hero-media">
           <img
             src="/assets/schilders/demo-klantstap-390.webp"
+            srcset="/assets/schilders/demo-klantstap-420.webp 420w, /assets/schilders/demo-klantstap-560.webp 560w, /assets/schilders/demo-klantstap-390.webp 780w"
+            sizes="(max-width: 900px) 92vw, 520px"
             alt="Keuze voor binnen- of buitenschilderwerk in de schildersdemo"
             width="780"
             height="740"
             loading="eager"
+            fetchpriority="high"
             decoding="async"
           >
           <figcaption>Mijn schildersdemo met testgegevens.</figcaption>

@@ -975,6 +975,9 @@ test('schilders offline: google.external slaat PHP-Google over; CLI export/check
         assert_true(isset($row['gclid']));
         assert_true(!isset($row['email']));
         assert_true(str_contains((string) $row['conversionAction'], '7964942340'));
+        // E8: export neemt consent.adUserData mee, gelijk aan directe upload.
+        assert_true(isset($row['consent']) && is_array($row['consent']), 'E8 export consent');
+        assert_same('GRANTED', $row['consent']['adUserData'] ?? null, 'E8 export adUserData GRANTED');
 
         $empty = schilders_offline_google_export(array_merge($config, ['enabled' => false]), false);
         assert_same([], $empty['conversions'], 'disabled zonder preview = leeg');
@@ -994,11 +997,67 @@ test('schilders offline: google.external slaat PHP-Google over; CLI export/check
         schilders_leads_revoke($config, $id, '');
         $revoked = schilders_leads_get($config, $id);
         assert_true(($revoked['ads_consent'] ?? '') === 'revoked' || ($revoked['email'] ?? '') === '');
+        $statusBeforeUploadAck = (string) ($revoked['google_status'] ?? '');
+        // L-3: uploaded-ack mag een geweigerde lead niet als uploaded markeren.
+        $ackUploadRevoked = schilders_offline_google_ack($config, $id, 'uploaded');
+        assert_true($ackUploadRevoked['ok']);
+        $afterUploadAck = schilders_leads_get($config, $id);
+        assert_true(($afterUploadAck['google_status'] ?? '') !== 'uploaded' || $statusBeforeUploadAck === 'uploaded');
+        assert_same($statusBeforeUploadAck, (string) ($afterUploadAck['google_status'] ?? ''), 'L-3: google_status ongewijzigd bij revoked+uploaded');
         $ackFail = schilders_offline_google_ack($config, $id, 'failed', 'connector_error');
         assert_true($ackFail['ok']);
         $after = schilders_leads_get($config, $id);
         assert_true(($after['email'] ?? '') === '');
         assert_true(($after['ads_consent'] ?? '') !== 'granted');
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('E8: google_export neemt consent.adUserData GRANTED mee; geweigerde leads blijven eruit', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    try {
+        $granted = schilders_leads_store_submission($config, [
+            'lead_id' => 'exporte8granted01',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'gclid' => 'gclid_export_e8',
+            'email' => 'export-e8@test.nl',
+        ]);
+        schilders_leads_mutate($config, static function (array $store) use ($granted): array {
+            $store['leads'][$granted]['status'] = 'klant';
+            $store['leads'][$granted]['waarde_excl_btw'] = 79;
+            $store['leads'][$granted]['klant_op'] = schilders_amsterdam_now();
+
+            return $store;
+        });
+
+        $denied = schilders_leads_store_submission($config, [
+            'lead_id' => 'exporte8denied0001',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'denied',
+            'gclid' => 'gclid_denied_e8',
+            'email' => 'deny-e8@test.nl',
+        ]);
+        schilders_leads_mutate($config, static function (array $store) use ($denied): array {
+            $store['leads'][$denied]['status'] = 'klant';
+            $store['leads'][$denied]['waarde_excl_btw'] = 79;
+            $store['leads'][$denied]['klant_op'] = schilders_amsterdam_now();
+            $store['leads'][$denied]['gclid'] = 'gclid_denied_e8';
+
+            return $store;
+        });
+
+        $export = schilders_offline_google_export($config, true);
+        assert_true($export['ok']);
+        $ids = array_map(static fn(array $row): string => (string) ($row['lead_id'] ?? ''), $export['conversions']);
+        assert_true(in_array($granted, $ids, true), 'granted lead in export');
+        assert_true(!in_array($denied, $ids, true), 'denied lead niet in export');
+        foreach ($export['conversions'] as $row) {
+            assert_same('GRANTED', $row['consent']['adUserData'] ?? null, 'E8 elke exportregel GRANTED');
+            assert_true(isset($row['conversionAction'], $row['conversionDateTime'], $row['conversionValue'], $row['currencyCode'], $row['orderId']), 'bestaande exportvelden intact');
+        }
     } finally {
         schilders_leads_test_rmtree($dir);
     }
@@ -1183,7 +1242,9 @@ test('script.js: click-ID via jpwc_demo_* alleen mét ads-consent; geen Broadcas
     assert_true(!str_contains($js, 'persistSchildersClickPending'), 'geen pending-schrijven');
     assert_true(!str_contains($js, 'stripSchildersClickIdsFromUrl'), 'geen gclid-URL-strip');
     assert_true(str_contains($js, 'hasJpwcAdsConsent() ? readSchildersClickBag() : {}'), 'demo-params alleen mét ads-consent');
-    assert_true(str_contains($js, 'fromDemo && hasJpwcAdsConsent()'), 'return alleen mét ads-consent');
+    // L-2: jpwc_demo_* altijd strippen; met toestemming opslaan, zonder alleen tab-geheugen.
+    assert_true(str_contains($js, 'stripSchildersDemoClickParamsFromUrl()'), 'L-2 strip bij laden');
+    assert_true(str_contains($js, 'if (fromDemo)'), 'demo-return lezen');
     assert_true(str_contains($js, 'persistSchildersClickIds'));
     assert_true(str_contains($js, 'appendSchildersUtm'));
 });
@@ -1709,10 +1770,11 @@ test('E4: synchroon head-script stript jpwc_sclk vóór GTM op beide schilderspa
     }
 });
 
-test('cache-bust: script.js overal op v=44 na E4 head-boot', static function (): void {
+test('cache-bust: script.js overal op v=45', static function (): void {
     $root = dirname(__DIR__);
     $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
-    assert_true(str_contains($build, 'SCRIPT_V = "44"'));
+    assert_true(str_contains($build, 'SCRIPT_V = "45"'));
+    assert_true(str_contains($build, 'SCHILDERS_CSS_V = "24"'));
     foreach ([
         '/index.html',
         '/schilders/eigen-aanvragen/index.html',
@@ -1720,7 +1782,7 @@ test('cache-bust: script.js overal op v=44 na E4 head-boot', static function ():
         '/404.html',
     ] as $rel) {
         $html = (string) file_get_contents($root . $rel);
-        assert_true(str_contains($html, 'script.js?v=44'), $rel . ' mist v=44');
-        assert_true(!str_contains($html, 'script.js?v=43'), $rel . ' heeft nog v=43');
+        assert_true(str_contains($html, 'script.js?v=45'), $rel . ' mist v=45');
+        assert_true(!str_contains($html, 'script.js?v=44'), $rel . ' heeft nog v=44');
     }
 });
