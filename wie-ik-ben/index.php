@@ -207,7 +207,7 @@ if (!wib_session_is_authed($_SESSION)) {
         <a href="/algemene-voorwaarden/">Algemene voorwaarden</a>
       </nav>
     </footer>
-    <script src="../script.js?v=52"></script>
+    <script src="../script.js?v=53"></script>
   </body>
 </html>
 <?php
@@ -1078,7 +1078,7 @@ if (!wib_session_is_authed($_SESSION)) {
         <a href="/algemene-voorwaarden/">Algemene voorwaarden</a>
       </nav>
     </footer>
-    <script src="../script.js?v=52"></script>
+    <script src="../script.js?v=53"></script>
     <script>
       (function () {
         var dialog = document.querySelector('.wib-lightbox');

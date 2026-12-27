@@ -1511,6 +1511,29 @@ const wireSchildersFormBannerClearance = () => {
 
   let clearanceToken = 0;
 
+  const clearanceBox = (el) => {
+    // Contactvelden zitten in <label>…<input>; rekenvelden hebben label[for].
+    // Neem label mee als die + veld in de vrije zone passen.
+    const fieldRect = el.getBoundingClientRect();
+    let top = fieldRect.top;
+    let bottom = fieldRect.bottom;
+    let labelEl = el.closest("label");
+    if (!(labelEl instanceof HTMLElement) && el.id) {
+      const byFor = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      if (byFor instanceof HTMLElement) {
+        labelEl = byFor;
+      }
+    }
+    if (labelEl instanceof HTMLElement) {
+      const labelRect = labelEl.getBoundingClientRect();
+      const head = el.closest(".schilders-time-field")?.querySelector(".schilders-time-field-head");
+      const headRect = head instanceof HTMLElement ? head.getBoundingClientRect() : labelRect;
+      top = Math.min(top, headRect.top, labelRect.top);
+      bottom = Math.max(bottom, fieldRect.bottom);
+    }
+    return { top, bottom, height: bottom - top, fieldTop: fieldRect.top, fieldBottom: fieldRect.bottom };
+  };
+
   const clearOfBanner = (el) => {
     const banner = document.querySelector(".cookie-banner");
     if (!(banner instanceof HTMLElement) || banner.hidden) {
@@ -1521,17 +1544,22 @@ const wireSchildersFormBannerClearance = () => {
       ? headerEl.getBoundingClientRect().bottom
       : 0;
     const bannerTop = banner.getBoundingClientRect().top;
-    const rect = el.getBoundingClientRect();
     const gap = 12;
     const minTop = headerBottom + gap;
     const maxBottom = bannerTop - gap;
+    const available = maxBottom - minTop;
+    const box = clearanceBox(el);
+    // Als label+veld niet passen: houd het veld zelf vrij (label mag inkorten).
+    const useBox = box.height <= available + 0.5
+      ? box
+      : { top: box.fieldTop, bottom: box.fieldBottom };
     let delta = 0;
-    if (rect.bottom > maxBottom) {
-      delta = rect.bottom - maxBottom;
+    if (useBox.bottom > maxBottom) {
+      delta = useBox.bottom - maxBottom;
     }
-    if (rect.top - delta < minTop) {
-      // Ook omhoog (negatief) als het veld onder de header ligt.
-      delta = rect.top - minTop;
+    if (useBox.top - delta < minTop) {
+      // Ook omhoog (negatief) als label/veld onder de header ligt.
+      delta = useBox.top - minTop;
     }
     if (Math.abs(delta) < 0.5) {
       return;

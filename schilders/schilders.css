@@ -23,14 +23,17 @@ body.landing-schilders .schilders-header .header-phone {
 /* Compacte cookiebanner (UX-7 / FV-2 / FV-3 / FV-4) — alleen schilderspagina's */
 body.landing-schilders {
   /* Eén bron voor bannerhoogte én scroll-margin/padding (FV-11). */
-  --schilders-banner-expanded-max: min(48svh, calc(100svh - 32px));
+  --schilders-banner-expanded-max: min(52svh, calc(100svh - 32px));
   --schilders-banner-expanded-pad: 40px;
 }
 
 @media (max-height: 700px) {
   body.landing-schilders {
-    /* Korter dan 62svh: ruimte voor formuliervelden; Noodzakelijk via scrollhint. */
-    --schilders-banner-expanded-max: min(50svh, calc(100svh - 24px));
+    /*
+     * Compact genoeg voor Meten + Advertenties + Noodzakelijk op 390×667,
+     * met ruimte boven de banner voor formulierveld + label (FV-11).
+     */
+    --schilders-banner-expanded-max: min(54svh, calc(100svh - 24px));
     --schilders-banner-expanded-pad: 36px;
   }
 }
@@ -88,24 +91,45 @@ body.landing-schilders .cookie-banner.is-expanded .cookie-banner-body {
   overscroll-behavior: contain;
 }
 
-/* Scrollhint: lege padding onder de laatste volle optie + fade (geen tekst doorsnijden). */
-body.landing-schilders .cookie-banner.is-expanded .cookie-banner-body.has-more-below .cookie-banner-options {
-  padding-bottom: 20px;
+/*
+ * Scrollhint: vaste Nederlandse tekst tussen body en knoppen + dunne scrollbar.
+ * Buiten de snap-max-height zodat de hint niet meeverdwijnt.
+ */
+body.landing-schilders .cookie-banner.is-expanded .cookie-banner-more-hint {
+  display: none;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 6px 4px 2px;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+  background: var(--paper);
 }
 
-body.landing-schilders .cookie-banner.is-expanded:has(.cookie-banner-body.has-more-below) .cookie-banner-actions::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -20px;
-  height: 20px;
-  pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--paper));
+body.landing-schilders .cookie-banner.is-expanded.has-more-below .cookie-banner-more-hint {
+  display: block;
+  border-top: 1px solid var(--line);
+}
+
+/* Geen lege flex-ruimte tussen laatste volle optie en de hint. */
+body.landing-schilders .cookie-banner.is-expanded.has-more-below .cookie-banner-body {
+  flex-grow: 0;
 }
 
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-body.has-more-below {
   scrollbar-width: thin;
+  scrollbar-color: rgba(28, 48, 42, 0.45) transparent;
+}
+
+body.landing-schilders .cookie-banner.is-expanded .cookie-banner-body.has-more-below::-webkit-scrollbar {
+  width: 6px;
+}
+
+body.landing-schilders .cookie-banner.is-expanded .cookie-banner-body.has-more-below::-webkit-scrollbar-thumb {
+  background: rgba(28, 48, 42, 0.45);
+  border-radius: 3px;
 }
 
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-options {
@@ -132,14 +156,15 @@ body.landing-schilders .cookie-banner.is-expanded .cookie-banner-actions {
 
 /*
  * UX-7 restpunt: korte intro als normale lopende zin (geen display:flex).
- * Gebalanceerde ruimte boven/onder de zin; tikvlak 44 px via ::after binnen
- * de alinea-padding (geen negatieve margin → geen dode zone door overflow).
+ * Compacte padding zodat drie opties vaker passen; tikvlak 44 px via ::after
+ * binnen de alinea-padding (geen negatieve margin → geen dode zone).
  * Meten blijft vrij van het tikvlak.
  */
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-text {
-  margin: 0 0 8px;
-  padding-top: 14px;
-  padding-bottom: 14px;
+  margin: 0 0 6px;
+  /* Compact: alle drie opties passen vaker; tikvlak blijft in padding. */
+  padding-top: 8px;
+  padding-bottom: 8px;
   line-height: 1.3;
 }
 
@@ -161,16 +186,16 @@ body.landing-schilders .cookie-banner.is-expanded .cookie-banner-text a::after {
   left: 0;
   right: 0;
   /* Onderkant in de padding-bottom; 44 px omhoog blijft in de alinea. */
-  bottom: -14px;
+  bottom: -8px;
   height: 44px;
 }
 
 body.landing-schilders .cookie-banner.is-expanded .cookie-option {
-  min-height: 40px;
-  padding: 2px 0;
+  min-height: 0;
+  padding: 1px 0;
   gap: 6px;
-  font-size: 0.82rem;
-  line-height: 1.3;
+  font-size: 0.8rem;
+  line-height: 1.25;
 }
 
 body.landing-schilders .cookie-button {
@@ -213,8 +238,8 @@ body.landing-schilders .cookie-link {
   }
 
   body.landing-schilders .cookie-banner.is-expanded .cookie-option {
-    padding: 2px 0;
-    font-size: 0.82rem;
+    padding: 1px 0;
+    font-size: 0.8rem;
     line-height: 1.25;
   }
 

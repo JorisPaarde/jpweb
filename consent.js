@@ -476,6 +476,11 @@
           optionsHtml +
         '</div>' +
       '</div>' +
+      // Hint buiten de scrollende body, vast boven de knoppen — anders verdwijnt
+      // hij mee in de snap-max-height.
+      (schildersPage
+        ? '<p class="cookie-banner-more-hint" hidden>Scroll voor meer keuzes</p>'
+        : '') +
       '<div class="cookie-banner-actions">' +
         '<button type="button" class="cookie-button" data-consent="accept">Akkoord</button>' +
         '<button type="button" class="cookie-button" data-consent="reject">Weigeren</button>' +
@@ -541,6 +546,11 @@
     var moreBelow = body.scrollHeight > body.clientHeight + 1
       && body.scrollTop + body.clientHeight < body.scrollHeight - 2;
     body.classList.toggle("has-more-below", moreBelow);
+    banner.classList.toggle("has-more-below", moreBelow);
+    var hint = banner.querySelector(".cookie-banner-more-hint");
+    if (hint) {
+      hint.hidden = !moreBelow;
+    }
   }
 
   function snapSchildersBannerBody() {
@@ -558,6 +568,11 @@
     var available = body.clientHeight;
     if (body.scrollHeight <= available + 1) {
       body.classList.remove("has-more-below");
+      banner.classList.remove("has-more-below");
+      var doneHint = banner.querySelector(".cookie-banner-more-hint");
+      if (doneHint) {
+        doneHint.hidden = true;
+      }
       return;
     }
     var options = body.querySelectorAll(".cookie-option");
@@ -575,9 +590,9 @@
       if (bottom <= available + 0.5) {
         lastFullBottom = bottom;
       } else if (top < available - 1) {
-        // Knip tussen opties; reserveer lege ruimte voor de fade (geen tekst vervagen).
-        var fadeReserve = 20;
-        var snapTo = lastFullBottom > 0 ? lastFullBottom + fadeReserve : top;
+        // Knip schoon tussen opties (geen midden-door-tekst). Hint + scrollbar
+        // maken duidelijk dat er meer is — geen onzichtbare fade in lege ruimte.
+        var snapTo = lastFullBottom > 0 ? lastFullBottom : top;
         if (snapTo > 8) {
           body.style.maxHeight = Math.ceil(Math.min(available, snapTo)) + "px";
         }
@@ -623,6 +638,11 @@
         var closedBody = banner.querySelector(".cookie-banner-body");
         if (closedBody) {
           closedBody.classList.remove("has-more-below");
+        }
+        banner.classList.remove("has-more-below");
+        var closedHint = banner.querySelector(".cookie-banner-more-hint");
+        if (closedHint) {
+          closedHint.hidden = true;
         }
       }
     }

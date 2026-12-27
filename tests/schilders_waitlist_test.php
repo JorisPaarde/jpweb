@@ -426,8 +426,16 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
         'FV-11 scroll-margin synchroon met bannerhoogte'
     );
     assert_true(
-        !preg_match('/--schilders-banner-expanded-max:\s*min\(62svh/', $schildersCss),
-        'geen 62svh-banner die formuliervelden wegdrukt'
+        str_contains($consent, 'Scroll voor meer keuzes'),
+        'zichtbare scrollhint-tekst bij overflow'
+    );
+    assert_true(
+        str_contains($schildersCss, 'cookie-banner-more-hint'),
+        'scrollhint-tekst in CSS'
+    );
+    assert_true(
+        isset($clearanceMatch[1]) && str_contains($clearanceMatch[1], 'clearanceBox'),
+        'FV-11 clearance dekt label + veld'
     );
     assert_true(
         !preg_match(
@@ -450,10 +458,10 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     );
     assert_true(
         preg_match(
-            '/cookie-banner\.is-expanded \.cookie-banner-text\s*\{[^}]*padding-top:\s*14px[^}]*padding-bottom:\s*14px/s',
+            '/cookie-banner\.is-expanded \.cookie-banner-text\s*\{[^}]*padding-top:\s*8px[^}]*padding-bottom:\s*8px/s',
             $schildersCss
         ) === 1,
-        'gebalanceerde intro-padding boven/onder'
+        'compacte intro-padding boven/onder (drie opties)'
     );
     assert_true(
         preg_match(
