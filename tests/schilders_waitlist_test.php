@@ -359,8 +359,28 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     assert_true(str_contains($js, 'wireSchildersFormBannerClearance'), 'FV-11 formulier-banner clearance');
     assert_true(str_contains($js, 'clearSchildersUtmStorage'), 'URG6-2 UTM wissen bij intrekken');
     assert_true(str_contains($consent, 'clearSchildersUtmStorage'), 'URG6-2 UTM wissen in consent.js');
+    // URG6-2: wissen alleen zonder meten én zonder ads; alleen-meten of alleen-ads behoudt UTM.
+    assert_true(
+        preg_match(
+            '/if\s*\(\s*choice\.analytics\s*\|\|\s*choice\.ads\s*\)\s*\{[\s\S]*?\}\s*else\s*\{\s*clearSchildersUtmStorage/',
+            $consent
+        ) === 1,
+        'URG6-2 clear alleen zonder meettoestemming'
+    );
+    assert_true(
+        preg_match(
+            '/if\s*\(!\(detail\s*&&\s*\(detail\.analytics\s*\|\|\s*detail\.ads\)\)\)\s*\{\s*clearSchildersUtmStorage/',
+            $js
+        ) === 1,
+        'URG6-2 script clear alleen zonder meettoestemming'
+    );
+    assert_true(str_contains($js, 'landing-schilders'), 'UTM-wiring alleen op schilderspagina\'s');
     assert_true(str_contains($consent, 'has-more-below'), 'scrollhint uitgeklapte banner');
     assert_true(str_contains($consent, 'updateSchildersBannerScrollHint'), 'scrollhint update');
+    assert_true(
+        !preg_match('/lastFullBottom\s*\+\s*peek/', $consent),
+        'geen peek door tekstregel (knip tussen opties)'
+    );
     assert_true(
         preg_match(
             '/const clearanceTarget = \(target\) => \{[\s\S]*?HTMLSelectElement[\s\S]*?HTMLTextAreaElement/',
@@ -407,6 +427,20 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     assert_true(
         str_contains($schildersCss, 'cookie-banner-text a::after'),
         'privacylink tikvlak via ::after'
+    );
+    assert_true(
+        preg_match(
+            '/cookie-banner\.is-expanded \.cookie-banner-text\s*\{[^}]*padding-top:\s*14px[^}]*padding-bottom:\s*14px/s',
+            $schildersCss
+        ) === 1,
+        'gebalanceerde intro-padding boven/onder'
+    );
+    assert_true(
+        preg_match(
+            '/body\.landing-schilders \.cookie-banner\s*\{[^}]*width:\s*min\(400px/s',
+            $schildersCss
+        ) === 1,
+        'bredere schilders-cookiebanner'
     );
     assert_true(
         str_contains($schildersCss, '.schilders-time-calculator input'),

@@ -1473,7 +1473,7 @@ const clearSchildersUtmStorage = () => {
 
 window.addEventListener("jpwc:consent", (event) => {
   const detail = event && event.detail ? event.detail : null;
-  // URG6-2: UTM-sessie wissen bij weigeren of opslaan zonder meten/ads.
+  // URG6-2: schilders-UTM wissen alleen zonder meten én zonder ads (alleen-meten/ads behoudt).
   if (!(detail && (detail.analytics || detail.ads))) {
     clearSchildersUtmStorage();
   }

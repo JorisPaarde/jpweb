@@ -196,7 +196,8 @@
     } catch (e) {}
   }
 
-  /* URG6-2: wissen bij weigeren of opslaan zonder meten/ads — niet laten staan tot tabdicht. */
+  /* URG6-2: schilders-UTM-sleutel wissen bij weigeren/opslaan zonder meten én zonder ads.
+     Alleen-meten of alleen-ads behoudt de sleutel. Key wordt alleen op /schilders/ gezet. */
   function clearSchildersUtmStorage() {
     try {
       window.sessionStorage.removeItem(SCHILDERS_UTM_STORAGE);
@@ -526,8 +527,8 @@
    * UX-7: voorkom dat de vaste knoppenrij een optieregel midden doorsnijdt.
    * Zet de bodyhoogte op de onderkant van de laatste volledig zichtbare optie
    * (knip tussen twee opties). Rest blijft bereikbaar via scroll in de body.
-   * Op korte schermen (390×667): laat een peek van de volgende optie zien en
-   * zet has-more-below zodat de fade-hint zichtbaar is.
+   * Bij overflow: knip schoon tussen twee opties (geen midden-door-tekst) en
+   * zet has-more-below voor de fade-scrollhint.
    */
   function updateSchildersBannerScrollHint() {
     if (!banner || !document.body.classList.contains("landing-schilders")) {
@@ -566,7 +567,6 @@
     }
     var bodyTop = body.getBoundingClientRect().top;
     var lastFullBottom = 0;
-    var peek = 22;
     var i;
     for (i = 0; i < options.length; i++) {
       var rect = options[i].getBoundingClientRect();
@@ -575,8 +575,8 @@
       if (bottom <= available + 0.5) {
         lastFullBottom = bottom;
       } else if (top < available - 1) {
-        // Knip tussen opties, met peek van de volgende zodat scroll duidelijk is.
-        var snapTo = lastFullBottom > 0 ? Math.min(available, lastFullBottom + peek) : top;
+        // Alleen knippen tussen opties — geen peek door een tekstregel.
+        var snapTo = lastFullBottom > 0 ? lastFullBottom : top;
         if (snapTo > 8) {
           body.style.maxHeight = Math.ceil(snapTo) + "px";
         }

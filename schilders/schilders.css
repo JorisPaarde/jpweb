@@ -25,7 +25,8 @@ body.landing-schilders .cookie-banner {
   left: 16px;
   right: auto;
   bottom: 16px;
-  width: min(320px, calc(100vw - 32px));
+  /* Op desktop iets breder (minder wrapping → Noodzakelijk past vaker). */
+  width: min(400px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   max-height: min(40svh, calc(100svh - 32px));
   overflow-x: hidden;
@@ -53,22 +54,21 @@ body.landing-schilders .cookie-banner-text a {
 /*
  * UX-7: na «Zelf kiezen» blijven Akkoord / Weigeren / Keuze opslaan vast
  * onderaan de banner. Alleen .cookie-banner-body (uitleg + vinkjes) scrollt.
- * Iets ruimere max-hoogte (48svh) zodat meer opties in één keer passen;
- * consent.js snapt de bodyhoogte zodat de knoppenrij tussen twee opties valt
- * (geen midden-door-een-regel). Op korte schermen (≤700px) iets hoger
- * zodat Noodzakelijk bereikbaarder is zonder de knoppenrij los te trekken.
+ * Ruimere max-hoogte zodat de drie opties vaker in één keer passen;
+ * consent.js snapt tussen opties (geen midden-door-een-regel). Korte
+ * schermen (≤700px) iets hoger zonder de knoppenrij los te trekken.
  */
 body.landing-schilders .cookie-banner.is-expanded {
   display: flex;
   flex-direction: column;
   overflow: hidden;
   padding-bottom: 10px;
-  max-height: min(48svh, calc(100svh - 32px));
+  max-height: min(56svh, calc(100svh - 32px));
 }
 
 @media (max-height: 700px) {
   body.landing-schilders .cookie-banner.is-expanded {
-    max-height: min(58svh, calc(100svh - 24px));
+    max-height: min(62svh, calc(100svh - 24px));
   }
 }
 
@@ -116,17 +116,15 @@ body.landing-schilders .cookie-banner.is-expanded .cookie-banner-actions {
 }
 
 /*
- * UX-7 restpunt: korte intro als normale lopende zin (geen display:flex —
- * die haalde spaties weg en zette de privacylink los op een eigen regel).
- * Tikvlak ~44 px via ::after binnen de alinea (padding-top), zonder
- * negatieve margin die buiten overflow:auto van de body viel — dat maakte
- * het bovenste deel van het tikvlak dood. Onderkant blijft vrij van Meten.
+ * UX-7 restpunt: korte intro als normale lopende zin (geen display:flex).
+ * Gebalanceerde ruimte boven/onder de zin; tikvlak 44 px via ::after binnen
+ * de alinea-padding (geen negatieve margin → geen dode zone door overflow).
+ * Meten blijft vrij van het tikvlak.
  */
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-text {
-  margin: 0 0 4px;
-  /* Ruimte vóór de tekstregel zodat het 44 px-tikvlak van de link
-     binnen de alinea blijft (overflow:auto op de body knipt anders de top af). */
-  padding-top: 28px;
+  margin: 0 0 8px;
+  padding-top: 14px;
+  padding-bottom: 14px;
   line-height: 1.3;
 }
 
@@ -147,8 +145,8 @@ body.landing-schilders .cookie-banner.is-expanded .cookie-banner-text a::after {
   position: absolute;
   left: 0;
   right: 0;
-  /* Onderkant ±2 px onder de tekst (Meten blijft vrij); 44 px omhoog in padding-top. */
-  bottom: -2px;
+  /* Onderkant in de padding-bottom; 44 px omhoog blijft in de alinea. */
+  bottom: -14px;
   height: 44px;
 }
 
