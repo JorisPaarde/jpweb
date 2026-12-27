@@ -1463,8 +1463,20 @@ const wireSchildersUtmLinks = () => {
   }, true);
 };
 
+const clearSchildersUtmStorage = () => {
+  try {
+    window.sessionStorage.removeItem(SCHILDERS_UTM_STORAGE);
+  } catch {
+    // sessionStorage kan geblokkeerd zijn.
+  }
+};
+
 window.addEventListener("jpwc:consent", (event) => {
   const detail = event && event.detail ? event.detail : null;
+  // URG6-2: UTM-sessie wissen bij weigeren of opslaan zonder meten/ads.
+  if (!(detail && (detail.analytics || detail.ads))) {
+    clearSchildersUtmStorage();
+  }
   if (detail && detail.ads) {
     // Na akkoord: tab-geheugen → localStorage; formuliervelden; demolinks bijwerken.
     // E4: click-ID's pas nu naar de serverlead (revoke_token vereist).
@@ -1487,17 +1499,13 @@ window.addEventListener("jpwc:consent", (event) => {
 wireSchildersUtmLinks();
 
 /**
- * Houd formuliervelden, privacyvak en verzendknop vrij van de cookiebanner
- * (schilderspagina's). Alleen bij focusin — geen IntersectionObserver (die
- * duwde omhoog-scroll terug). Corrigeert alleen als het element echt bedekt is.
+ * Houd gefocuste velden vrij van de cookiebanner (schilderspagina's):
+ * contactformulier én rekenvelden erbuiten. Alleen bij focusin — geen
+ * IntersectionObserver (die duwde omhoog-scroll terug). Corrigeert alleen
+ * als het element echt bedekt is.
  */
 const wireSchildersFormBannerClearance = () => {
   if (!document.body.classList.contains("landing-schilders")) {
-    return;
-  }
-
-  const form = document.querySelector('.contact-form[data-form="schilders-voorrang"]');
-  if (!(form instanceof HTMLFormElement)) {
     return;
   }
 
@@ -1523,17 +1531,22 @@ const wireSchildersFormBannerClearance = () => {
     if (topAfter < minTop) {
       delta -= minTop - topAfter;
     }
-    if (delta === 0) {
+    if (delta <= 0) {
       return;
     }
+    // Afronden omhoog: smooth scroll kan anders ~0,1 px tekort komen.
     window.scrollBy({
-      top: delta,
+      top: Math.ceil(delta),
       behavior: reduceMotionQuery.matches ? "auto" : "smooth",
     });
   };
 
   const clearanceTarget = (target) => {
     if (!(target instanceof HTMLElement)) {
+      return null;
+    }
+    // Banner-eigen focus (Meten/Advertenties) mag de pagina niet scrollen.
+    if (target.closest(".cookie-banner")) {
       return null;
     }
     const consent = target.closest(".form-consent");
@@ -1559,7 +1572,7 @@ const wireSchildersFormBannerClearance = () => {
     return null;
   };
 
-  form.addEventListener("focusin", (event) => {
+  document.addEventListener("focusin", (event) => {
     const wrap = clearanceTarget(event.target);
     if (wrap instanceof HTMLElement) {
       window.requestAnimationFrame(() => clearOfBanner(wrap));

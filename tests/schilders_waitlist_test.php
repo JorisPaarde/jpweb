@@ -357,6 +357,10 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     assert_true(str_contains($consent, 'landing-schilders'), 'cookiebanner-aanpassingen alleen op schilders');
     assert_true(str_contains($consent, 'snapSchildersBannerBody'), 'UX-7 snap knoppenrij tussen opties');
     assert_true(str_contains($js, 'wireSchildersFormBannerClearance'), 'FV-11 formulier-banner clearance');
+    assert_true(str_contains($js, 'clearSchildersUtmStorage'), 'URG6-2 UTM wissen bij intrekken');
+    assert_true(str_contains($consent, 'clearSchildersUtmStorage'), 'URG6-2 UTM wissen in consent.js');
+    assert_true(str_contains($consent, 'has-more-below'), 'scrollhint uitgeklapte banner');
+    assert_true(str_contains($consent, 'updateSchildersBannerScrollHint'), 'scrollhint update');
     assert_true(
         preg_match(
             '/const clearanceTarget = \(target\) => \{[\s\S]*?HTMLSelectElement[\s\S]*?HTMLTextAreaElement/',
@@ -376,6 +380,14 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
         isset($clearanceMatch[1]) && !str_contains($clearanceMatch[1], 'new IntersectionObserver'),
         'FV-11 geen IntersectionObserver in clearance'
     );
+    assert_true(
+        isset($clearanceMatch[1]) && str_contains($clearanceMatch[1], 'document.addEventListener("focusin"'),
+        'clearance ook buiten contactformulier (rekenvelden)'
+    );
+    assert_true(
+        isset($clearanceMatch[1]) && str_contains($clearanceMatch[1], 'cookie-banner'),
+        'clearance negeert banner-eigen focus'
+    );
     $schildersCss = (string) file_get_contents(dirname(__DIR__) . '/schilders/schilders.css');
     assert_true(
         !preg_match(
@@ -383,6 +395,22 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
             $schildersCss
         ),
         'UX-7 intro geen display:flex (spaties/regelbreuk)'
+    );
+    assert_true(str_contains($schildersCss, 'has-more-below'), 'scrollhint fade in CSS');
+    assert_true(
+        !preg_match(
+            '/cookie-banner\.is-expanded \.cookie-banner-text a\s*\{[^}]*margin:\s*-14px/',
+            $schildersCss
+        ),
+        'privacylink zonder negatieve margin (dode tikzone)'
+    );
+    assert_true(
+        str_contains($schildersCss, 'cookie-banner-text a::after'),
+        'privacylink tikvlak via ::after'
+    );
+    assert_true(
+        str_contains($schildersCss, '.schilders-time-calculator input'),
+        'scroll-margin rekenvelden t.o.v. banner'
     );
     assert_true(str_contains($js, 'fillSchildersUtmFields'), 'utm');
     assert_true(str_contains($js, 'SCHILDERS_UTM_STORAGE'), 'utm sessionStorage');

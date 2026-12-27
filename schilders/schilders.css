@@ -55,7 +55,8 @@ body.landing-schilders .cookie-banner-text a {
  * onderaan de banner. Alleen .cookie-banner-body (uitleg + vinkjes) scrollt.
  * Iets ruimere max-hoogte (48svh) zodat meer opties in één keer passen;
  * consent.js snapt de bodyhoogte zodat de knoppenrij tussen twee opties valt
- * (geen midden-door-een-regel).
+ * (geen midden-door-een-regel). Op korte schermen (≤700px) iets hoger
+ * zodat Noodzakelijk bereikbaarder is zonder de knoppenrij los te trekken.
  */
 body.landing-schilders .cookie-banner.is-expanded {
   display: flex;
@@ -65,12 +66,31 @@ body.landing-schilders .cookie-banner.is-expanded {
   max-height: min(48svh, calc(100svh - 32px));
 }
 
+@media (max-height: 700px) {
+  body.landing-schilders .cookie-banner.is-expanded {
+    max-height: min(58svh, calc(100svh - 24px));
+  }
+}
+
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-body {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* Scrollhint: fade net boven de vaste knoppenrij als er nog opties onder staan. */
+body.landing-schilders .cookie-banner.is-expanded:has(.cookie-banner-body.has-more-below) .cookie-banner-actions::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -28px;
+  height: 28px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--paper));
 }
 
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-options {
@@ -98,23 +118,38 @@ body.landing-schilders .cookie-banner.is-expanded .cookie-banner-actions {
 /*
  * UX-7 restpunt: korte intro als normale lopende zin (geen display:flex —
  * die haalde spaties weg en zette de privacylink los op een eigen regel).
- * Tikvlak ~44 px via verticale padding; geen horizontale padding (anders
- * ruimte vóór de punt); onderkant niet inkorten zodat Meten vrij blijft.
+ * Tikvlak ~44 px via ::after binnen de alinea (padding-top), zonder
+ * negatieve margin die buiten overflow:auto van de body viel — dat maakte
+ * het bovenste deel van het tikvlak dood. Onderkant blijft vrij van Meten.
  */
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-text {
   margin: 0 0 4px;
+  /* Ruimte vóór de tekstregel zodat het 44 px-tikvlak van de link
+     binnen de alinea blijft (overflow:auto op de body knipt anders de top af). */
+  padding-top: 28px;
   line-height: 1.3;
 }
 
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-text a {
+  position: relative;
+  z-index: 1;
   display: inline-block;
   min-height: 0;
-  padding: 14px 0;
-  margin: -14px 0 0;
+  padding: 0;
+  margin: 0;
   line-height: 1.3;
   box-sizing: border-box;
   vertical-align: baseline;
-  /* Hit area ≈ 14 + ~17 + 14 = 45 px; layout-onderkant blijft op de tekstregel. */
+}
+
+body.landing-schilders .cookie-banner.is-expanded .cookie-banner-text a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* Onderkant ±2 px onder de tekst (Meten blijft vrij); 44 px omhoog in padding-top. */
+  bottom: -2px;
+  height: 44px;
 }
 
 body.landing-schilders .cookie-banner.is-expanded .cookie-option {
@@ -812,7 +847,8 @@ body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form label,
 body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-fieldset,
 body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-consent,
 body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form button[type="submit"],
-body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-after-submit {
+body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-after-submit,
+body.landing-schilders:has(.cookie-banner:not([hidden])) .schilders-time-calculator input {
   scroll-margin-bottom: calc(240px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -820,7 +856,8 @@ body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-fo
 body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-form .form-fieldset,
 body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-form .form-consent,
 body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-form button[type="submit"],
-body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-form .form-after-submit {
+body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-form .form-after-submit,
+body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .schilders-time-calculator input {
   scroll-margin-bottom: calc(min(40svh, calc(100svh - 32px)) + 40px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -844,7 +881,8 @@ body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-fo
   body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-fieldset,
   body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-consent,
   body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form button[type="submit"],
-  body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-after-submit {
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-after-submit,
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .schilders-time-calculator input {
     scroll-margin-bottom: calc(260px + env(safe-area-inset-bottom, 0px));
   }
 
@@ -852,7 +890,8 @@ body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-fo
   body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-form .form-fieldset,
   body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-form .form-consent,
   body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-form button[type="submit"],
-  body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-form .form-after-submit {
+  body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .contact-form .form-after-submit,
+  body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) .schilders-time-calculator input {
     scroll-margin-bottom: calc(min(40svh, calc(100svh - 24px)) + 36px + env(safe-area-inset-bottom, 0px));
   }
 }

@@ -196,6 +196,13 @@
     } catch (e) {}
   }
 
+  /* URG6-2: wissen bij weigeren of opslaan zonder meten/ads — niet laten staan tot tabdicht. */
+  function clearSchildersUtmStorage() {
+    try {
+      window.sessionStorage.removeItem(SCHILDERS_UTM_STORAGE);
+    } catch (e) {}
+  }
+
   function pushContactSuccess(payload) {
     if (!conversionEvents) {
       return false;
@@ -273,6 +280,7 @@
       loadMaps();
       tryFirePending();
     } else {
+      clearSchildersUtmStorage();
       abandonPendingConversion();
     }
     return choice;
@@ -518,7 +526,22 @@
    * UX-7: voorkom dat de vaste knoppenrij een optieregel midden doorsnijdt.
    * Zet de bodyhoogte op de onderkant van de laatste volledig zichtbare optie
    * (knip tussen twee opties). Rest blijft bereikbaar via scroll in de body.
+   * Op korte schermen (390×667): laat een peek van de volgende optie zien en
+   * zet has-more-below zodat de fade-hint zichtbaar is.
    */
+  function updateSchildersBannerScrollHint() {
+    if (!banner || !document.body.classList.contains("landing-schilders")) {
+      return;
+    }
+    var body = banner.querySelector(".cookie-banner-body");
+    if (!body) {
+      return;
+    }
+    var moreBelow = body.scrollHeight > body.clientHeight + 1
+      && body.scrollTop + body.clientHeight < body.scrollHeight - 2;
+    body.classList.toggle("has-more-below", moreBelow);
+  }
+
   function snapSchildersBannerBody() {
     if (!banner || banner.hidden || !banner.classList.contains("is-expanded")) {
       return;
@@ -533,14 +556,17 @@
     body.style.maxHeight = "";
     var available = body.clientHeight;
     if (body.scrollHeight <= available + 1) {
+      body.classList.remove("has-more-below");
       return;
     }
     var options = body.querySelectorAll(".cookie-option");
     if (!options.length) {
+      updateSchildersBannerScrollHint();
       return;
     }
     var bodyTop = body.getBoundingClientRect().top;
     var lastFullBottom = 0;
+    var peek = 22;
     var i;
     for (i = 0; i < options.length; i++) {
       var rect = options[i].getBoundingClientRect();
@@ -549,15 +575,18 @@
       if (bottom <= available + 0.5) {
         lastFullBottom = bottom;
       } else if (top < available - 1) {
-        var snapTo = lastFullBottom > 0 ? lastFullBottom : top;
+        // Knip tussen opties, met peek van de volgende zodat scroll duidelijk is.
+        var snapTo = lastFullBottom > 0 ? Math.min(available, lastFullBottom + peek) : top;
         if (snapTo > 8) {
           body.style.maxHeight = Math.ceil(snapTo) + "px";
         }
+        updateSchildersBannerScrollHint();
         return;
       } else {
         break;
       }
     }
+    updateSchildersBannerScrollHint();
   }
 
   function scheduleSchildersBannerSnap() {
@@ -583,8 +612,17 @@
       }
       if (open) {
         scheduleSchildersBannerSnap();
+        var bodyEl = banner.querySelector(".cookie-banner-body");
+        if (bodyEl && !bodyEl.dataset.scrollHintBound) {
+          bodyEl.dataset.scrollHintBound = "1";
+          bodyEl.addEventListener("scroll", updateSchildersBannerScrollHint, { passive: true });
+        }
       } else {
         clearSchildersBannerSnap();
+        var closedBody = banner.querySelector(".cookie-banner-body");
+        if (closedBody) {
+          closedBody.classList.remove("has-more-below");
+        }
       }
     }
   }
