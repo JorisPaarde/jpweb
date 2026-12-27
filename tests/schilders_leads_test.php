@@ -68,8 +68,10 @@ function schilders_leads_test_rmtree(string $dir): void
 test('schilders config: Google Ads API-versie is configureerbaar en standaard v26', static function (): void {
     $defaults = schilders_ads_default_config();
     assert_same('v26', $defaults['google']['api_version']);
+    assert_same(false, $defaults['google']['external'] ?? true);
     $example = (string) file_get_contents(dirname(__DIR__) . '/config-examples/schilders-ads-config.php');
     assert_true(str_contains($example, "'api_version' => 'v26'"));
+    assert_true(str_contains($example, "'external' => false"));
     assert_true(!str_contains($example, "'api_version' => 'v18'"));
     assert_same(false, $defaults['enabled']);
     assert_same(true, $defaults['dry_run']);
@@ -692,6 +694,14 @@ test('schilders offline: Meta events_received=0 faalt; ouder dan 7 dagen overges
             ->modify('-10 days')
             ->format('Y-m-d\TH:i:sP');
         schilders_leads_mark_klant($config, $idOld, 20.0, $oldDate);
+        // Ontvangst/klik ook in het verleden (anders tilt conversietijd-correctie naar "nu").
+        schilders_leads_mutate($config, static function (array $store) use ($idOld, $oldDate): array {
+            $store['leads'][$idOld]['ontvangen_op'] = $oldDate;
+            $store['leads'][$idOld]['click_ts'] = $oldDate;
+            $store['leads'][$idOld]['klant_op'] = $oldDate;
+
+            return $store;
+        });
 
         $called = 0;
         $httpNone = static function () use (&$called): array {
@@ -715,16 +725,33 @@ test('schilders offline: Meta events_received=0 faalt; ouder dan 7 dagen overges
     }
 });
 
-test('schilders offline: Rompslomp-waarde excl. btw; Profielbeheer eerste maand €79', static function (): void {
-    $qSimple = [
+test('schilders offline: Rompslomp-waarde excl. btw; Profielbeheer eerste maand (M1/M2/M3)', static function (): void {
+    // M1: unit 79, regeltotaal 39,50 → korting telt (39,50), niet unit 79.
+    $qM1 = [
         'invoice_lines' => [
-            ['description' => 'Profielbeheer schilders', 'price_without_vat' => '79.00'],
+            [
+                'description' => 'Profielbeheer',
+                'price_per_unit' => '79.00',
+                'quantity' => 1,
+                'price_without_vat' => '39.50',
+            ],
         ],
     ];
-    assert_true(abs(schilders_rompslomp_quotation_value($qSimple) - 79.0) < 0.001);
+    assert_true(abs(schilders_rompslomp_quotation_value($qM1) - 39.5) < 0.001, 'M1 korting');
 
-    $qYear = [
+    // M2: Profielbeheer 79 + website 1400 → 1479.
+    $qM2 = [
         'invoice_lines' => [
+            ['description' => 'Profielbeheer', 'price_without_vat' => '79.00'],
+            ['description' => 'Website schilders', 'price_without_vat' => '1400.00'],
+        ],
+    ];
+    assert_true(abs(schilders_rompslomp_quotation_value($qM2) - 1479.0) < 0.001, 'M2 som');
+
+    // M3: Digitale Opname 1490 + Profielbeheer 12×79 → 1569.
+    $qM3 = [
+        'invoice_lines' => [
+            ['description' => 'Digitale Opname schilders', 'price_without_vat' => '1490.00'],
             [
                 'description' => 'Profielbeheer',
                 'price_per_unit' => '79.00',
@@ -733,10 +760,7 @@ test('schilders offline: Rompslomp-waarde excl. btw; Profielbeheer eerste maand 
             ],
         ],
     ];
-    assert_true(
-        abs(schilders_rompslomp_quotation_value($qYear) - 79.0) < 0.001,
-        'maandelijks opzegbaar: eerste maand / unit, niet 12×'
-    );
+    assert_true(abs(schilders_rompslomp_quotation_value($qM3) - 1569.0) < 0.001, 'M3 DO + eerste maand');
 
     $qUnitOnly = [
         'invoice_lines' => [
@@ -771,6 +795,195 @@ test('schilders offline: Rompslomp-waarde excl. btw; Profielbeheer eerste maand 
         abs(schilders_rompslomp_quotation_value($qNoQty) - 79.0) < 0.001,
         '948 zonder quantity → eerste maand €79'
     );
+
+    // Alleen primaire description; terloopse vermelding in extended telt niet als Profielbeheer.
+    $qExtended = [
+        'invoice_lines' => [
+            [
+                'description' => 'Website redesign',
+                'extended_description' => 'Inclusief Profielbeheer-setup',
+                'price_without_vat' => '900.00',
+            ],
+        ],
+    ];
+    assert_true(abs(schilders_rompslomp_quotation_value($qExtended) - 900.0) < 0.001, 'extended geen Profielbeheer');
+
+    // Aparte kortingsregel telt mee; som nooit negatief.
+    $qDiscount = [
+        'invoice_lines' => [
+            ['description' => 'Website', 'price_without_vat' => '100'],
+            ['description' => 'Korting intro', 'price_without_vat' => '-30'],
+        ],
+    ];
+    assert_true(abs(schilders_rompslomp_quotation_value($qDiscount) - 70.0) < 0.001, 'kortingsregel');
+
+    $qNeg = [
+        'invoice_lines' => [
+            ['description' => 'Correctie', 'price_without_vat' => '-50'],
+        ],
+    ];
+    assert_true(abs(schilders_rompslomp_quotation_value($qNeg) - 0.0) < 0.001, 'nooit negatief');
+
+    $qZero = [
+        'invoice_lines' => [
+            ['description' => 'Profielbeheer', 'price_without_vat' => '0', 'price_per_unit' => '0'],
+        ],
+    ];
+    assert_true(abs(schilders_rompslomp_quotation_value($qZero) - 0.0) < 0.001, 'echt 0 blijft 0');
+});
+
+test('schilders offline: conversietijd na klik/lead, nooit in de toekomst', static function (): void {
+    $tz = new DateTimeZone('Europe/Amsterdam');
+    $now = new DateTimeImmutable('now', $tz);
+    $click = $now->modify('-3 hours');
+    $received = $now->modify('-2 hours');
+    $noonSameDay = new DateTimeImmutable($received->format('Y-m-d') . ' 12:00:00', $tz);
+    // Noon ligt vóór de middagklik → moet omhoog naar ná de lead.
+    assert_true($noonSameDay < $received, 'testdata: noon vóór lead');
+
+    $lead = [
+        'click_ts' => $click->format('Y-m-d\TH:i:sP'),
+        'ontvangen_op' => $received->format('Y-m-d\TH:i:sP'),
+    ];
+    $q = ['date' => $received->format('Y-m-d')];
+    $dt = schilders_rompslomp_quotation_datetime($q, $lead);
+    $ts = strtotime($dt);
+    assert_true($ts !== false);
+    assert_true($ts > $received->getTimestamp(), 'na lead');
+    assert_true($ts <= time() + 2, 'niet in de toekomst');
+
+    $effective = schilders_offline_effective_conversion_time([
+        'klant_op' => $noonSameDay->format('Y-m-d\TH:i:sP'),
+        'click_ts' => $click->format('Y-m-d\TH:i:sP'),
+        'ontvangen_op' => $received->format('Y-m-d\TH:i:sP'),
+    ]);
+    assert_true(strtotime($effective) > $received->getTimestamp());
+    assert_true(strtotime($effective) <= time() + 2);
+});
+
+test('schilders offline: google_error en meta_error blijven gescheiden', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    $config['enabled'] = true;
+    $config['dry_run'] = false;
+    $config['google']['developer_token'] = 'tok';
+    $config['google']['oauth_client_id'] = 'cid';
+    $config['google']['oauth_client_secret'] = 'sec';
+    $config['google']['oauth_refresh_token'] = 'ref';
+    $config['meta']['access_token'] = 'meta-tok';
+    try {
+        $id = schilders_leads_store_submission($config, [
+            'lead_id' => 'err0000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'gclid' => 'GclidErrTest0001',
+            'fbc' => 'fb.1.1.xxx',
+            'email' => 'err@test.nl',
+        ]);
+        assert_true(is_string($id) && $id !== '');
+        schilders_leads_mutate($config, static function (array $store) use ($id): array {
+            $store['leads'][$id]['status'] = 'klant';
+            $store['leads'][$id]['waarde_excl_btw'] = 79;
+            $store['leads'][$id]['klant_op'] = schilders_amsterdam_now();
+
+            return $store;
+        });
+
+        $http = static function (string $method, string $url, array $headers, ?string $body): array {
+            if (str_contains($url, 'oauth2.googleapis.com')) {
+                return ['status' => 200, 'body' => '{"access_token":"at"}'];
+            }
+            if (str_contains($url, 'googleads.googleapis.com')) {
+                return ['status' => 200, 'body' => '{}'];
+            }
+            if (str_contains($url, 'graph.facebook.com')) {
+                return ['status' => 500, 'body' => '{"error":{"message":"boom"}}'];
+            }
+
+            return ['status' => 404, 'body' => ''];
+        };
+        schilders_offline_sync($config, $http);
+        $lead = schilders_leads_get($config, $id);
+        assert_same('uploaded', $lead['google_status']);
+        assert_true(($lead['google_error'] ?? null) === null || $lead['google_error'] === '');
+        assert_same('failed', $lead['meta_status']);
+        assert_true(is_string($lead['meta_error'] ?? null) && $lead['meta_error'] !== '');
+        assert_same($lead['meta_error'], $lead['last_error'], 'last_error blijft bruikbaar');
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('schilders offline: google.external slaat PHP-Google over; CLI export/check/ack', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    $config['enabled'] = true;
+    $config['dry_run'] = false;
+    $config['google']['external'] = true;
+    $config['meta']['access_token'] = '';
+    $googleCalls = 0;
+    $http = static function (string $method, string $url) use (&$googleCalls): array {
+        if (str_contains($url, 'googleads') || str_contains($url, 'oauth2.googleapis')) {
+            $googleCalls++;
+        }
+
+        return ['status' => 200, 'body' => '{"events_received":1}'];
+    };
+    try {
+        $id = schilders_leads_store_submission($config, [
+            'lead_id' => 'ext0000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'gclid' => 'GclidExtTest0001',
+            'email' => 'ext@test.nl',
+            'click_ts' => (new DateTimeImmutable('-1 day'))->format('Y-m-d\TH:i:sP'),
+        ]);
+        schilders_leads_mutate($config, static function (array $store) use ($id): array {
+            $store['leads'][$id]['status'] = 'klant';
+            $store['leads'][$id]['waarde_excl_btw'] = 79;
+            $store['leads'][$id]['klant_op'] = schilders_amsterdam_now();
+
+            return $store;
+        });
+        $report = schilders_offline_sync($config, $http);
+        assert_same(0, $googleCalls, 'geen Google HTTP bij external');
+        assert_true($report['google_skipped'] >= 1);
+
+        $preview = schilders_offline_google_export($config, true);
+        assert_true($preview['ok']);
+        assert_true(count($preview['conversions']) >= 1);
+        $row = $preview['conversions'][0];
+        assert_same($id, $row['lead_id']);
+        assert_true(isset($row['gclid']));
+        assert_true(!isset($row['email']));
+        assert_true(str_contains((string) $row['conversionAction'], '7964942340'));
+
+        $empty = schilders_offline_google_export(array_merge($config, ['enabled' => false]), false);
+        assert_same([], $empty['conversions'], 'disabled zonder preview = leeg');
+
+        $check = schilders_offline_google_check($config, $id);
+        assert_true($check['ok'] && $check['allowed']);
+
+        $ack = schilders_offline_google_ack($config, $id, 'uploaded');
+        assert_true($ack['ok']);
+        assert_same('uploaded', schilders_leads_get($config, $id)['google_status']);
+
+        // Idempotent.
+        $ack2 = schilders_offline_google_ack($config, $id, 'uploaded');
+        assert_true($ack2['ok']);
+
+        // Ingetrokken: ack zet geen toestemming terug.
+        schilders_leads_revoke($config, $id, '');
+        $revoked = schilders_leads_get($config, $id);
+        assert_true(($revoked['ads_consent'] ?? '') === 'revoked' || ($revoked['email'] ?? '') === '');
+        $ackFail = schilders_offline_google_ack($config, $id, 'failed', 'connector_error');
+        assert_true($ackFail['ok']);
+        $after = schilders_leads_get($config, $id);
+        assert_true(($after['email'] ?? '') === '');
+        assert_true(($after['ads_consent'] ?? '') !== 'granted');
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
 });
 
 test('schilders offline: zonder ads consent geen upload', static function (): void {
@@ -835,13 +1048,18 @@ test('schilders offline: disabled sync uploadt niets', static function (): void 
     }
 });
 
-test('schilders CLI: revoke en delete acties bestaan', static function (): void {
+test('schilders CLI: revoke, delete en google_export/check/ack; HTTP weigert CLI-only', static function (): void {
     $src = (string) file_get_contents(dirname(__DIR__) . '/api/schilders-offline.php');
     assert_true(str_contains($src, 'revoke --lead='));
     assert_true(str_contains($src, 'revoke --email='));
     assert_true(str_contains($src, 'delete --lead='));
     assert_true(str_contains($src, 'browser_revoke'));
     assert_true(str_contains($src, 'schilders_leads_revoke_with_token'));
+    assert_true(str_contains($src, 'google_export'));
+    assert_true(str_contains($src, 'google_check'));
+    assert_true(str_contains($src, 'google_ack'));
+    assert_true(str_contains($src, 'cli_only'));
+    assert_true(str_contains($src, 'SCHILDERS_OFFLINE_CLI_ONLY_ACTIONS'));
 });
 
 test('schilders leads: safe summary bevat geen e-mail of click-ID', static function (): void {
@@ -929,21 +1147,26 @@ test('script.js: click-ID opslag alleen met advertentietoestemming; browser-revo
     assert_true(str_contains($js, 'data-schilders-revoke-token'));
 });
 
-test('script.js: click-ID demobridge via BroadcastChannel; geen opslag vóór ads-consent; URL blijft', static function (): void {
+test('script.js: click-ID via jpwc_demo_*; geen BroadcastChannel-deling; URL blijft', static function (): void {
     $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
-    assert_true(str_contains($js, 'BroadcastChannel'), 'BroadcastChannel voor demotab');
-    assert_true(str_contains($js, 'jpwc_schilders_click_v1'), 'kanaalnaam');
-    assert_true(str_contains($js, 'requestSchildersClickFromOtherTabs'), 'vraag andere tabs');
+    assert_true(str_contains($js, 'jpwc_demo_gclid'), 'demolink-param');
+    assert_true(str_contains($js, 'jpwc_demo_click_ts'), 'kliktijd-param');
+    assert_true(str_contains($js, 'syncSchildersDemoLinks'), 'demolink bijwerken');
+    assert_true(str_contains($js, 'applySchildersDemoClickParams'));
+    assert_true(str_contains($js, 'readSchildersClickFromDemoReturn'));
+    assert_true(str_contains($js, 'wireSchildersClickClearChannel'), 'alleen cleared-kanaal');
+    assert_true(str_contains($js, 'BroadcastChannel'), 'cleared via BroadcastChannel');
+    assert_true(!str_contains($js, 'requestSchildersClickFromOtherTabs'), 'geen ID-deling');
+    assert_true(!str_contains($js, 'type === "request"'), 'geen request-berichten');
+    assert_true(!str_contains($js, '__jpwcSchildersClick'), 'geen productietesthaak');
     assert_true(str_contains($js, 'hasJpwcAdsRefusal'), 'weigering respecteren');
     assert_true(str_contains($js, 'scrubLegacySchildersClickPending'), 'legacy pending opruimen');
-    assert_true(str_contains($js, 'URL niet strippen'), 'landings-URL blijft voor Ads/GA4/Meta');
+    assert_true(str_contains($js, 'Oorspronkelijke gclid'), 'landings-URL blijft');
     assert_true(!str_contains($js, 'persistSchildersClickPending'), 'geen pending-schrijven');
-    assert_true(!str_contains($js, 'stripSchildersClickIdsFromUrl'), 'geen URL-strip');
-    // Vaste opslag alleen met ads-consent.
+    assert_true(!str_contains($js, 'stripSchildersClickIdsFromUrl'), 'geen gclid-URL-strip');
     assert_true(str_contains($js, 'if (!hasJpwcAdsConsent())'));
     assert_true(str_contains($js, 'persistSchildersClickIds'));
     assert_true(str_contains($js, 'appendSchildersUtm'));
-    assert_true(!str_contains($js, 'appendSchildersClick'));
 });
 
 test('consent.js: jpwc:consent event voor click-ID sync', static function (): void {

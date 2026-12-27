@@ -2,6 +2,8 @@ name: Schilders offline sync
 
 # Dagelijkse sync zonder cPanel-cron: SSH naar productie en draai de PHP CLI.
 # Standaard disabled/dry-run via $HOME/private/schilders-ads-config.php.
+# Bij google.external=true uploadt sync niet naar Google; gebruik CLI
+# google_export / google_check / google_ack voor de externe connector.
 # Geen secrets in logs; rapport bevat geen e-mail of click-ID's.
 
 on:
