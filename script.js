@@ -322,18 +322,26 @@ const SCHILDERS_UTM_STORAGE = "jpwc_schilders_utm";
 const JPWC_CONSENT_STORAGE = "jpwc_consent";
 const JPWC_CONSENT_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 
-const hasJpwcAnalyticsConsent = () => {
+const readJpwcConsentChoice = () => {
   try {
     const choice = JSON.parse(window.localStorage.getItem(JPWC_CONSENT_STORAGE) || "null");
-    return !!(
+    if (
       choice
       && choice.v === 1
-      && choice.analytics
       && Date.now() - choice.ts < JPWC_CONSENT_MAX_AGE_MS
-    );
+    ) {
+      return choice;
+    }
   } catch {
-    return false;
+    // Geen bruikbare cookiekeuze.
   }
+  return null;
+};
+
+/** Meten of advertenties: nodig voor UTM-sessie, demoklik en (via consent.js) leadconversie. */
+const hasJpwcMeasurementConsent = () => {
+  const choice = readJpwcConsentChoice();
+  return !!(choice && (choice.analytics || choice.ads));
 };
 
 const readSchildersUtmBag = () => {
@@ -349,9 +357,9 @@ const readSchildersUtmBag = () => {
   });
 
   // UTM via de URL altijd behouden (links, demo, formuliervelden).
-  // sessionStorage alleen met meettoestemming.
+  // sessionStorage alleen met meet- of advertentietoestemming (geen PII).
   if (hasUrl) {
-    if (hasJpwcAnalyticsConsent()) {
+    if (hasJpwcMeasurementConsent()) {
       try {
         window.sessionStorage.setItem(SCHILDERS_UTM_STORAGE, JSON.stringify(fromUrl));
       } catch {
@@ -361,7 +369,7 @@ const readSchildersUtmBag = () => {
     return fromUrl;
   }
 
-  if (!hasJpwcAnalyticsConsent()) {
+  if (!hasJpwcMeasurementConsent()) {
     return {};
   }
 
@@ -438,13 +446,15 @@ const wireSchildersUtmLinks = () => {
     }
     link.href = appendSchildersUtm(link.getAttribute("href") || link.href, utm);
     link.addEventListener("click", () => {
-      if (!hasJpwcAnalyticsConsent()) {
+      if (!hasJpwcMeasurementConsent()) {
         return;
       }
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({
         event: "schilders_demo_click",
         positie: link.dataset.demoPos || "onbekend",
+        form_page: window.location.pathname,
+        pijnpunt: document.body.dataset.pijnpunt || "",
       });
     });
   });
@@ -1111,28 +1121,8 @@ if (contactStatus) {
       <strong>Ik heb je aanvraag ontvangen.</strong>
       <span>${successBody}</span>
     `;
-      if (contactResult === "success" && hasJpwcAnalyticsConsent()) {
-        const conversionKey = `jpwc_schilders_conv:${window.location.pathname}`;
-        let alreadyCounted = false;
-        try {
-          alreadyCounted = window.sessionStorage.getItem(conversionKey) === "1";
-          if (!alreadyCounted) {
-            window.sessionStorage.setItem(conversionKey, "1");
-          }
-        } catch {
-          alreadyCounted = false;
-        }
-        if (!alreadyCounted) {
-          // Zelfde eventnaam als overige formulieren (GTM → Ads 7920347204).
-          // pijnpunt + form_page blijven om de schildersfunnels te onderscheiden.
-          window.dataLayer = window.dataLayer || [];
-          window.dataLayer.push({
-            event: "contact_form_success",
-            pijnpunt: pijnpunt || "eigen-aanvragen",
-            form_page: window.location.pathname,
-          });
-        }
-      }
+      // Leadconversie (contact_form_success) komt uit consent.js: one-time claim
+      // via /contact.php?action=conversion + meet- of advertentietoestemming.
     } else if (isInstallatieVoorbeeld) {
       contactStatus.innerHTML = `
       <span class="form-status-icon" aria-hidden="true">✓</span>
@@ -1153,20 +1143,7 @@ if (contactStatus) {
     contactStatus.hidden = false;
     contactForm?.classList.add("has-success");
 
-    // Alleen op schilderslandings hier strippen (M6). Elders doet consent.js
-    // dat ná contact_form_success, anders mist de deferred meting de query.
-    if (document.body.classList.contains("landing-schilders")) {
-      try {
-        const clean = new URL(window.location.href);
-        if (clean.searchParams.has("contact")) {
-          clean.searchParams.delete("contact");
-          const next = `${clean.pathname}${clean.search}${clean.hash}`;
-          window.history.replaceState({}, "", next);
-        }
-      } catch {
-        // Geen harde afhankelijkheid van History API.
-      }
-    }
+    // contact-query strippen doet consent.js ná claim/toestemming (uitgestelde meting).
 
     window.requestAnimationFrame(() => {
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

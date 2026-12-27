@@ -292,8 +292,8 @@ $fields = [
         <button type="button" class="footer-cookie-link" data-cookie-settings>Cookie-instellingen</button>
       </nav>
     </footer>
-    <script src="/script.js?v=34"></script>
-    <script src="/consent.js?v=5" defer></script>
+    <script src="/script.js?v=36"></script>
+    <script src="/consent.js?v=7" defer></script>
     <script defer src="/assets/js/jpwc-meet.js" data-pagina="profielbeheer"></script>
   </body>
 </html>

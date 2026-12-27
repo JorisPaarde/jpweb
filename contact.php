@@ -6,6 +6,7 @@ require_once __DIR__ . '/lib/http.php';
 require_once __DIR__ . '/lib/normalize.php';
 
 const CONTACT_STATE_TTL = 600;
+const CONTACT_CONVERSION_TTL = 600;
 const CONTACT_ASSET_MAX_FILES = 5;
 const CONTACT_ASSET_MAX_BYTES = 3_145_728; // 3 MB per file
 
@@ -90,6 +91,57 @@ function schilders_utm_value(string $key): string
     return clean_input($key, 120);
 }
 
+/**
+ * UTM-waarden voor conversieclaim: gevalideerd, geen PII (geen e-mail/telefoonpatronen).
+ *
+ * @return array<string, string>
+ */
+function contact_utm_bag_from_values(string $source, string $medium, string $campaign, string $content, string $term): array
+{
+    $raw = [
+        'utm_source' => $source,
+        'utm_medium' => $medium,
+        'utm_campaign' => $campaign,
+        'utm_content' => $content,
+        'utm_term' => $term,
+    ];
+    $out = [];
+
+    foreach ($raw as $key => $value) {
+        $value = trim($value);
+        if ($value === '' || input_length($value) > 120) {
+            continue;
+        }
+        if (str_contains($value, '@') || str_contains($value, ' ')) {
+            continue;
+        }
+        // Geen lange cijferreeksen (telefoonachtig) in UTM.
+        if (preg_match('/\d{8,}/', $value) === 1) {
+            continue;
+        }
+        if (preg_match('/^[\p{L}\p{N}._%+\-|]+$/u', $value) !== 1) {
+            continue;
+        }
+        $out[$key] = $value;
+    }
+
+    return $out;
+}
+
+/**
+ * @return array<string, string>
+ */
+function contact_utm_from_post(): array
+{
+    return contact_utm_bag_from_values(
+        schilders_utm_value('utm_source'),
+        schilders_utm_value('utm_medium'),
+        schilders_utm_value('utm_campaign'),
+        schilders_utm_value('utm_content'),
+        schilders_utm_value('utm_term')
+    );
+}
+
 function start_form_session(): bool
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
@@ -151,6 +203,111 @@ function send_contact_state(): void
     header('Cache-Control: no-store, max-age=0');
     header('X-Content-Type-Options: nosniff');
     echo json_encode($state ?? ['values' => [], 'errors' => []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+/**
+ * Bewijs van een echte geslaagde verzending (geen honeypot, geen directe success-URL).
+ * Geen persoonsgegevens: uniek claim-id, pad, optioneel pijnpunt/UTM, tijdstip.
+ * UTM hoort bij de korte serverclaim (nodig na redirect naar ?contact=success).
+ *
+ * @param array{pijnpunt?:string, utm?:array<string, string>} $meta
+ */
+function store_contact_conversion(string $path, array $meta = []): void
+{
+    if (!start_form_session()) {
+        return;
+    }
+
+    try {
+        $id = bin2hex(random_bytes(16));
+    } catch (Throwable) {
+        $id = bin2hex(hash('sha256', uniqid((string) mt_rand(), true), true));
+    }
+
+    $entry = [
+        'id' => $id,
+        'created_at' => time(),
+        'path' => $path,
+    ];
+    $pijnpunt = isset($meta['pijnpunt']) ? (string) $meta['pijnpunt'] : '';
+    if ($pijnpunt !== '') {
+        $entry['pijnpunt'] = $pijnpunt;
+    }
+
+    $utm = isset($meta['utm']) && is_array($meta['utm']) ? $meta['utm'] : contact_utm_from_post();
+    $utmClean = contact_utm_bag_from_values(
+        (string) ($utm['utm_source'] ?? ''),
+        (string) ($utm['utm_medium'] ?? ''),
+        (string) ($utm['utm_campaign'] ?? ''),
+        (string) ($utm['utm_content'] ?? ''),
+        (string) ($utm['utm_term'] ?? '')
+    );
+    if ($utmClean !== []) {
+        $entry['utm'] = $utmClean;
+    }
+
+    $_SESSION['contact_conversion'] = $entry;
+    session_write_close();
+}
+
+/**
+ * Lees of rond af: one-time conversiebewijs voor de dataLayer.
+ * Zonder complete=1 blijft het bewijs staan (uitgestelde toestemming / herladen / retry).
+ * Met complete=1 wordt het gewist (na fire of weigering).
+ */
+function send_contact_conversion(): void
+{
+    $complete = (string) ($_GET['complete'] ?? '') === '1';
+    $payload = ['ok' => false];
+
+    if (start_form_session()) {
+        $candidate = $_SESSION['contact_conversion'] ?? null;
+
+        if (
+            is_array($candidate)
+            && isset($candidate['created_at'], $candidate['path'], $candidate['id'])
+            && is_int($candidate['created_at'])
+            && (time() - $candidate['created_at']) <= CONTACT_CONVERSION_TTL
+            && is_string($candidate['path'])
+            && $candidate['path'] !== ''
+            && is_string($candidate['id'])
+            && $candidate['id'] !== ''
+        ) {
+            $payload = [
+                'ok' => true,
+                'id' => $candidate['id'],
+                'form_page' => $candidate['path'],
+            ];
+            if (isset($candidate['pijnpunt']) && is_string($candidate['pijnpunt']) && $candidate['pijnpunt'] !== '') {
+                $payload['pijnpunt'] = $candidate['pijnpunt'];
+            }
+            if (isset($candidate['utm']) && is_array($candidate['utm'])) {
+                foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as $utmKey) {
+                    if (
+                        isset($candidate['utm'][$utmKey])
+                        && is_string($candidate['utm'][$utmKey])
+                        && $candidate['utm'][$utmKey] !== ''
+                    ) {
+                        $payload[$utmKey] = $candidate['utm'][$utmKey];
+                    }
+                }
+            }
+        } else {
+            unset($_SESSION['contact_conversion']);
+        }
+
+        if ($complete) {
+            unset($_SESSION['contact_conversion']);
+        }
+
+        session_write_close();
+    }
+
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store, max-age=0');
+    header('X-Content-Type-Options: nosniff');
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 
@@ -352,6 +509,10 @@ if ($requestMethod === 'GET' && (string) ($_GET['action'] ?? '') === 'state') {
     send_contact_state();
 }
 
+if ($requestMethod === 'GET' && (string) ($_GET['action'] ?? '') === 'conversion') {
+    send_contact_conversion();
+}
+
 if ($requestMethod !== 'POST') {
     http_response_code(405);
     header('Allow: GET, POST');
@@ -551,7 +712,15 @@ if (is_schilders_voorrang_form()) {
         contact_send_mail($safeEmail, $autoSubject, $autoBody, 'info@jpwebcreation.nl');
     }
 
-    redirect_with_status($sent ? 'success' : 'error', $returnPath);
+    if ($sent) {
+        store_contact_conversion($returnPath, [
+            'pijnpunt' => $pijnpunt,
+            'utm' => contact_utm_bag_from_values($utmSource, $utmMedium, $utmCampaign, $utmContent, $utmTerm),
+        ]);
+        redirect_with_status('success', $returnPath);
+    }
+
+    redirect_with_status('error', $returnPath);
 }
 
 if (is_installatie_voorbeeld_form()) {
@@ -679,7 +848,12 @@ if (is_installatie_voorbeeld_form()) {
     ]);
 
     $sent = contact_send_mail('info@jpwebcreation.nl', $subject, $body, $replyTo, $attachments);
-    redirect_with_status($sent ? 'success' : 'error', $returnPath);
+    if ($sent) {
+        store_contact_conversion($returnPath);
+        redirect_with_status('success', $returnPath);
+    }
+
+    redirect_with_status('error', $returnPath);
 }
 
 $name = clean_input('name', 120);
@@ -758,4 +932,9 @@ $body = implode("\n", [
 
 $sent = contact_send_mail('info@jpwebcreation.nl', $subject, $body, $safeEmail);
 
-redirect_with_status($sent ? 'success' : 'error', $returnPath);
+if ($sent) {
+    store_contact_conversion($returnPath);
+    redirect_with_status('success', $returnPath);
+}
+
+redirect_with_status('error', $returnPath);
