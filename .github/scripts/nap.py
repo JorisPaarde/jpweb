@@ -53,13 +53,13 @@ FOOTER_EXTRA = {
     ],
 }
 
-SKIP = {"assets"}
+SKIP = {"assets", "node_modules", ".git"}
 
 
 def pages():
     for p in sorted(ROOT.rglob("*.html")):
         rel = p.relative_to(ROOT)
-        if rel.parts[0] in SKIP or rel.parts[0] == ".git":
+        if any(part in SKIP for part in rel.parts):
             continue
         yield p, rel.as_posix()
 

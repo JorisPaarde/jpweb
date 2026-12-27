@@ -13,6 +13,9 @@ declare(strict_types=1);
  *   php api/schilders-offline.php revoke --lead=<id>
  *   php api/schilders-offline.php revoke --email=<adres>
  *   php api/schilders-offline.php delete --lead=<id>
+ *   php api/schilders-offline.php google_export [--preview]
+ *   php api/schilders-offline.php google_check --lead=<id>
+ *   php api/schilders-offline.php google_ack --lead=<id> --status=uploaded|failed [--error=...]
  *
  * HTTP (alleen met sync_token in private config):
  *   Authorization: Bearer <token>
@@ -24,6 +27,7 @@ declare(strict_types=1);
  * Publiek (geen sync_token; wel lead_ref + revoke_token van dezelfde browser):
  *   POST ?action=browser_revoke  body JSON: {lead_id, revoke_token}
  *
+ * google_export / google_check / google_ack zijn CLI-only (niet via HTTP).
  * Standaard disabled/dry-run via schilders-ads-config.php.
  * Geen persoonsgegevens in output.
  */
@@ -31,16 +35,33 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/lib/schilders_leads.php';
 require_once dirname(__DIR__) . '/lib/schilders_offline.php';
 
+/** @var list<string> */
+const SCHILDERS_OFFLINE_CLI_ONLY_ACTIONS = ['google_export', 'google_check', 'google_ack'];
+
 function schilders_offline_cli_args(array $argv): array
 {
-    $out = ['cmd' => $argv[1] ?? 'sync', 'lead' => '', 'waarde' => '', 'email' => ''];
+    $out = [
+        'cmd' => $argv[1] ?? 'sync',
+        'lead' => '',
+        'waarde' => '',
+        'email' => '',
+        'status' => '',
+        'error' => '',
+        'preview' => false,
+    ];
     foreach (array_slice($argv, 2) as $arg) {
-        if (str_starts_with($arg, '--lead=')) {
+        if ($arg === '--preview') {
+            $out['preview'] = true;
+        } elseif (str_starts_with($arg, '--lead=')) {
             $out['lead'] = substr($arg, 7);
         } elseif (str_starts_with($arg, '--waarde=')) {
             $out['waarde'] = substr($arg, 9);
         } elseif (str_starts_with($arg, '--email=')) {
             $out['email'] = substr($arg, 8);
+        } elseif (str_starts_with($arg, '--status=')) {
+            $out['status'] = substr($arg, 9);
+        } elseif (str_starts_with($arg, '--error=')) {
+            $out['error'] = substr($arg, 8);
         }
     }
 
@@ -143,6 +164,24 @@ function schilders_offline_run_action(string $action, array $config, array $para
         return schilders_offline_sync($config);
     }
 
+    if ($action === 'google_export') {
+        return schilders_offline_google_export($config, !empty($params['preview']));
+    }
+
+    if ($action === 'google_check') {
+        $leadId = (string) ($params['lead_id'] ?? $params['lead'] ?? '');
+
+        return schilders_offline_google_check($config, $leadId);
+    }
+
+    if ($action === 'google_ack') {
+        $leadId = (string) ($params['lead_id'] ?? $params['lead'] ?? '');
+        $status = (string) ($params['status'] ?? '');
+        $error = isset($params['error']) ? (string) $params['error'] : null;
+
+        return schilders_offline_google_ack($config, $leadId, $status, $error);
+    }
+
     return ['ok' => false, 'error' => 'unknown_action'];
 }
 
@@ -163,10 +202,13 @@ if (PHP_SAPI === 'cli') {
         'lead_id' => $args['lead'],
         'waarde_excl_btw' => $args['waarde'],
         'email' => $args['email'],
+        'status' => $args['status'],
+        'error' => $args['error'],
+        'preview' => $args['preview'],
     ];
     $result = schilders_offline_run_action((string) $args['cmd'], $config, $params);
     echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . "\n";
-    exit(!empty($result['ok']) || isset($result['enabled']) ? 0 : 1);
+    exit(!empty($result['ok']) || isset($result['enabled']) || isset($result['conversions']) ? 0 : 1);
 }
 
 // HTTP
@@ -186,6 +228,11 @@ if ($action === '' && isset($body['action'])) {
 }
 if ($action === '') {
     $action = 'status';
+}
+
+// CLI-only acties nooit via HTTP, ook niet met sync_token.
+if (in_array($action, SCHILDERS_OFFLINE_CLI_ONLY_ACTIONS, true)) {
+    schilders_offline_json(['ok' => false, 'error' => 'cli_only'], 403);
 }
 
 // Publieke browser-revoke: alleen met lead_id + revoke_token, geen sync_token.

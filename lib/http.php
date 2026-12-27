@@ -163,6 +163,8 @@ function ai_scan_quic_cloud_signal(string $remote, ?int $now = null): void
 {
     $marker = ai_scan_quic_cloud_dir() . '/quic-cloud-unknown-xff.mark';
     $now ??= time();
+    // clearstatcache: anders blijft een verse touch() uit tests/andere processen onzichtbaar.
+    clearstatcache(true, $marker);
     if (is_file($marker) && $now - (int) @filemtime($marker) < 3600) {
         return;
     }

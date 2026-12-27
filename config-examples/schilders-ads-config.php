@@ -33,6 +33,9 @@ return [
     'google' => [
         'customer_id' => '1896497464',
         'conversion_action_id' => '7964942340',
+        // true = PHP-sync uploadt niet naar Google; externe connector via CLI
+        // google_export / google_check / google_ack. Meta CAPI blijft onafhankelijk.
+        'external' => false,
         'developer_token' => '',
         'oauth_client_id' => '',
         'oauth_client_secret' => '',

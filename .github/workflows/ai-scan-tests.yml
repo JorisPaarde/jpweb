@@ -98,3 +98,23 @@ jobs:
           JPWEB_AI_SCAN_ALLOW_INSECURE: '1'
           JPWEB_AI_SCAN_MAIL_DRY_RUN: '1'
           JPWEB_AI_SCAN_SKIP_REACHABILITY: '1'
+
+  schilders-click-browser:
+    name: Schilders click-ID browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Run schilders click bridge browser tests
+        run: node tests/browser/schilders-click-bridge.mjs

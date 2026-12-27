@@ -13,6 +13,8 @@ const SCHILDERS_UTM_MAX = 120;
 const SCHILDERS_CLICK_RETENTION_DAYS = 90;
 const SCHILDERS_META_EVENT_MAX_AGE_SECONDS = 7 * 86400;
 const SCHILDERS_REVOKE_TOKEN_MAX = 64;
+/** Eerste maand Profielbeheer excl. btw (maandelijks opzegbaar), conservatieve conversiewaarde. */
+const SCHILDERS_PROFIELBEHEER_MONTHLY_EXCL_BTW = 79.0;
 
 /**
  * @return array<string, mixed>
@@ -28,6 +30,7 @@ function schilders_ads_default_config(): array
         'google' => [
             'customer_id' => '1896497464',
             'conversion_action_id' => '7964942340',
+            'external' => false,
             'developer_token' => '',
             'oauth_client_id' => '',
             'oauth_client_secret' => '',
@@ -586,8 +589,10 @@ function schilders_lead_from_submission(array $input): ?array
         'klant_bron' => null,
         'google_status' => 'pending',
         'google_op' => null,
+        'google_error' => null,
         'meta_status' => 'pending',
         'meta_op' => null,
+        'meta_error' => null,
         'google_attempts' => 0,
         'meta_attempts' => 0,
         'last_error' => null,
@@ -922,8 +927,11 @@ function schilders_lead_safe_summary(array $lead): array
         'waarde_excl_btw' => $lead['waarde_excl_btw'] ?? null,
         'google_status' => (string) ($lead['google_status'] ?? ''),
         'meta_status' => (string) ($lead['meta_status'] ?? ''),
+        'google_error' => $lead['google_error'] ?? null,
+        'meta_error' => $lead['meta_error'] ?? null,
         'google_attempts' => (int) ($lead['google_attempts'] ?? $lead['upload_attempts'] ?? 0),
         'meta_attempts' => (int) ($lead['meta_attempts'] ?? $lead['upload_attempts'] ?? 0),
+        'last_error' => $lead['last_error'] ?? null,
         'klant_bron' => $lead['klant_bron'] ?? null,
         'rompslomp_quotation_id' => $lead['rompslomp_quotation_id'] ?? null,
     ];

@@ -93,7 +93,13 @@ function schilders_offline_sync(array $config, ?callable $http = null): array
             continue;
         }
 
-        if (!schilders_offline_platform_done($lead, 'google', !empty($config['dry_run']))) {
+        $googleExternal = !empty($config['google']['external']);
+        if ($googleExternal) {
+            // Externe Google Ads-connector: PHP-sync uploadt niet naar Google; Meta blijft onafhankelijk.
+            if (!schilders_offline_platform_done($lead, 'google', !empty($config['dry_run']))) {
+                $report['google_skipped']++;
+            }
+        } elseif (!schilders_offline_platform_done($lead, 'google', !empty($config['dry_run']))) {
             try {
                 $g = schilders_offline_upload_google($config, $lead, $http);
                 if (!empty($g['uploaded'])) {
@@ -378,9 +384,8 @@ function schilders_offline_match_rompslomp(array $config, callable $http): array
         $contactId = $entry['contact_id'];
         $chosen = $entry['quotation'];
         $waarde = schilders_rompslomp_quotation_value($chosen);
-        $klantOp = schilders_rompslomp_quotation_datetime($chosen);
 
-        $ok = schilders_leads_mutate($config, static function (array $store) use ($leadId, $contactId, $qId, $waarde, $klantOp): array {
+        $ok = schilders_leads_mutate($config, static function (array $store) use ($leadId, $contactId, $qId, $waarde, $chosen): array {
             if (!isset($store['leads'][$leadId]) || !is_array($store['leads'][$leadId])) {
                 return $store;
             }
@@ -397,6 +402,7 @@ function schilders_offline_match_rompslomp(array $config, callable $http): array
                     return $store;
                 }
             }
+            $klantOp = schilders_rompslomp_quotation_datetime($chosen, $row);
             $row['status'] = 'klant';
             $row['rompslomp_contact_id'] = $contactId;
             $row['rompslomp_quotation_id'] = $qId;
@@ -529,43 +535,243 @@ function schilders_rompslomp_quotation_matches_keywords(array $quotation, array 
 }
 
 /**
+ * Numeriek bedrag uit Rompslomp-veld (punt of komma als decimaal).
+ */
+function schilders_rompslomp_parse_money(mixed $raw): ?float
+{
+    if (is_int($raw) || is_float($raw)) {
+        return is_finite((float) $raw) ? (float) $raw : null;
+    }
+    if (!is_string($raw)) {
+        return null;
+    }
+    $clean = str_replace(',', '.', trim($raw));
+    if ($clean === '' || !is_numeric($clean)) {
+        return null;
+    }
+    $value = (float) $clean;
+
+    return is_finite($value) ? $value : null;
+}
+
+/**
+ * Regelwaarde excl. btw. price_without_vat is het regeltotaal; anders price_per_unit × quantity.
+ *
+ * @param array<string, mixed> $line
+ */
+function schilders_rompslomp_line_value_excl_btw(array $line): float
+{
+    $withoutVat = schilders_rompslomp_parse_money($line['price_without_vat'] ?? null);
+    if ($withoutVat !== null) {
+        return round($withoutVat, 2);
+    }
+
+    $unit = schilders_rompslomp_parse_money($line['price_per_unit'] ?? null);
+    if ($unit === null) {
+        return 0.0;
+    }
+
+    $qtyRaw = $line['quantity'] ?? 1;
+    $qty = schilders_rompslomp_parse_money($qtyRaw);
+    if ($qty === null || $qty <= 0) {
+        $qty = 1.0;
+    }
+
+    return round($unit * $qty, 2);
+}
+
+/**
+ * Herken Profielbeheer alleen aan de primaire description (niet extended_description).
+ *
+ * @param array<string, mixed> $line
+ */
+function schilders_rompslomp_line_is_profielbeheer(array $line): bool
+{
+    $description = strtolower(trim((string) ($line['description'] ?? '')));
+
+    return $description !== '' && str_contains($description, 'profielbeheer');
+}
+
+/**
+ * Eerste-maandbedrag excl. btw voor een Profielbeheer-regel (incl. korting).
+ * Werkelijk 0 blijft 0; alleen bij ontbrekend bedrag → standaard €79.
+ *
+ * @param array<string, mixed> $line
+ */
+function schilders_rompslomp_profielbeheer_first_month(array $line): float
+{
+    $standard = SCHILDERS_PROFIELBEHEER_MONTHLY_EXCL_BTW;
+    $unit = schilders_rompslomp_parse_money($line['price_per_unit'] ?? null);
+    $withoutVat = schilders_rompslomp_parse_money($line['price_without_vat'] ?? null);
+    $qty = schilders_rompslomp_parse_money($line['quantity'] ?? 1);
+    if ($qty === null || $qty <= 0) {
+        $qty = 1.0;
+    }
+
+    // Expliciet €0 op de regel blijft €0.
+    if ($withoutVat !== null && abs($withoutVat) < 0.001) {
+        return 0.0;
+    }
+    if ($withoutVat === null && $unit !== null && abs($unit) < 0.001) {
+        return 0.0;
+    }
+
+    if ($qty <= 1.0001) {
+        if ($withoutVat !== null) {
+            // Prepaid-jaar zonder quantity: 12× standaard → eerste maand.
+            if ($withoutVat > $standard + 0.001) {
+                $months = $withoutVat / $standard;
+                if (abs($months - round($months)) < 0.001 && (int) round($months) >= 2) {
+                    return $standard;
+                }
+            }
+
+            // Incl. korting op de eerste/enige maand (bijv. unit 79, regeltotaal 39,50).
+            return round($withoutVat, 2);
+        }
+        if ($unit !== null) {
+            return round($unit, 2);
+        }
+
+        return $standard;
+    }
+
+    // Meerdere maanden: eerste maand = unit, anders regeltotaal / quantity.
+    if ($unit !== null) {
+        return round($unit, 2);
+    }
+    if ($withoutVat !== null) {
+        return round($withoutVat / $qty, 2);
+    }
+
+    return $standard;
+}
+
+/**
+ * Conversiewaarde excl. btw uit de getekende offerte.
+ * Per regel: Profielbeheer = eerste maand (incl. korting); overige regels = volledig regeltotaal.
+ * Aparte kortingsregels tellen mee; uitkomst nooit negatief.
+ *
  * @param array<string, mixed> $quotation
  */
 function schilders_rompslomp_quotation_value(array $quotation): float
 {
     $sum = 0.0;
+    $sawProfielbeheerLine = false;
+
     foreach ((array) ($quotation['invoice_lines'] ?? []) as $line) {
         if (!is_array($line)) {
             continue;
         }
-        $raw = $line['price_without_vat'] ?? $line['price_per_unit'] ?? null;
-        if (is_numeric($raw)) {
-            $sum += (float) $raw;
-        } elseif (is_string($raw) && is_numeric(str_replace(',', '.', $raw))) {
-            $sum += (float) str_replace(',', '.', $raw);
+        if (schilders_rompslomp_line_is_profielbeheer($line)) {
+            $sawProfielbeheerLine = true;
+            $sum += schilders_rompslomp_profielbeheer_first_month($line);
+            continue;
         }
+        $sum += schilders_rompslomp_line_value_excl_btw($line);
     }
 
-    return round($sum, 2);
+    $sum = round($sum, 2);
+    if ($sum < 0) {
+        $sum = 0.0;
+    }
+
+    if (!$sawProfielbeheerLine
+        && $sum < 0.001
+        && schilders_rompslomp_quotation_matches_keywords($quotation, ['profielbeheer'])
+    ) {
+        return SCHILDERS_PROFIELBEHEER_MONTHLY_EXCL_BTW;
+    }
+
+    return $sum;
 }
 
 /**
+ * Conversietijd uit offertedatum, altijd ná klik en lead, nooit in de toekomst.
+ *
  * @param array<string, mixed> $quotation
+ * @param array<string, mixed>|null $lead
  */
-function schilders_rompslomp_quotation_datetime(array $quotation): string
+function schilders_rompslomp_quotation_datetime(array $quotation, ?array $lead = null): string
 {
+    $tz = new DateTimeZone('Europe/Amsterdam');
+    $now = new DateTimeImmutable('now', $tz);
+    $candidate = $now;
+
     $date = (string) ($quotation['date'] ?? '');
     if ($date !== '' && preg_match('/^\d{4}-\d{2}-\d{2}/', $date)) {
         try {
-            $dt = new DateTimeImmutable(substr($date, 0, 10) . ' 12:00:00', new DateTimeZone('Europe/Amsterdam'));
-
-            return $dt->format('Y-m-d\TH:i:sP');
+            $candidate = new DateTimeImmutable(substr($date, 0, 10) . ' 12:00:00', $tz);
         } catch (Throwable $e) {
-            // fall through
+            $candidate = $now;
         }
     }
 
-    return schilders_amsterdam_now();
+    return schilders_offline_clamp_conversion_datetime($candidate, $lead, $now)->format('Y-m-d\TH:i:sP');
+}
+
+/**
+ * Corrigeer conversietijd t.o.v. klik/lead en "nu" (ook bij upload van oude leads).
+ *
+ * @param array<string, mixed> $lead
+ */
+function schilders_offline_effective_conversion_time(array $lead): string
+{
+    $tz = new DateTimeZone('Europe/Amsterdam');
+    $now = new DateTimeImmutable('now', $tz);
+    $raw = trim((string) ($lead['klant_op'] ?? ''));
+    try {
+        $candidate = $raw !== '' ? new DateTimeImmutable($raw) : $now;
+        $candidate = $candidate->setTimezone($tz);
+    } catch (Throwable $e) {
+        $candidate = $now;
+    }
+
+    return schilders_offline_clamp_conversion_datetime($candidate, $lead, $now)->format('Y-m-d\TH:i:sP');
+}
+
+/**
+ * @param array<string, mixed>|null $lead
+ */
+function schilders_offline_clamp_conversion_datetime(
+    DateTimeImmutable $candidate,
+    ?array $lead,
+    ?DateTimeImmutable $now = null
+): DateTimeImmutable {
+    $tz = new DateTimeZone('Europe/Amsterdam');
+    $now ??= new DateTimeImmutable('now', $tz);
+    $candidate = $candidate->setTimezone($tz);
+
+    $floor = null;
+    if (is_array($lead)) {
+        foreach (['click_ts', 'ontvangen_op'] as $key) {
+            $raw = trim((string) ($lead[$key] ?? ''));
+            if ($raw === '') {
+                continue;
+            }
+            try {
+                $dt = (new DateTimeImmutable($raw))->setTimezone($tz);
+            } catch (Throwable $e) {
+                continue;
+            }
+            if ($floor === null || $dt > $floor) {
+                $floor = $dt;
+            }
+        }
+    }
+
+    if ($floor !== null && $candidate <= $floor) {
+        $candidate = $floor->modify('+1 second');
+    }
+    if ($candidate > $now) {
+        $candidate = $now;
+    }
+    // Als "nu" nog vóór de vloer ligt (klokscheefstand), blijf op nu (nooit toekomst).
+    if ($floor !== null && $candidate <= $floor && $now <= $floor) {
+        $candidate = $now;
+    }
+
+    return $candidate;
 }
 
 /**
@@ -597,11 +803,23 @@ function schilders_offline_upload_google(array $config, array $lead, callable $h
         $wbraid = '';
     }
 
-    $clickTs = (string) ($lead['click_ts'] ?? $lead['ontvangen_op'] ?? '');
-    $klantOp = (string) ($lead['klant_op'] ?? '');
+    $klantOp = schilders_offline_effective_conversion_time($lead);
     if ($klantOp === '') {
         return ['skipped' => true, 'error' => 'missing_klant_op'];
     }
+    // Persist gecorrigeerde conversietijd (zelfde-dag-noon vs klik/lead / toekomst).
+    if ($klantOp !== (string) ($lead['klant_op'] ?? '')) {
+        schilders_leads_mutate($config, static function (array $store) use ($leadId, $klantOp): array {
+            if (!isset($store['leads'][$leadId]) || !is_array($store['leads'][$leadId])) {
+                return $store;
+            }
+            $store['leads'][$leadId]['klant_op'] = $klantOp;
+
+            return $store;
+        });
+        $lead['klant_op'] = $klantOp;
+    }
+    $clickTs = (string) ($lead['click_ts'] ?? $lead['ontvangen_op'] ?? '');
     if ($clickTs !== '' && !schilders_offline_within_click_window($clickTs, $klantOp, SCHILDERS_CLICK_RETENTION_DAYS)) {
         return ['skipped' => true, 'error' => 'outside_window'];
     }
@@ -717,15 +935,27 @@ function schilders_offline_upload_meta(array $config, array $lead, callable $htt
         return ['skipped' => true];
     }
 
-    $klantOp = (string) ($lead['klant_op'] ?? '');
+    $klantOp = schilders_offline_effective_conversion_time($lead);
     if ($klantOp === '') {
         return ['skipped' => true, 'error' => 'missing_klant_op'];
+    }
+    if ($klantOp !== (string) ($lead['klant_op'] ?? '')) {
+        schilders_leads_mutate($config, static function (array $store) use ($leadId, $klantOp): array {
+            if (!isset($store['leads'][$leadId]) || !is_array($store['leads'][$leadId])) {
+                return $store;
+            }
+            $store['leads'][$leadId]['klant_op'] = $klantOp;
+
+            return $store;
+        });
+        $lead['klant_op'] = $klantOp;
     }
     $eventTime = strtotime($klantOp);
     if ($eventTime === false) {
         $eventTime = time();
     }
     if ((time() - $eventTime) > SCHILDERS_META_EVENT_MAX_AGE_SECONDS) {
+        // Meta weigert events ouder dan 7 dagen; definitief overslaan (geen retries / geen dubbels).
         schilders_offline_record_attempt($config, $leadId, 'meta', false, 'event_too_old');
 
         return ['skipped' => true, 'error' => 'event_too_old'];
@@ -894,19 +1124,239 @@ function schilders_offline_record_attempt(
         }
         $statusKey = $platform . '_status';
         $opKey = $platform . '_op';
+        $errorKey = $platform . '_error';
         if ($success) {
             $row[$statusKey] = $dryRun ? 'dry_run' : 'uploaded';
             $row[$opKey] = schilders_amsterdam_now();
-            $row['last_error'] = null;
+            $row[$errorKey] = null;
         } else {
             // event_too_old: duidelijk overgeslagen/mislukt, niet stil.
             $row[$statusKey] = ($error === 'event_too_old') ? 'skipped_event_too_old' : 'failed';
-            $row['last_error'] = $error;
+            $row[$errorKey] = $error;
         }
+        // Aparte platformfouten; last_error blijft bruikbaar voor statusuitvoer.
+        $googleError = $row['google_error'] ?? null;
+        $metaError = $row['meta_error'] ?? null;
+        $row['last_error'] = is_string($googleError) && $googleError !== ''
+            ? $googleError
+            : (is_string($metaError) && $metaError !== '' ? $metaError : null);
         $store['leads'][$leadId] = $row;
 
         return $store;
     });
+}
+
+/**
+ * Mag deze klant-lead nog naar Google (externe connector of PHP)?
+ *
+ * @param array<string, mixed> $lead
+ */
+function schilders_offline_google_upload_allowed(array $lead): bool
+{
+    if ((string) ($lead['status'] ?? '') !== 'klant') {
+        return false;
+    }
+    if ((string) ($lead['ads_consent'] ?? '') !== 'granted') {
+        return false;
+    }
+    if (schilders_offline_platform_done($lead, 'google', false)) {
+        return false;
+    }
+    $gclid = (string) ($lead['gclid'] ?? '');
+    $gbraid = (string) ($lead['gbraid'] ?? '');
+    $wbraid = (string) ($lead['wbraid'] ?? '');
+    if ($gclid === '' && $gbraid === '' && $wbraid === '') {
+        return false;
+    }
+    $waarde = $lead['waarde_excl_btw'] ?? null;
+    if (!is_numeric($waarde)) {
+        return false;
+    }
+    $clickTs = (string) ($lead['click_ts'] ?? $lead['ontvangen_op'] ?? '');
+    $klantOp = schilders_offline_effective_conversion_time($lead);
+    if ($clickTs !== '' && !schilders_offline_within_click_window($clickTs, $klantOp, SCHILDERS_CLICK_RETENTION_DAYS)) {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * JSON-export voor externe Google Ads-connector (alleen CLI).
+ *
+ * @return array<string, mixed>
+ */
+function schilders_offline_google_export(array $config, bool $preview = false): array
+{
+    $enabled = !empty($config['enabled']);
+    $dryRun = !empty($config['dry_run']) || !$enabled;
+    // Zonder --preview: disabled/dry_run geeft niets vrij.
+    if ($dryRun && !$preview) {
+        return [
+            'ok' => true,
+            'preview' => false,
+            'enabled' => $enabled,
+            'dry_run' => $dryRun,
+            'conversions' => [],
+        ];
+    }
+
+    $detailed = schilders_leads_read_detailed($config);
+    if (!empty($detailed['corrupt'])) {
+        return ['ok' => false, 'error' => 'leads_store_corrupt', 'corrupt' => true, 'conversions' => []];
+    }
+
+    $g = is_array($config['google'] ?? null) ? $config['google'] : [];
+    $customerId = preg_replace('/\D+/', '', (string) ($g['customer_id'] ?? '1896497464')) ?: '1896497464';
+    $actionId = preg_replace('/\D+/', '', (string) ($g['conversion_action_id'] ?? '7964942340')) ?: '7964942340';
+    $conversionAction = 'customers/' . $customerId . '/conversionActions/' . $actionId;
+
+    $conversions = [];
+    foreach ($detailed['store']['leads'] as $lead) {
+        if (!is_array($lead) || !schilders_offline_google_upload_allowed($lead)) {
+            continue;
+        }
+        $leadId = (string) ($lead['lead_id'] ?? '');
+        $row = [
+            'lead_id' => $leadId,
+            'conversionDateTime' => schilders_offline_google_datetime(schilders_offline_effective_conversion_time($lead)),
+            'conversionValue' => (float) $lead['waarde_excl_btw'],
+            'currencyCode' => 'EUR',
+            'orderId' => $leadId,
+            'conversionAction' => $conversionAction,
+        ];
+        $gclid = (string) ($lead['gclid'] ?? '');
+        $gbraid = (string) ($lead['gbraid'] ?? '');
+        $wbraid = (string) ($lead['wbraid'] ?? '');
+        if ($gclid !== '') {
+            $row['gclid'] = $gclid;
+        } elseif ($gbraid !== '') {
+            $row['gbraid'] = $gbraid;
+        } else {
+            $row['wbraid'] = $wbraid;
+        }
+        $conversions[] = $row;
+    }
+
+    return [
+        'ok' => true,
+        'preview' => $preview,
+        'enabled' => $enabled,
+        'dry_run' => $dryRun,
+        'conversions' => $conversions,
+    ];
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function schilders_offline_google_check(array $config, string $leadId): array
+{
+    $leadId = schilders_sanitize_lead_id($leadId);
+    if ($leadId === '') {
+        return ['ok' => false, 'allowed' => false, 'error' => 'invalid_lead'];
+    }
+    $lead = schilders_leads_get($config, $leadId);
+    if ($lead === null) {
+        return ['ok' => false, 'allowed' => false, 'error' => 'not_found'];
+    }
+    $allowed = schilders_offline_google_upload_allowed($lead);
+
+    return [
+        'ok' => true,
+        'allowed' => $allowed,
+        'lead' => schilders_lead_safe_summary($lead),
+    ];
+}
+
+/**
+ * Idempotente ack na externe Google-upload. Intrekken mag geen PII/toestemming terugzetten.
+ *
+ * @return array<string, mixed>
+ */
+function schilders_offline_google_ack(
+    array $config,
+    string $leadId,
+    string $status,
+    ?string $error = null
+): array {
+    $leadId = schilders_sanitize_lead_id($leadId);
+    if ($leadId === '') {
+        return ['ok' => false, 'error' => 'invalid_lead'];
+    }
+    if (!in_array($status, ['uploaded', 'failed'], true)) {
+        return ['ok' => false, 'error' => 'invalid_status'];
+    }
+    $safeError = $error !== null && $error !== '' ? schilders_offline_safe_error($error) : null;
+
+    $result = ['ok' => false, 'error' => 'ack_failed'];
+    $mutated = schilders_leads_mutate($config, static function (array $store) use ($leadId, $status, $safeError, &$result): array {
+        if (!isset($store['leads'][$leadId]) || !is_array($store['leads'][$leadId])) {
+            $result = ['ok' => false, 'error' => 'not_found'];
+
+            return $store;
+        }
+        $row = $store['leads'][$leadId];
+
+        // Ingetrokken: nooit persoonsgegevens of toestemming terugzetten; status mag wel.
+        if ((string) ($row['ads_consent'] ?? '') === 'revoked'
+            || (string) ($row['status'] ?? '') === 'revoked'
+        ) {
+            if ($status === 'uploaded') {
+                $row['google_status'] = 'uploaded';
+                $row['google_op'] = schilders_amsterdam_now();
+                $row['google_error'] = null;
+            } else {
+                $row['google_status'] = 'failed';
+                $row['google_error'] = $safeError ?? 'ack_failed';
+            }
+            $row['google_attempts'] = schilders_offline_platform_attempts($row, 'google') + 1;
+            $metaError = $row['meta_error'] ?? null;
+            $row['last_error'] = is_string($row['google_error'] ?? null) && $row['google_error'] !== ''
+                ? $row['google_error']
+                : (is_string($metaError) && $metaError !== '' ? $metaError : null);
+            $store['leads'][$leadId] = $row;
+            $result = ['ok' => true, 'lead' => schilders_lead_safe_summary($row)];
+
+            return $store;
+        }
+
+        if ($status === 'uploaded') {
+            // Idempotent: al uploaded blijft uploaded.
+            if ((string) ($row['google_status'] ?? '') !== 'uploaded') {
+                $row['google_attempts'] = schilders_offline_platform_attempts($row, 'google') + 1;
+            }
+            $row['google_status'] = 'uploaded';
+            $row['google_op'] = (string) ($row['google_op'] ?? '') !== ''
+                ? $row['google_op']
+                : schilders_amsterdam_now();
+            $row['google_error'] = null;
+        } else {
+            if ((string) ($row['google_status'] ?? '') === 'uploaded') {
+                // Al geslaagd: failed-ack overschrijft niet.
+                $result = ['ok' => true, 'lead' => schilders_lead_safe_summary($row)];
+
+                return $store;
+            }
+            $row['google_attempts'] = schilders_offline_platform_attempts($row, 'google') + 1;
+            $row['google_status'] = 'failed';
+            $row['google_error'] = $safeError ?? 'ack_failed';
+        }
+        $metaError = $row['meta_error'] ?? null;
+        $row['last_error'] = is_string($row['google_error'] ?? null) && $row['google_error'] !== ''
+            ? $row['google_error']
+            : (is_string($metaError) && $metaError !== '' ? $metaError : null);
+        $store['leads'][$leadId] = $row;
+        $result = ['ok' => true, 'lead' => schilders_lead_safe_summary($row)];
+
+        return $store;
+    });
+
+    if (!$mutated) {
+        return ['ok' => false, 'error' => 'leads_store_corrupt', 'corrupt' => true];
+    }
+
+    return $result;
 }
 
 /**
