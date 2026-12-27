@@ -1675,6 +1675,7 @@ test('E4: click-ID fragment overleeft 303 zonder storage vóór toestemming', st
     assert_true(str_contains($js, 'adoptSchildersClickFragmentIntoMemory'));
     assert_true(str_contains($js, 'applySchildersClickFragmentToFormAction'));
     assert_true(str_contains($js, 'applySchildersClickFragmentToFormAction(form)'));
+    assert_true(str_contains($js, '__jpwc_sclk_mem'));
     // Weigering wist ook pending attach.
     $consentPos = strpos($js, 'window.addEventListener("jpwc:consent"');
     assert_true($consentPos !== false);
@@ -1682,10 +1683,36 @@ test('E4: click-ID fragment overleeft 303 zonder storage vóór toestemming', st
     assert_true(str_contains($consentBlock, 'clearSchildersAttachPending'));
 });
 
-test('cache-bust: script.js overal op v=43 na E4-fragment', static function (): void {
+test('E4: synchroon head-script stript jpwc_sclk vóór GTM op beide schilderspagina\'s', static function (): void {
     $root = dirname(__DIR__);
     $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
-    assert_true(str_contains($build, 'SCRIPT_V = "43"'));
+    assert_true(str_contains($build, 'SCHILDERS_CLICK_FRAGMENT_BOOT'));
+    assert_true(str_contains($build, '__jpwc_sclk_mem'));
+    foreach ([
+        '/schilders/eigen-aanvragen/index.html',
+        '/schilders/voor-niets-rijden/index.html',
+    ] as $rel) {
+        $html = (string) file_get_contents($root . $rel);
+        $bootPos = strpos($html, "var FLAG = 'jpwc_sclk'");
+        $gtmPos = strpos($html, 'googletagmanager.com/gtm.js');
+        $consentPos = strpos($html, "gtag('consent', 'default'");
+        assert_true($bootPos !== false, $rel . ': mist head-boot');
+        assert_true($gtmPos !== false, $rel . ': mist GTM');
+        assert_true($consentPos !== false, $rel . ': mist consent-default');
+        assert_true($bootPos < $consentPos, $rel . ': boot moet vóór consent-default');
+        assert_true($bootPos < $gtmPos, $rel . ': boot moet vóór GTM');
+        assert_true(str_contains($html, 'window.__jpwc_sclk_mem'));
+        $bootEnd = strpos($html, '</script>', $bootPos);
+        assert_true($bootEnd !== false, $rel . ': boot script einde');
+        $boot = substr($html, $bootPos, $bootEnd - $bootPos);
+        assert_true(!str_contains($boot, 'dataLayer'), $rel . ': boot mag dataLayer niet raken');
+    }
+});
+
+test('cache-bust: script.js overal op v=44 na E4 head-boot', static function (): void {
+    $root = dirname(__DIR__);
+    $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
+    assert_true(str_contains($build, 'SCRIPT_V = "44"'));
     foreach ([
         '/index.html',
         '/schilders/eigen-aanvragen/index.html',
@@ -1693,7 +1720,7 @@ test('cache-bust: script.js overal op v=43 na E4-fragment', static function (): 
         '/404.html',
     ] as $rel) {
         $html = (string) file_get_contents($root . $rel);
-        assert_true(str_contains($html, 'script.js?v=43'), $rel . ' mist v=43');
-        assert_true(!str_contains($html, 'script.js?v=42'), $rel . ' heeft nog v=42');
+        assert_true(str_contains($html, 'script.js?v=44'), $rel . ' mist v=44');
+        assert_true(!str_contains($html, 'script.js?v=43'), $rel . ' heeft nog v=43');
     }
 });

@@ -528,20 +528,51 @@ const buildSchildersClickFragment = (ids) => {
 };
 
 /**
- * Lees click-ID's uit het URL-fragment (na 303) naar paginageheugen.
- * Verwijdert jpwc_sclk-params uit de adresbalk; overige ankers blijven.
- * Geen cookies/localStorage/sessionStorage.
+ * Neem click-ID's over die het synchrone head-script al uit #jpwc_sclk haalde.
+ * Fallback: strip fragment hier (als head-script ontbreekt); bij mislukte
+ * replaceState gegevens weggooien. Nooit dataLayer/cookies/storage vóór ads.
  */
 const adoptSchildersClickFragmentIntoMemory = () => {
+  // Eenmalige handoff uit synchroon head-script (vóór GTM).
+  try {
+    const early = window.__jpwc_sclk_mem;
+    if (early && typeof early === "object") {
+      try {
+        delete window.__jpwc_sclk_mem;
+      } catch {
+        window.__jpwc_sclk_mem = undefined;
+      }
+      if (!hasJpwcAdsRefusal()) {
+        const normalized = normalizeSchildersClickIds(early);
+        if (normalized) {
+          if (
+            typeof early.click_ts === "string"
+            && isValidSchildersClickTs(early.click_ts)
+          ) {
+            normalized.click_ts = early.click_ts;
+          } else {
+            normalized.click_ts = new Date().toISOString();
+          }
+          schildersClickMemory = normalized;
+        }
+      }
+    }
+  } catch {
+    try {
+      delete window.__jpwc_sclk_mem;
+    } catch {
+      // negeren
+    }
+  }
+
+  // Fallback / opruimen als het fragment nog in de URL staat.
   try {
     const raw = window.location.hash.replace(/^#/, "");
     if (!raw || !raw.includes(SCHILDERS_CLICK_FRAGMENT_FLAG)) {
       return;
     }
     const params = new URLSearchParams(raw);
-    if (params.get(SCHILDERS_CLICK_FRAGMENT_FLAG) !== "1") {
-      return;
-    }
+    const flagOk = params.get(SCHILDERS_CLICK_FRAGMENT_FLAG) === "1";
 
     const fromFrag = {};
     SCHILDERS_CLICK_KEYS.forEach((key) => {
@@ -557,7 +588,6 @@ const adoptSchildersClickFragmentIntoMemory = () => {
       fromFrag.click_ts = new Date().toISOString();
     }
 
-    // Onze sleutels uit de hash; overige anker-params behouden.
     params.delete(SCHILDERS_CLICK_FRAGMENT_FLAG);
     SCHILDERS_CLICK_KEYS.forEach((key) => {
       params.delete(key);
@@ -565,16 +595,23 @@ const adoptSchildersClickFragmentIntoMemory = () => {
     params.delete("click_ts");
     const left = params.toString();
     const nextHash = left ? `#${left}` : "";
-    window.history.replaceState(
-      {},
-      "",
-      `${window.location.pathname}${window.location.search}${nextHash}`
-    );
-
-    if (hasJpwcAdsRefusal() || !schildersClickBagHasId(fromFrag)) {
+    try {
+      window.history.replaceState(
+        {},
+        "",
+        `${window.location.pathname}${window.location.search}${nextHash}`
+      );
+    } catch {
+      // Strip mislukt → niets bewaren.
       return;
     }
-    schildersClickMemory = fromFrag;
+
+    if (!flagOk || hasJpwcAdsRefusal() || !schildersClickBagHasId(fromFrag)) {
+      return;
+    }
+    if (!schildersClickMemory) {
+      schildersClickMemory = fromFrag;
+    }
   } catch {
     // negeren
   }
@@ -677,6 +714,11 @@ const clearSchildersClickStorage = () => {
     window.localStorage.removeItem(SCHILDERS_CLICK_STORAGE);
   } catch {
     // localStorage kan geblokkeerd zijn.
+  }
+  try {
+    delete window.__jpwc_sclk_mem;
+  } catch {
+    window.__jpwc_sclk_mem = undefined;
   }
   schildersClickMemory = null;
 };
