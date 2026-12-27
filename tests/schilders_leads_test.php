@@ -800,13 +800,57 @@ test('schilders leads: safe summary bevat geen e-mail of click-ID', static funct
     assert_true(!empty($summary['has_google_click']));
 });
 
-test('schilders formulieren: click-ID en revoke_token velden aanwezig', static function (): void {
+test('schilders formulieren: verborgen meetvelden correct geparsed (DOM)', static function (): void {
+    $fields = [
+        'lead_ref' => 'data-schilders-lead-ref',
+        'revoke_token' => 'data-schilders-revoke-token',
+        'ads_consent' => 'data-schilders-ads-consent',
+        'ads_consent_ts' => 'data-schilders-ads-consent-ts',
+        'click_ts' => null,
+        'gclid' => null,
+        'gbraid' => null,
+        'wbraid' => null,
+        'fbclid' => null,
+        'fbc' => null,
+        'fbp' => null,
+    ];
+
     foreach (['schilders/eigen-aanvragen/index.html', 'schilders/voor-niets-rijden/index.html'] as $rel) {
-        $html = (string) file_get_contents(dirname(__DIR__) . '/' . $rel);
-        foreach (['lead_ref', 'revoke_token', 'ads_consent', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'fbc', 'fbp', 'click_ts'] as $name) {
-            assert_true(str_contains($html, 'name="' . $name . '"'), $rel . ' mist ' . $name);
-        }
+        $path = dirname(__DIR__) . '/' . $rel;
+        $html = (string) file_get_contents($path);
         assert_true(str_contains($html, 'name="robots" content="noindex, nofollow"'), $rel . ' noindex');
+
+        // Geen afgekapt <input … zonder > vóór de volgende tag (regressie ads_consent).
+        assert_true(
+            preg_match('/<input\b[^>]*$/m', $html) !== 1
+            || !preg_match('/<input\b[^>\n]*\n\s*</', $html),
+            $rel . ' heeft geen afgekapt input-tag'
+        );
+        assert_true(
+            preg_match('/data-schilders-ads-consent\s*\n\s*</', $html) !== 1,
+            $rel . ' ads_consent moet op dezelfde regel sluiten'
+        );
+
+        $dom = new DOMDocument();
+        $loaded = @$dom->loadHTML('<?xml encoding="utf-8"?>' . $html);
+        assert_true($loaded !== false, $rel . ' parseerbaar');
+        $xp = new DOMXPath($dom);
+        $forms = $xp->query('//form[@data-form="schilders-voorrang"]');
+        assert_same(1, $forms->length, $rel . ' één formulier');
+
+        foreach ($fields as $name => $dataAttr) {
+            $nodes = $xp->query('//form[@data-form="schilders-voorrang"]//input[@type="hidden" and @name="' . $name . '"]');
+            assert_same(1, $nodes->length, $rel . ' mist of dubbel: ' . $name);
+            $el = $nodes->item(0);
+            assert_true($el instanceof DOMElement, $rel . ' ' . $name);
+            assert_same('', (string) $el->getAttribute('value'), $rel . ' ' . $name . ' leeg value');
+            if ($dataAttr !== null) {
+                assert_true($el->hasAttribute($dataAttr), $rel . ' ' . $name . ' mist ' . $dataAttr);
+            }
+            if (in_array($name, ['gclid', 'gbraid', 'wbraid', 'fbclid', 'fbc', 'fbp', 'click_ts'], true)) {
+                assert_same($name, (string) $el->getAttribute('data-schilders-click'), $rel . ' ' . $name . ' data-schilders-click');
+            }
+        }
     }
 });
 
