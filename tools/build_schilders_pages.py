@@ -201,14 +201,14 @@ def content_profielbeheer() -> str:
           <p>Je blijft zelf eigenaar van je Google-bedrijfsprofiel. Ik regel samen met jou dat ik erbij kan.</p>
           <figure class="schilders-shot">
             <img
-              src="/assets/schilders/gbp-jpweb-diensten-390.webp"
-              alt="Overzicht van mijn Google-bedrijfsprofiel"
+              src="/assets/schilders/gbp-schilder-diensten.webp"
+              alt="Voorbeeld van een Google-bedrijfsprofiel van een schildersbedrijf"
               width="780"
-              height="1400"
+              height="1100"
               loading="eager"
               decoding="async"
             >
-            <figcaption>Mijn eigen Google-bedrijfsprofiel.</figcaption>
+            <figcaption>Voorbeeld van een Google-bedrijfsprofiel van een schildersbedrijf.</figcaption>
           </figure>
         </div>
       </section>
@@ -622,14 +622,14 @@ def hero_profielbeheer() -> str:
         </div>
         <figure class="schilders-hero-media">
           <img
-            src="/assets/schilders/gbp-jpweb-bericht-390.webp"
-            alt="Gepubliceerd bericht op mijn Google-bedrijfsprofiel"
-            width="752"
-            height="1192"
+            src="/assets/schilders/gbp-schilder-hero.webp"
+            alt="Voorbeeld van een Google-bedrijfsprofiel van een schildersbedrijf"
+            width="780"
+            height="1100"
             loading="eager"
             decoding="async"
           >
-          <figcaption>Mijn eigen Google-bedrijfsprofiel als voorbeeld van de weergave.</figcaption>
+          <figcaption>Voorbeeld van een Google-bedrijfsprofiel van een schildersbedrijf.</figcaption>
         </figure>
       </section>"""
 

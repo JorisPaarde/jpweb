@@ -219,10 +219,13 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     assert_true(str_contains($eigen, 'name="postcode_plaats"'), 'eigen: postcode');
     assert_true(str_contains($eigen, 'name="profiel_of_telefoon"'), 'eigen: profiel');
     assert_true(!str_contains($eigen, 'name="name"'), 'eigen: geen name-veld');
-    assert_true(str_contains($eigen, 'gbp-jpweb-bericht-390.webp'), 'eigen: hero shot');
-    assert_true(str_contains($eigen, 'gbp-jpweb-diensten-390.webp'), 'eigen: diensten shot');
-    assert_true(str_contains($eigen, 'alt="Overzicht van mijn Google-bedrijfsprofiel"'), 'eigen: diensten alt');
-    assert_true(str_contains($eigen, 'Mijn eigen Google-bedrijfsprofiel.'), 'eigen: diensten caption');
+    assert_true(str_contains($eigen, 'gbp-schilder-hero.webp'), 'eigen: hero shot');
+    assert_true(str_contains($eigen, 'gbp-schilder-diensten.webp'), 'eigen: diensten shot');
+    assert_true(!str_contains($eigen, 'gbp-jpweb-'), 'eigen: geen oude jpweb gbp-assets');
+    assert_true(
+        substr_count($eigen, 'Voorbeeld van een Google-bedrijfsprofiel van een schildersbedrijf') >= 2,
+        'eigen: voorbeeld-labels'
+    );
     assert_true(str_contains($eigen, 'Maximaal 1 schilder per werkgebied'), 'eigen: exclusivity');
     assert_true(!str_contains($eigen, '€1.400'), 'eigen: geen websiteprijs');
 
