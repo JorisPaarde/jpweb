@@ -209,14 +209,14 @@ def content_profielbeheer() -> str:
           <p>Je blijft zelf eigenaar van je Google-bedrijfsprofiel. Ik regel samen met jou dat ik erbij kan.</p>
           <figure class="schilders-shot">
             <img
-              src="/assets/schilders/gbp-schilder-diensten.webp"
-              alt="Voorbeeld: overzicht van een schildersbedrijfsprofiel met diensten"
+              src="/assets/schilders/gbp-schilder-maandoverzicht.webp"
+              alt="Voorbeeld van een maandoverzicht voor een schildersbedrijf, met de werkzaamheden van die maand en voorbeeldcijfers"
               width="780"
               height="1100"
               loading="eager"
               decoding="async"
             >
-            <figcaption>Voorbeeld: zo kan een schildersbedrijfsprofiel met diensten eruitzien.</figcaption>
+            <figcaption>Voorbeeld: zo ziet mijn maandoverzicht eruit.</figcaption>
           </figure>
         </div>
       </section>

@@ -220,10 +220,18 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     assert_true(str_contains($eigen, 'name="profiel_of_telefoon"'), 'eigen: profiel');
     assert_true(!str_contains($eigen, 'name="name"'), 'eigen: geen name-veld');
     assert_true(str_contains($eigen, 'gbp-schilder-hero.webp'), 'eigen: hero shot');
-    assert_true(str_contains($eigen, 'gbp-schilder-diensten.webp'), 'eigen: diensten shot');
+    assert_true(str_contains($eigen, 'gbp-schilder-maandoverzicht.webp'), 'eigen: maandoverzicht shot');
+    assert_true(!str_contains($eigen, 'gbp-schilder-diensten.webp'), 'eigen: geen oud dienstenbeeld');
     assert_true(!str_contains($eigen, 'gbp-jpweb-'), 'eigen: geen oude jpweb gbp-assets');
     assert_true(str_contains($eigen, 'alt="Voorbeeld: Google-bericht op een schildersbedrijfsprofiel"'), 'eigen: hero alt');
-    assert_true(str_contains($eigen, 'alt="Voorbeeld: overzicht van een schildersbedrijfsprofiel met diensten"'), 'eigen: diensten alt');
+    assert_true(
+        str_contains(
+            $eigen,
+            'alt="Voorbeeld van een maandoverzicht voor een schildersbedrijf, met de werkzaamheden van die maand en voorbeeldcijfers"'
+        ),
+        'eigen: maandoverzicht alt'
+    );
+    assert_true(str_contains($eigen, 'Voorbeeld: zo ziet mijn maandoverzicht eruit.'), 'eigen: maandoverzicht bijschrift');
     assert_true(str_contains($eigen, 'Ik werk vanuit Haarlem voor schilders in heel Nederland.'), 'eigen: landelijk');
     assert_true(!str_contains($eigen, 'uit Haarlem. Je praat'), 'eigen: geen Haarlem in hero-persoonlijke regel');
     assert_true(str_contains($eigen, 'Maximaal 1 schilder per werkgebied'), 'eigen: exclusivity');
@@ -284,7 +292,8 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     assert_true(str_contains($js, 'schilders_demo_click'), 'demo click event');
     assert_true(str_contains($js, 'fillSchildersUtmFields'), 'utm');
     assert_true(str_contains($js, 'SCHILDERS_UTM_STORAGE'), 'utm sessionStorage');
-    assert_true(str_contains($js, 'Ik heb je aanvraag ontvangen. Ik controleer je werkgebied'), 'profielcheck bevestiging');
+    assert_true(str_contains($js, 'Ik heb je aanvraag ontvangen.'), 'bevestiging kop');
+    assert_true(str_contains($js, 'Ik controleer je werkgebied en bekijk je Google-bedrijfsprofiel'), 'profielcheck bevestiging');
     assert_true(str_contains($js, 'e-mailadres of telefoonnummer'), 'voorstel bevestiging bel/mail');
     assert_true(str_contains($js, 'schriftelijke voorstel met kosten'), 'voorstel bevestiging');
     assert_true(str_contains($js, 'history.replaceState'), 'geen dubbele conversie bij herladen');
