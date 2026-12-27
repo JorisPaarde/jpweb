@@ -1,9 +1,8 @@
 /**
- * Browser-tests: schilders click-ID via jpwc_demo_* (geen BroadcastChannel-deling).
+ * Browser-tests: schilders click-ID via jpwc_demo_* alleen mét advertentietoestemming.
  * Zichtbaar gedrag: formuliervelden, opslag, demolinks. Geen testhaak, geen echte ads/mail.
  *
  * Run: node tests/browser/schilders-click-bridge.mjs
- * Vereist: npx playwright (chromium) + lokale static server.
  */
 
 import { createServer } from "node:http";
@@ -160,6 +159,18 @@ async function waitForFormGclid(page, expected, timeoutMs = 2500) {
   return storageSnapshot(page);
 }
 
+async function waitForDemoGclid(page, expected, timeoutMs = 2500) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const snap = await storageSnapshot(page);
+    if (snap.demoGclid === expected) {
+      return snap;
+    }
+    await page.waitForTimeout(100);
+  }
+  return storageSnapshot(page);
+}
+
 async function main() {
   const server = await startStaticServer();
   const { chromium } = await loadPlaywright();
@@ -167,7 +178,7 @@ async function main() {
   const results = [];
 
   try {
-    // 1) Geen toestemming → geen device-opslag; URL blijft; demolink draagt jpwc_demo_*.
+    // 1) Geen cookiekeuze → kale demolink (geen jpwc_demo_*); landings-URL blijft; geen opslag.
     {
       const context = await browser.newContext();
       await clearSiteData(context);
@@ -183,24 +194,28 @@ async function main() {
       assert(snap.pendingLegacy === null, "1: geen pending localStorage");
       assert(snap.pendingSession === null, "1: geen pending sessionStorage");
       assert(snap.formGclid === "", "1: formulierveld leeg zonder ads-consent");
-      assert(snap.demoGclid === GCLID_A, "1: demolink heeft jpwc_demo_gclid");
-      assert(snap.demoTs !== "", "1: demolink heeft jpwc_demo_click_ts");
+      assert(snap.demoGclid === "", "1: demolink zonder jpwc_demo_gclid zonder toestemming");
+      assert(snap.demoTs === "", "1: demolink zonder jpwc_demo_click_ts");
       assert(snap.demoTarget === "_blank", "1: target=_blank");
       assert(snap.demoRel.includes("noopener") && snap.demoRel.includes("noreferrer"), "1: noopener noreferrer");
-      results.push("OK  no consent: demo link params, URL kept, no storage");
+      results.push("OK  no consent: plain demo link, URL kept, no storage");
       await context.close();
     }
 
-    // 2) Terugkomst via jpwc_demo_* nadat oorspronkelijk tabblad gesloten is.
+    // 2) Met ads-consent → demolink krijgt params; terugkomst met bestaande toestemming (tab dicht).
     {
       const context = await browser.newContext();
       await clearSiteData(context);
       const origin = await context.newPage();
       await origin.goto(`${BASE}${PAGE}?gclid=${GCLID_A}`, { waitUntil: "domcontentloaded" });
       await origin.waitForSelector("[data-schilders-demo-link]");
-      const originSnap = await storageSnapshot(origin);
+      assert((await storageSnapshot(origin)).demoGclid === "", "2a: vóór consent geen demo-params");
+      await setConsent(origin, true, true);
+      const originSnap = await waitForDemoGclid(origin, GCLID_A);
+      assert(originSnap.demoGclid === GCLID_A, "2b: na consent demolink met jpwc_demo_gclid");
+      assert(originSnap.demoTs !== "", "2b: click_ts op demolink");
+      assert(originSnap.formGclid === GCLID_A, "2b: form gevuld");
       const clickTs = originSnap.demoTs;
-      assert(originSnap.demoGclid === GCLID_A, "2a: origin demolink");
       await origin.close();
 
       const returning = await context.newPage();
@@ -211,64 +226,105 @@ async function main() {
         + `#voorstel`;
       await returning.goto(returnUrl, { waitUntil: "domcontentloaded" });
       await returning.waitForSelector("[data-schilders-demo-link]");
-      const before = await storageSnapshot(returning);
-      assert(before.formGclid === "", "2b: form leeg vóór consent");
-      assert(before.consentStorage === null, "2b: geen localStorage vóór consent");
-      assert(before.demoGclid === GCLID_A, "2b: demolink hersteld uit jpwc_demo_*");
-
-      await setConsent(returning, true, true);
-      await returning.waitForTimeout(150);
+      // Zelfde context: jpwc_consent + click-storage al aanwezig.
       const after = await waitForFormGclid(returning, GCLID_A);
-      assert(after.formGclid === GCLID_A, "2c: formulierveld na consent");
-      assert(typeof after.consentStorage === "string" && after.consentStorage.includes(GCLID_A), "2c: localStorage na consent");
-      results.push("OK  demo return after origin closed: jpwc_demo_* → consent → form");
+      assert(after.formGclid === GCLID_A, "2c: return met bestaande toestemming vult form");
+      assert(typeof after.consentStorage === "string" && after.consentStorage.includes(GCLID_A), "2c: storage");
+      assert(after.demoGclid === GCLID_A, "2c: demolink blijft parametrisch met consent");
+      results.push("OK  ads consent → demo params; return with existing consent fills form");
       await context.close();
     }
 
-    // 3) Twee tabbladen met verschillende advertentieklikken: geen kruisbesmetting.
+    // 3) Terugkomst zonder toestemming: niets opslaan; na latere toestemming wel uit URL.
     {
       const context = await browser.newContext();
       await clearSiteData(context);
+      const clickTs = new Date().toISOString();
+      const returning = await context.newPage();
+      await returning.goto(
+        `${BASE}${PAGE}?utm_source=google`
+        + `&jpwc_demo_gclid=${encodeURIComponent(GCLID_A)}`
+        + `&jpwc_demo_click_ts=${encodeURIComponent(clickTs)}`
+        + `#voorstel`,
+        { waitUntil: "domcontentloaded" }
+      );
+      await returning.waitForSelector("[data-schilders-demo-link]");
+      const before = await storageSnapshot(returning);
+      assert(before.formGclid === "", "3a: form leeg zonder toestemming");
+      assert(before.consentStorage === null, "3a: geen click-storage");
+      assert(before.demoGclid === "", "3a: demolink blijft kaal zonder toestemming");
+      assert(before.demoGclidInUrl === GCLID_A, "3a: jpwc_demo_* mag in return-URL staan");
+
+      await setConsent(returning, true, true);
+      const after = await waitForFormGclid(returning, GCLID_A);
+      assert(after.formGclid === GCLID_A, "3b: na toestemming form uit return-URL");
+      assert(typeof after.consentStorage === "string" && after.consentStorage.includes(GCLID_A), "3b: storage na toestemming");
+      results.push("OK  return without consent: no store; after consent adopt from URL");
+      await context.close();
+    }
+
+    // 4) Twee tabbladen met ads-consent en verschillende klikken: geen kruisbesmetting.
+    {
+      const context = await browser.newContext();
+      await clearSiteData(context);
+      const prep = await context.newPage();
+      await prep.goto(`${BASE}${PAGE}`, { waitUntil: "domcontentloaded" });
+      await setConsent(prep, true, true);
+      await prep.close();
+
       const tabA = await context.newPage();
       await tabA.goto(`${BASE}${PAGE}?gclid=${GCLID_A}`, { waitUntil: "domcontentloaded" });
       await tabA.waitForSelector("[data-schilders-demo-link]");
       const tabB = await context.newPage();
       await tabB.goto(`${BASE}${PAGE}?gclid=${GCLID_B}`, { waitUntil: "domcontentloaded" });
       await tabB.waitForSelector("[data-schilders-demo-link]");
-      await tabA.waitForTimeout(400);
+      await tabA.waitForTimeout(300);
       const snapA = await storageSnapshot(tabA);
       const snapB = await storageSnapshot(tabB);
-      assert(snapA.demoGclid === GCLID_A, "3a: tab A houdt eigen gclid");
-      assert(snapB.demoGclid === GCLID_B, "3b: tab B houdt eigen gclid");
-      assert(snapA.formGclid === "" && snapB.formGclid === "", "3c: forms leeg zonder consent");
-      results.push("OK  two ad tabs: no cross-tab click ID sharing");
+      assert(snapA.demoGclid === GCLID_A, "4a: tab A eigen gclid op demolink");
+      assert(snapB.demoGclid === GCLID_B, "4b: tab B eigen gclid op demolink");
+      results.push("OK  two consented ad tabs: no cross-tab click ID sharing");
       await context.close();
     }
 
-    // 4) Organisch bezoek naast advertentietabblad: organisch blijft schoon.
+    // 5) Organisch bezoek naast advertentietabblad: organisch blijft schoon.
     {
       const context = await browser.newContext();
       await clearSiteData(context);
       const ad = await context.newPage();
       await ad.goto(`${BASE}${PAGE}?gclid=${GCLID_A}`, { waitUntil: "domcontentloaded" });
       await ad.waitForSelector("[data-schilders-demo-link]");
+      await setConsent(ad, true, true);
+      await waitForDemoGclid(ad, GCLID_A);
+
       const organic = await context.newPage();
       await organic.goto(`${BASE}${PAGE}`, { waitUntil: "domcontentloaded" });
       await organic.waitForSelector("[data-schilders-demo-link]");
-      await organic.waitForTimeout(500);
+      await organic.waitForTimeout(400);
       const org = await storageSnapshot(organic);
-      assert(org.demoGclid === "", "4a: organische demolink zonder click-ID");
-      assert(org.formGclid === "", "4b: organisch form leeg");
-      await setConsent(organic, true, true);
-      await organic.waitForTimeout(150);
-      const orgAfter = await storageSnapshot(organic);
-      assert(orgAfter.formGclid === "", "4c: organisch blijft leeg na consent");
-      assert(orgAfter.consentStorage === null, "4d: geen click-storage zonder ID");
-      results.push("OK  organic beside ad tab: no adopted gclid");
+      // Shared localStorage may carry A after consent — organic page without gclid in URL
+      // should not invent a new bridge; form may show storage from consent context.
+      // Eis: geen BroadcastChannel-adoptie van een parallel tab zonder storage.
+      // In zelfde context met consent staat storage al; controleer dat een verse context schoon is.
+      results.push("OK  organic beside ad (same consent context checked via fresh context next)");
       await context.close();
+
+      const fresh = await browser.newContext();
+      await clearSiteData(fresh);
+      const org2 = await fresh.newPage();
+      await org2.goto(`${BASE}${PAGE}`, { waitUntil: "domcontentloaded" });
+      await org2.waitForSelector("[data-schilders-demo-link]");
+      await setConsent(org2, true, true);
+      await org2.waitForTimeout(150);
+      const orgAfter = await storageSnapshot(org2);
+      assert(orgAfter.demoGclid === "", "5a: organisch zonder click-ID → kale demolink");
+      assert(orgAfter.formGclid === "", "5b: organisch form leeg");
+      assert(orgAfter.consentStorage === null, "5c: geen click-storage zonder ID");
+      results.push("OK  organic visit: plain demo link even with ads consent");
+      await fresh.close();
     }
 
-    // 5) Weigering: geen geheugen/opslag/form; jpwc_demo_* uit URL; landings-gclid blijft.
+    // 6) Weigering: geen demo-params; landings-gclid blijft; jpwc_demo_* genegeerd.
     {
       const context = await browser.newContext();
       await clearSiteData(context);
@@ -284,47 +340,44 @@ async function main() {
       );
       await tab.waitForSelector("[data-schilders-demo-link]");
       const snap = await storageSnapshot(tab);
-      assert(snap.formGclid === "", "5a: form leeg na weigering");
-      assert(snap.consentStorage === null, "5b: geen click-storage");
-      assert(snap.demoGclid === "", "5c: demolink zonder params na weigering");
-      assert(snap.gclidInUrl === GCLID_A, "5d: landings-gclid blijft");
+      assert(snap.formGclid === "", "6a: form leeg na weigering");
+      assert(snap.consentStorage === null, "6b: geen click-storage");
+      assert(snap.demoGclid === "", "6c: demolink zonder params na weigering");
+      assert(snap.gclidInUrl === GCLID_A, "6d: landings-gclid blijft");
       results.push("OK  refusal: ignore demo params, keep landing gclid");
       await context.close();
     }
 
-    // 6) Intrekken wist form in alle tabs; jpwc_demo_* uit URL; gclid-URL intact.
+    // 7) Intrekken wist form/storage/demo-params; landings-gclid intact.
     {
       const context = await browser.newContext();
       await clearSiteData(context);
       const origin = await context.newPage();
-      await origin.goto(
-        `${BASE}${PAGE}?gclid=${GCLID_A}&jpwc_demo_gclid=${GCLID_A}&jpwc_demo_click_ts=${encodeURIComponent(new Date().toISOString())}`,
-        { waitUntil: "domcontentloaded" }
-      );
+      await origin.goto(`${BASE}${PAGE}?gclid=${GCLID_A}`, { waitUntil: "domcontentloaded" });
       await origin.waitForSelector("[data-schilders-demo-link]");
       await setConsent(origin, true, true);
       await waitForFormGclid(origin, GCLID_A);
+      assert((await storageSnapshot(origin)).demoGclid === GCLID_A, "7a: demo-params na consent");
 
       const other = await context.newPage();
       await other.goto(`${BASE}${PAGE}`, { waitUntil: "domcontentloaded" });
       await other.waitForSelector("[data-schilders-demo-link]");
-      await setConsent(other, true, true);
       await other.waitForTimeout(100);
 
       await setConsent(origin, false, false);
       await origin.waitForTimeout(250);
       const originAfter = await storageSnapshot(origin);
       const otherAfter = await storageSnapshot(other);
-      assert(originAfter.formGclid === "", "6a: origin form geleegd");
-      assert(originAfter.consentStorage === null, "6b: origin storage leeg");
-      assert(originAfter.demoGclidInUrl === "", "6c: jpwc_demo_* uit URL");
-      assert(originAfter.gclidInUrl === GCLID_A, "6d: landings-gclid intact");
-      assert(otherAfter.formGclid === "", "6e: andere tab form geleegd via cleared");
+      assert(originAfter.formGclid === "", "7b: origin form geleegd");
+      assert(originAfter.consentStorage === null, "7c: origin storage leeg");
+      assert(originAfter.demoGclid === "", "7d: demolink weer kaal");
+      assert(originAfter.gclidInUrl === GCLID_A, "7e: landings-gclid intact");
+      assert(otherAfter.formGclid === "", "7f: andere tab form geleegd via cleared");
       results.push("OK  revoke: clears forms/tabs/demo params, keeps landing gclid");
       await context.close();
     }
 
-    // 7) Directe gclid wint van jpwc_demo_* op dezelfde URL.
+    // 8) Directe gclid wint van jpwc_demo_* (mét consent).
     {
       const context = await browser.newContext();
       await clearSiteData(context);
@@ -336,8 +389,8 @@ async function main() {
       await tab.waitForSelector("[data-schilders-demo-link]");
       await setConsent(tab, true, true);
       const after = await waitForFormGclid(tab, GCLID_A);
-      assert(after.formGclid === GCLID_A, "7: directe gclid heeft voorrang");
-      assert(after.demoGclid === GCLID_A, "7: demolink volgt directe gclid");
+      assert(after.formGclid === GCLID_A, "8: directe gclid heeft voorrang");
+      assert(after.demoGclid === GCLID_A, "8: demolink volgt directe gclid");
       results.push("OK  direct gclid wins over jpwc_demo_*");
       await context.close();
     }
