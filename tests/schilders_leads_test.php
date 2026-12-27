@@ -1147,7 +1147,7 @@ test('script.js: click-ID opslag alleen met advertentietoestemming; browser-revo
     assert_true(str_contains($js, 'data-schilders-revoke-token'));
 });
 
-test('script.js: click-ID via jpwc_demo_*; geen BroadcastChannel-deling; URL blijft', static function (): void {
+test('script.js: click-ID via jpwc_demo_* alleen mét ads-consent; geen BroadcastChannel-deling', static function (): void {
     $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
     assert_true(str_contains($js, 'jpwc_demo_gclid'), 'demolink-param');
     assert_true(str_contains($js, 'jpwc_demo_click_ts'), 'kliktijd-param');
@@ -1164,7 +1164,8 @@ test('script.js: click-ID via jpwc_demo_*; geen BroadcastChannel-deling; URL bli
     assert_true(str_contains($js, 'Oorspronkelijke gclid'), 'landings-URL blijft');
     assert_true(!str_contains($js, 'persistSchildersClickPending'), 'geen pending-schrijven');
     assert_true(!str_contains($js, 'stripSchildersClickIdsFromUrl'), 'geen gclid-URL-strip');
-    assert_true(str_contains($js, 'if (!hasJpwcAdsConsent())'));
+    assert_true(str_contains($js, 'hasJpwcAdsConsent() ? readSchildersClickBag() : {}'), 'demo-params alleen mét ads-consent');
+    assert_true(str_contains($js, 'fromDemo && hasJpwcAdsConsent()'), 'return alleen mét ads-consent');
     assert_true(str_contains($js, 'persistSchildersClickIds'));
     assert_true(str_contains($js, 'appendSchildersUtm'));
 });

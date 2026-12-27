@@ -394,8 +394,10 @@ const readCookieValue = (name) => {
 
 /**
  * Click-ID's: landings-URL blijft staan (Ads/GA4/Meta).
- * Zonder ads-consent alleen tab-geheugen; géén localStorage/sessionStorage.
- * Demo-rondje: jpwc_demo_* op de demolink → intake-engine zet ze terug op de return-URL.
+ * Zonder ads-consent: géén localStorage/sessionStorage; landings-gclid mag in tab-geheugen.
+ * Demo-rondje: jpwc_demo_* alleen mét advertentietoestemming op de demolink
+ * (anders bewaart intake-engine ze in de demosessie — strijdig met de privacyverklaring).
+ * Terugkomst: jpwc_demo_* alleen verwerken bij bestaande ads-consent.
  * BroadcastChannel alleen voor 'cleared' bij weigeren (geen ID-deling tussen tabs).
  */
 let schildersClickMemory = null;
@@ -616,12 +618,11 @@ const readSchildersClickBag = () => {
     return fromUrl;
   }
 
+  // Teruggegeven demo-params alleen bij bestaande advertentietoestemming.
   const fromDemo = readSchildersClickFromDemoReturn();
-  if (fromDemo) {
+  if (fromDemo && hasJpwcAdsConsent()) {
     schildersClickMemory = fromDemo;
-    if (hasJpwcAdsConsent()) {
-      persistSchildersClickIds(fromDemo);
-    }
+    persistSchildersClickIds(fromDemo);
     return fromDemo;
   }
 
@@ -656,7 +657,8 @@ const applySchildersDemoClickParams = (url, clicks) => {
     Object.values(SCHILDERS_DEMO_CLICK_PARAMS).forEach((param) => {
       next.searchParams.delete(param);
     });
-    if (clicks && !hasJpwcAdsRefusal()) {
+    // Alleen mét advertentietoestemming doorgeven (geen keuze / weigering → kale demolink).
+    if (clicks && hasJpwcAdsConsent()) {
       SCHILDERS_CLICK_KEYS.forEach((key) => {
         const value = sanitizeSchildersClickId(clicks[key] || "");
         if (value) {
@@ -681,7 +683,7 @@ const syncSchildersDemoLinks = () => {
     return;
   }
   const utm = readSchildersUtmBag();
-  const clicks = hasJpwcAdsRefusal() ? {} : readSchildersClickBag();
+  const clicks = hasJpwcAdsConsent() ? readSchildersClickBag() : {};
   document.querySelectorAll("[data-schilders-demo-link]").forEach((link) => {
     if (!(link instanceof HTMLAnchorElement)) {
       return;
