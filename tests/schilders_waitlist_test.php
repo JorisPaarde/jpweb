@@ -355,6 +355,35 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     assert_true(!str_contains($consent, 'isSchildersLanding'), 'geen aparte schilders-skip meer');
     assert_true(str_contains($consent, 'Kies wat ik mag meten.'), 'UX-7 korte intro uitgeklapt');
     assert_true(str_contains($consent, 'landing-schilders'), 'cookiebanner-aanpassingen alleen op schilders');
+    assert_true(str_contains($consent, 'snapSchildersBannerBody'), 'UX-7 snap knoppenrij tussen opties');
+    assert_true(str_contains($js, 'wireSchildersFormBannerClearance'), 'FV-11 formulier-banner clearance');
+    assert_true(
+        preg_match(
+            '/const clearanceTarget = \(target\) => \{[\s\S]*?HTMLSelectElement[\s\S]*?HTMLTextAreaElement/',
+            $js
+        ) === 1,
+        'FV-11 clearance dekt input/select/textarea'
+    );
+    assert_true(
+        preg_match(
+            '/const wireSchildersFormBannerClearance = \(\) => \{([\s\S]*?)^};$/m',
+            $js,
+            $clearanceMatch
+        ) === 1,
+        'FV-11 clearance-functie gevonden'
+    );
+    assert_true(
+        isset($clearanceMatch[1]) && !str_contains($clearanceMatch[1], 'new IntersectionObserver'),
+        'FV-11 geen IntersectionObserver in clearance'
+    );
+    $schildersCss = (string) file_get_contents(dirname(__DIR__) . '/schilders/schilders.css');
+    assert_true(
+        !preg_match(
+            '/cookie-banner\.is-expanded \.cookie-banner-text\s*\{[^}]*display:\s*flex/',
+            $schildersCss
+        ),
+        'UX-7 intro geen display:flex (spaties/regelbreuk)'
+    );
     assert_true(str_contains($js, 'fillSchildersUtmFields'), 'utm');
     assert_true(str_contains($js, 'SCHILDERS_UTM_STORAGE'), 'utm sessionStorage');
     assert_true(str_contains($js, 'Ik heb je aanvraag ontvangen.'), 'bevestiging kop');

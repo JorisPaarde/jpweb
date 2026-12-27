@@ -1487,8 +1487,9 @@ window.addEventListener("jpwc:consent", (event) => {
 wireSchildersUtmLinks();
 
 /**
- * Houd privacyvak en verzendknop vrij van de cookiebanner (schilderspagina's).
- * Alleen bij toetsenbordfocus — geen IntersectionObserver (die duwde omhoog-scroll terug).
+ * Houd formuliervelden, privacyvak en verzendknop vrij van de cookiebanner
+ * (schilderspagina's). Alleen bij focusin — geen IntersectionObserver (die
+ * duwde omhoog-scroll terug). Corrigeert alleen als het element echt bedekt is.
  */
 const wireSchildersFormBannerClearance = () => {
   if (!document.body.classList.contains("landing-schilders")) {
@@ -1505,26 +1506,61 @@ const wireSchildersFormBannerClearance = () => {
     if (!(banner instanceof HTMLElement) || banner.hidden) {
       return;
     }
+    const headerEl = document.querySelector(".site-header");
+    const headerBottom = headerEl instanceof HTMLElement
+      ? headerEl.getBoundingClientRect().bottom
+      : 0;
     const bannerTop = banner.getBoundingClientRect().top;
     const rect = el.getBoundingClientRect();
     const gap = 12;
-    if (rect.bottom <= bannerTop - gap) {
+    const minTop = headerBottom + gap;
+    const maxBottom = bannerTop - gap;
+    let delta = 0;
+    if (rect.bottom > maxBottom) {
+      delta = rect.bottom - maxBottom;
+    }
+    const topAfter = rect.top - delta;
+    if (topAfter < minTop) {
+      delta -= minTop - topAfter;
+    }
+    if (delta === 0) {
       return;
     }
-    const delta = rect.bottom - (bannerTop - gap);
     window.scrollBy({
       top: delta,
       behavior: reduceMotionQuery.matches ? "auto" : "smooth",
     });
   };
 
-  form.addEventListener("focusin", (event) => {
-    const target = event.target;
+  const clearanceTarget = (target) => {
     if (!(target instanceof HTMLElement)) {
-      return;
+      return null;
     }
-    const wrap = target.closest(".form-consent")
-      || (target.matches('button[type="submit"]') ? target : null);
+    const consent = target.closest(".form-consent");
+    if (consent instanceof HTMLElement) {
+      return consent;
+    }
+    if (target.matches('button[type="submit"]')) {
+      return target;
+    }
+    if (
+      target instanceof HTMLInputElement
+      || target instanceof HTMLSelectElement
+      || target instanceof HTMLTextAreaElement
+    ) {
+      if (target instanceof HTMLInputElement && target.type === "hidden") {
+        return null;
+      }
+      if (target.closest(".form-honeypot")) {
+        return null;
+      }
+      return target;
+    }
+    return null;
+  };
+
+  form.addEventListener("focusin", (event) => {
+    const wrap = clearanceTarget(event.target);
     if (wrap instanceof HTMLElement) {
       window.requestAnimationFrame(() => clearOfBanner(wrap));
     }

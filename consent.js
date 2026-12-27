@@ -504,6 +504,68 @@
     return el;
   }
 
+  function clearSchildersBannerSnap() {
+    if (!banner) {
+      return;
+    }
+    var body = banner.querySelector(".cookie-banner-body");
+    if (body) {
+      body.style.maxHeight = "";
+    }
+  }
+
+  /**
+   * UX-7: voorkom dat de vaste knoppenrij een optieregel midden doorsnijdt.
+   * Zet de bodyhoogte op de onderkant van de laatste volledig zichtbare optie
+   * (knip tussen twee opties). Rest blijft bereikbaar via scroll in de body.
+   */
+  function snapSchildersBannerBody() {
+    if (!banner || banner.hidden || !banner.classList.contains("is-expanded")) {
+      return;
+    }
+    if (!document.body.classList.contains("landing-schilders")) {
+      return;
+    }
+    var body = banner.querySelector(".cookie-banner-body");
+    if (!body) {
+      return;
+    }
+    body.style.maxHeight = "";
+    var available = body.clientHeight;
+    if (body.scrollHeight <= available + 1) {
+      return;
+    }
+    var options = body.querySelectorAll(".cookie-option");
+    if (!options.length) {
+      return;
+    }
+    var bodyTop = body.getBoundingClientRect().top;
+    var lastFullBottom = 0;
+    var i;
+    for (i = 0; i < options.length; i++) {
+      var rect = options[i].getBoundingClientRect();
+      var top = rect.top - bodyTop + body.scrollTop;
+      var bottom = top + rect.height;
+      if (bottom <= available + 0.5) {
+        lastFullBottom = bottom;
+      } else if (top < available - 1) {
+        var snapTo = lastFullBottom > 0 ? lastFullBottom : top;
+        if (snapTo > 8) {
+          body.style.maxHeight = Math.ceil(snapTo) + "px";
+        }
+        return;
+      } else {
+        break;
+      }
+    }
+  }
+
+  function scheduleSchildersBannerSnap() {
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(snapSchildersBannerBody);
+    });
+  }
+
   function showOptions(open) {
     banner.querySelector(".cookie-banner-options").hidden = !open;
     banner.querySelector('[data-consent="save"]').hidden = !open;
@@ -519,8 +581,19 @@
           : 'Mag ik meten hoe je deze site gebruikt en mijn advertenties daarop afstemmen? '
             + 'Noodzakelijke cookies staan altijd aan. Meer in de <a href="/privacyverklaring/#cookies">privacyverklaring</a>.';
       }
+      if (open) {
+        scheduleSchildersBannerSnap();
+      } else {
+        clearSchildersBannerSnap();
+      }
     }
   }
+
+  window.addEventListener("resize", function () {
+    if (banner && !banner.hidden && banner.classList.contains("is-expanded")) {
+      scheduleSchildersBannerSnap();
+    }
+  });
 
   function showBanner(withOptions) {
     if (!banner) {
