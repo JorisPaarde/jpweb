@@ -13,9 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "schilders"
 
 STYLES_V = "103"
-SCHILDERS_CSS_V = "24"
-SCRIPT_V = "45"
-CONSENT_V = "7"
+SCHILDERS_CSS_V = "25"
+SCRIPT_V = "46"
+CONSENT_V = "8"
 
 # Synchroon vóór GTM: #jpwc_sclk=… → paginageheugen, strip uit URL.
 # Geen dataLayer/cookies/localStorage/sessionStorage vóór ads-toestemming.
@@ -564,7 +564,7 @@ def content_digitale_opname() -> str:
               >
               <img
                 src="/assets/schilders/dossier-schilder-v2-1440.webp"
-                alt="Demo van een schildersdossier met de antwoorden van een testklant over buitenschilderwerk"
+                alt="Demo van een schildersdossier met de antwoorden van Familie Jansen over buitenschilderwerk"
                 width="896"
                 height="1035"
                 loading="lazy"

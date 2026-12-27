@@ -28,7 +28,9 @@ body.landing-schilders .cookie-banner {
   width: min(320px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   max-height: min(40svh, calc(100svh - 32px));
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px 12px 10px;
   z-index: 40;
 }
@@ -48,13 +50,44 @@ body.landing-schilders .cookie-banner-text a {
   box-sizing: border-box;
 }
 
-body.landing-schilders .cookie-banner.is-expanded .cookie-banner-options {
-  max-height: 40svh;
+/*
+ * UX-7: na «Zelf kiezen» blijven Akkoord / Weigeren / Keuze opslaan vast
+ * onderaan de banner. Alleen .cookie-banner-body (uitleg + vinkjes) scrollt
+ * binnen max. 40svh — banner wordt niet groter dan nodig.
+ */
+body.landing-schilders .cookie-banner.is-expanded {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 10px;
+}
+
+body.landing-schilders .cookie-banner.is-expanded .cookie-banner-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body.landing-schilders .cookie-banner.is-expanded .cookie-banner-options {
+  max-height: none;
+  overflow: visible;
+  margin-bottom: 0;
 }
 
 body.landing-schilders .cookie-banner-actions {
   gap: 8px;
+  flex: 0 0 auto;
+}
+
+body.landing-schilders .cookie-banner.is-expanded .cookie-banner-actions {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding-top: 8px;
+  background: var(--paper);
+  box-shadow: 0 -10px 14px -12px rgba(15, 23, 22, 0.35);
 }
 
 body.landing-schilders .cookie-button {
@@ -65,7 +98,7 @@ body.landing-schilders .cookie-button {
 }
 
 body.landing-schilders .cookie-button-save {
-  flex-basis: 100%;
+  flex: 1 1 100%;
   min-height: 44px;
 }
 
@@ -91,6 +124,10 @@ body.landing-schilders .cookie-link {
   body.landing-schilders .cookie-button {
     flex: 1 1 auto;
   }
+
+  body.landing-schilders .cookie-button-save {
+    flex: 1 1 100%;
+  }
 }
 
 /* FV-1: belknop in lichte Joris-sectie — niet wit-op-crème */
@@ -111,6 +148,58 @@ body.landing-schilders .schilders-joris-section .schilders-joris-phone.button.gh
 body.landing-schilders .schilders-waitlist > div > h2,
 body.landing-schilders #contact-status {
   scroll-margin-top: 90px;
+}
+
+/* Na succes is de intro overbodig; scheelt hoogte t.o.v. de cookiebanner. */
+body.landing-schilders .schilders-waitlist:has(.contact-form.has-success) .schilders-waitlist-intro {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .form-status.is-success {
+    min-height: 0;
+    padding: 20px 16px;
+    gap: 8px;
+  }
+
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .form-status-icon {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 0;
+    font-size: 1.25rem;
+  }
+
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .form-status.is-success strong {
+    font-size: clamp(1.35rem, 6vw, 1.7rem);
+  }
+
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .form-status.is-success > span:last-child {
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+}
+
+/* Korte telefoons (bijv. 390x667): kaart + kop boven de dichte banner houden. */
+@media (max-width: 520px) and (max-height: 720px) {
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .form-status.is-success {
+    padding: 16px 14px;
+    gap: 6px;
+  }
+
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .form-status-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 1.1rem;
+  }
+
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .form-status.is-success strong {
+    font-size: 1.3rem;
+  }
+
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .form-status.is-success > span:last-child {
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
 }
 
 /* Full-bleed hero; content band keeps columns close on wide screens */
@@ -651,26 +740,55 @@ body.landing-schilders .schilders-time-note {
 /*
  * Geen vaste extra hero-padding voor de cookiebanner: die bleef als leeg groen
  * vlak staan nadat de banner weg was. Ruimte onderaan de pagina alleen zolang
- * de banner zichtbaar is, zodat knoppen en velden erboven blijven scrollen.
+ * de banner zichtbaar is, zodat knoppen, velden en de bevestigingskaart
+ * erboven blijven scrollen (UX-10 + eerste-scroll formulier).
  */
 body.landing-schilders:has(.cookie-banner:not([hidden])) {
-  padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
-  scroll-padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(200px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(200px + env(safe-area-inset-bottom, 0px));
 }
 
 body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) {
-  padding-bottom: calc(280px + env(safe-area-inset-bottom, 0px));
-  scroll-padding-bottom: calc(280px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(min(40svh, calc(100svh - 32px)) + 32px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(min(40svh, calc(100svh - 32px)) + 32px + env(safe-area-inset-bottom, 0px));
+}
+
+/*
+ * UX-10: bevestigingskaart volledig boven de dichte banner; marge verdwijnt
+ * met de banner (geen leeg vlak na keuze).
+ */
+body.landing-schilders:has(.cookie-banner:not([hidden])) #contact-status.is-success {
+  margin-bottom: calc(200px + env(safe-area-inset-bottom, 0px));
+  scroll-margin-bottom: calc(200px + env(safe-area-inset-bottom, 0px));
+}
+
+body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form label,
+body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-fieldset,
+body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form button[type="submit"],
+body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-after-submit {
+  scroll-margin-bottom: calc(200px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (max-width: 520px) {
   body.landing-schilders:has(.cookie-banner:not([hidden])) {
-    padding-bottom: calc(188px + env(safe-area-inset-bottom, 0px));
-    scroll-padding-bottom: calc(188px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(220px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(220px + env(safe-area-inset-bottom, 0px));
   }
 
   body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) {
-    padding-bottom: calc(320px + env(safe-area-inset-bottom, 0px));
-    scroll-padding-bottom: calc(320px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(min(40svh, calc(100svh - 24px)) + 28px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(min(40svh, calc(100svh - 24px)) + 28px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.landing-schilders:has(.cookie-banner:not([hidden])) #contact-status.is-success {
+    margin-bottom: calc(220px + env(safe-area-inset-bottom, 0px));
+    scroll-margin-bottom: calc(220px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form label,
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-fieldset,
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form button[type="submit"],
+  body.landing-schilders:has(.cookie-banner:not([hidden])) .contact-form .form-after-submit {
+    scroll-margin-bottom: calc(220px + env(safe-area-inset-bottom, 0px));
   }
 }

@@ -2171,15 +2171,41 @@ if (contactStatus) {
     // contact-query strippen doet consent.js ná claim/toestemming (uitgestelde meting).
 
     // UX-10 / FV-7: scroll naar sectiekop van de bevestiging (niet half onder de vaste header).
+    // Op schilderspagina's met zichtbare cookiebanner: hele bevestigingskaart erboven houden.
     window.requestAnimationFrame(() => {
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const behavior = reduceMotion ? "auto" : "smooth";
       const section = contactStatus.closest("section");
       const heading = section?.querySelector("h2");
-      const scrollTarget = heading instanceof HTMLElement ? heading : contactStatus;
-      scrollTarget.scrollIntoView({
-        block: "start",
-        behavior: reduceMotion ? "auto" : "smooth",
-      });
+      const cookieBanner = document.querySelector(".cookie-banner");
+      const bannerVisible = isSchildersVoorrang
+        && cookieBanner instanceof HTMLElement
+        && !cookieBanner.hidden;
+
+      if (bannerVisible) {
+        const header = document.querySelector(".site-header");
+        const headerBottom = header instanceof HTMLElement
+          ? header.getBoundingClientRect().bottom
+          : 74;
+        const bannerTop = cookieBanner.getBoundingClientRect().top;
+        const available = Math.max(0, bannerTop - Math.max(headerBottom, 90));
+        const cardHeight = contactStatus.getBoundingClientRect().height;
+        const headingHeight = heading instanceof HTMLElement
+          ? heading.getBoundingClientRect().height
+          : 0;
+        const fitsWithHeading = heading instanceof HTMLElement
+          && cardHeight + headingHeight + 24 <= available;
+
+        if (fitsWithHeading) {
+          heading.scrollIntoView({ block: "start", behavior });
+        } else {
+          contactStatus.scrollIntoView({ block: "end", behavior });
+        }
+      } else {
+        const scrollTarget = heading instanceof HTMLElement ? heading : contactStatus;
+        scrollTarget.scrollIntoView({ block: "start", behavior });
+      }
+
       contactStatus.focus({ preventScroll: true });
     });
   } else if (contactResult && messages[contactResult]) {

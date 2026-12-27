@@ -275,7 +275,7 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     assert_true(
         str_contains(
             $voor,
-            'alt="Demo van een schildersdossier met de antwoorden van een testklant over buitenschilderwerk"'
+            'alt="Demo van een schildersdossier met de antwoorden van Familie Jansen over buitenschilderwerk"'
         ),
         'voor: dossier alt'
     );
