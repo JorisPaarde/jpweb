@@ -1499,15 +1499,17 @@ window.addEventListener("jpwc:consent", (event) => {
 wireSchildersUtmLinks();
 
 /**
- * Houd gefocuste velden vrij van de cookiebanner (schilderspagina's):
- * contactformulier én rekenvelden erbuiten. Alleen bij focusin — geen
- * IntersectionObserver (die duwde omhoog-scroll terug). Corrigeert alleen
- * als het element echt bedekt is.
+ * Houd gefocuste velden vrij van cookiebanner én sticky header (schilders):
+ * contactformulier én rekenvelden. Alleen bij focusin — geen
+ * IntersectionObserver (die vocht met handmatig scrollen). Corrigeert na
+ * de native focus-scroll (scrollend / korte fallback), één keer per focus.
  */
 const wireSchildersFormBannerClearance = () => {
   if (!document.body.classList.contains("landing-schilders")) {
     return;
   }
+
+  let clearanceToken = 0;
 
   const clearOfBanner = (el) => {
     const banner = document.querySelector(".cookie-banner");
@@ -1527,18 +1529,47 @@ const wireSchildersFormBannerClearance = () => {
     if (rect.bottom > maxBottom) {
       delta = rect.bottom - maxBottom;
     }
-    const topAfter = rect.top - delta;
-    if (topAfter < minTop) {
-      delta -= minTop - topAfter;
+    if (rect.top - delta < minTop) {
+      // Ook omhoog (negatief) als het veld onder de header ligt.
+      delta = rect.top - minTop;
     }
-    if (delta <= 0) {
+    if (Math.abs(delta) < 0.5) {
       return;
     }
-    // Afronden omhoog: smooth scroll kan anders ~0,1 px tekort komen.
     window.scrollBy({
-      top: Math.ceil(delta),
+      top: delta > 0 ? Math.ceil(delta) : Math.floor(delta),
       behavior: reduceMotionQuery.matches ? "auto" : "smooth",
     });
+  };
+
+  const stillFocused = (el) => {
+    const active = document.activeElement;
+    return active instanceof Node && (el === active || el.contains(active));
+  };
+
+  const scheduleClear = (el) => {
+    const token = ++clearanceToken;
+    const run = () => {
+      if (token !== clearanceToken || !stillFocused(el)) {
+        return;
+      }
+      clearOfBanner(el);
+    };
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(run);
+    });
+
+    // Native Tab/Shift+Tab-scroll kan ná de eerste rAF landen; één herstel.
+    const onScrollEnd = () => {
+      window.clearTimeout(fallback);
+      run();
+    };
+    window.addEventListener("scrollend", onScrollEnd, { once: true });
+    const fallback = window.setTimeout(() => {
+      window.removeEventListener("scrollend", onScrollEnd);
+      run();
+    }, 450);
   };
 
   const clearanceTarget = (target) => {
@@ -1575,7 +1606,7 @@ const wireSchildersFormBannerClearance = () => {
   document.addEventListener("focusin", (event) => {
     const wrap = clearanceTarget(event.target);
     if (wrap instanceof HTMLElement) {
-      window.requestAnimationFrame(() => clearOfBanner(wrap));
+      scheduleClear(wrap);
     }
   });
 };

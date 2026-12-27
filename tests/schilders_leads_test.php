@@ -1803,11 +1803,11 @@ test('E4: synchroon head-script stript jpwc_sclk vóór GTM op beide schilderspa
     }
 });
 
-test('cache-bust: script.js overal op v=51', static function (): void {
+test('cache-bust: script.js overal op v=52', static function (): void {
     $root = dirname(__DIR__);
     $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
-    assert_true(str_contains($build, 'SCRIPT_V = "51"'));
-    assert_true(str_contains($build, 'SCHILDERS_CSS_V = "30"'));
+    assert_true(str_contains($build, 'SCRIPT_V = "52"'));
+    assert_true(str_contains($build, 'SCHILDERS_CSS_V = "31"'));
     foreach ([
         '/index.html',
         '/schilders/eigen-aanvragen/index.html',
@@ -1815,7 +1815,7 @@ test('cache-bust: script.js overal op v=51', static function (): void {
         '/404.html',
     ] as $rel) {
         $html = (string) file_get_contents($root . $rel);
-        assert_true(str_contains($html, 'script.js?v=51'), $rel . ' mist v=51');
-        assert_true(!str_contains($html, 'script.js?v=50'), $rel . ' heeft nog v=50');
+        assert_true(str_contains($html, 'script.js?v=52'), $rel . ' mist v=52');
+        assert_true(!str_contains($html, 'script.js?v=51'), $rel . ' heeft nog v=51');
     }
 });

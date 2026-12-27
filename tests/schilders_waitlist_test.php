@@ -408,7 +408,27 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
         isset($clearanceMatch[1]) && str_contains($clearanceMatch[1], 'cookie-banner'),
         'clearance negeert banner-eigen focus'
     );
+    assert_true(
+        isset($clearanceMatch[1]) && str_contains($clearanceMatch[1], 'scrollend'),
+        'FV-11 herstel na native focus-scroll (Shift+Tab)'
+    );
+    assert_true(
+        isset($clearanceMatch[1]) && str_contains($clearanceMatch[1], 'Math.abs(delta)'),
+        'FV-11 ook omhoog-scroll bij header-overlap'
+    );
     $schildersCss = (string) file_get_contents(dirname(__DIR__) . '/schilders/schilders.css');
+    assert_true(
+        str_contains($schildersCss, '--schilders-banner-expanded-max'),
+        'FV-11 bannerhoogte als CSS-variabele'
+    );
+    assert_true(
+        str_contains($schildersCss, 'var(--schilders-banner-expanded-max)'),
+        'FV-11 scroll-margin synchroon met bannerhoogte'
+    );
+    assert_true(
+        !preg_match('/--schilders-banner-expanded-max:\s*min\(62svh/', $schildersCss),
+        'geen 62svh-banner die formuliervelden wegdrukt'
+    );
     assert_true(
         !preg_match(
             '/cookie-banner\.is-expanded \.cookie-banner-text\s*\{[^}]*display:\s*flex/',
