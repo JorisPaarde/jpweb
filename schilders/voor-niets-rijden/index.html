@@ -29,7 +29,7 @@
     <link rel="shortcut icon" href="/favicon.ico?v=20260714" type="image/x-icon">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260714">
     <link rel="stylesheet" href="../../styles.css?v=103">
-    <link rel="stylesheet" href="../schilders.css?v=21">
+    <link rel="stylesheet" href="../schilders.css?v=22">
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -204,30 +204,51 @@
         </div>
       </section>
 
-      <section class="schilders-story" aria-labelledby="schilders-dossier-title">
+      <section class="schilders-story schilders-story-dossier" aria-labelledby="schilders-dossier-title">
         <div class="section-heading">
           <h2 id="schilders-dossier-title">Dit ligt er voordat je een afspraak plant</h2>
         </div>
-        <div class="schilders-story-copy">
-          <ul class="schilders-bullet-list">
+        <div class="schilders-story-copy schilders-dossier-body">
+          <div class="schilders-dossier-copy">
+            <ul class="schilders-bullet-list">
             <li><strong>Het schilderwerk:</strong> binnen, buiten of beide, plus de onderdelen die de klant wil laten schilderen.</li>
             <li><strong>Staat en bereikbaarheid:</strong> hoe het werk erbij staat en hoe de onderdelen bereikbaar zijn.</li>
             <li><strong>Foto's:</strong> de geüploade foto's bij dezelfde aanvraag, zodat je het werk en details kunt bekijken.</li>
             <li><strong>Periode en adres:</strong> wanneer de klant het werk wil laten doen en waar het is.</li>
-          </ul>
-          <p>
-            Alles staat bij elkaar in één dossier per aanvraag. Je hoeft antwoorden en losse foto's
-            niet bij elkaar te zoeken.
-          </p>
-          <p>
-            <a
-              href="https://intake-engine.nl/demo/start?template=schilders&rol=klant&return=%2Fschilders%2Fvoor-niets-rijden%2F%23voorstel"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-schilders-demo-link
-              data-demo-pos="dossier"
-            >Open de live schildersdemo</a>
-          </p>
+            </ul>
+            <p>
+              Alles staat bij elkaar in één dossier per aanvraag. Je hoeft antwoorden en losse foto's
+              niet bij elkaar te zoeken.
+            </p>
+            <p>
+              <a
+                href="https://intake-engine.nl/demo/start?template=schilders&rol=klant&return=%2Fschilders%2Fvoor-niets-rijden%2F%23voorstel"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-schilders-demo-link
+                data-demo-pos="dossier"
+              >Open de live schildersdemo</a>
+            </p>
+          </div>
+          <figure class="schilders-shot schilders-dossier-shot">
+            <picture>
+              <source
+                media="(max-width: 900px)"
+                srcset="/assets/schilders/dossier-schilder-390.webp"
+                width="390"
+                height="1113"
+              >
+              <img
+                src="/assets/schilders/dossier-schilder-1440.webp"
+                alt="Demo van een schildersdossier met de antwoorden van een testklant over buitenschilderwerk"
+                width="896"
+                height="1035"
+                loading="lazy"
+                decoding="async"
+              >
+            </picture>
+            <figcaption>Demo met testgegevens: zo ontvang je de antwoorden van je klant.</figcaption>
+          </figure>
         </div>
       </section>
 

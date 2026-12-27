@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "schilders"
 
 STYLES_V = "103"
-SCHILDERS_CSS_V = "21"
+SCHILDERS_CSS_V = "22"
 SCRIPT_V = "33"
 CONSENT_V = "4"
 
@@ -463,27 +463,48 @@ def content_digitale_opname() -> str:
         </div>
       </section>
 
-      <section class="schilders-story" aria-labelledby="schilders-dossier-title">
+      <section class="schilders-story schilders-story-dossier" aria-labelledby="schilders-dossier-title">
         <div class="section-heading">
           <h2 id="schilders-dossier-title">Dit ligt er voordat je een afspraak plant</h2>
         </div>
-        <div class="schilders-story-copy">
-          <ul class="schilders-bullet-list">
+        <div class="schilders-story-copy schilders-dossier-body">
+          <div class="schilders-dossier-copy">
+            <ul class="schilders-bullet-list">
 {bullets}
-          </ul>
-          <p>
-            Alles staat bij elkaar in één dossier per aanvraag. Je hoeft antwoorden en losse foto's
-            niet bij elkaar te zoeken.
-          </p>
-          <p>
-            <a
-              href="{DEMO_URL}"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-schilders-demo-link
-              data-demo-pos="dossier"
-            >Open de live schildersdemo</a>
-          </p>
+            </ul>
+            <p>
+              Alles staat bij elkaar in één dossier per aanvraag. Je hoeft antwoorden en losse foto's
+              niet bij elkaar te zoeken.
+            </p>
+            <p>
+              <a
+                href="{DEMO_URL}"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-schilders-demo-link
+                data-demo-pos="dossier"
+              >Open de live schildersdemo</a>
+            </p>
+          </div>
+          <figure class="schilders-shot schilders-dossier-shot">
+            <picture>
+              <source
+                media="(max-width: 900px)"
+                srcset="/assets/schilders/dossier-schilder-390.webp"
+                width="390"
+                height="1113"
+              >
+              <img
+                src="/assets/schilders/dossier-schilder-1440.webp"
+                alt="Demo van een schildersdossier met de antwoorden van een testklant over buitenschilderwerk"
+                width="896"
+                height="1035"
+                loading="lazy"
+                decoding="async"
+              >
+            </picture>
+            <figcaption>Demo met testgegevens: zo ontvang je de antwoorden van je klant.</figcaption>
+          </figure>
         </div>
       </section>
 

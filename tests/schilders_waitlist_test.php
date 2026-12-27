@@ -243,6 +243,23 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     assert_true(str_contains($voor, 'name="open_vraag"'), 'voor: open vraag');
     assert_true(str_contains($voor, 'data-schilders-time-calculator'), 'voor: calculator');
     assert_true(substr_count($voor, 'demo-klantstap-390.webp') === 1, 'voor: klantstap één keer');
+    assert_true(str_contains($voor, 'dossier-schilder-1440.webp'), 'voor: dossier desktop');
+    assert_true(str_contains($voor, 'dossier-schilder-390.webp'), 'voor: dossier mobiel');
+    assert_true(str_contains($voor, '<picture>'), 'voor: picture voor dossier');
+    assert_true(str_contains($voor, 'media="(max-width: 900px)"'), 'voor: mobiele source');
+    assert_true(
+        str_contains(
+            $voor,
+            'alt="Demo van een schildersdossier met de antwoorden van een testklant over buitenschilderwerk"'
+        ),
+        'voor: dossier alt'
+    );
+    assert_true(
+        str_contains($voor, 'Demo met testgegevens: zo ontvang je de antwoorden van je klant.'),
+        'voor: dossier bijschrift'
+    );
+    assert_true(str_contains($voor, 'width="896"'), 'voor: dossier desktop width');
+    assert_true(str_contains($voor, 'height="1035"'), 'voor: dossier desktop height');
     assert_true(
         str_contains($voor, 'https://intake-engine.nl/demo/start?template=schilders&rol=klant&return=')
             || str_contains($voor, 'https://intake-engine.nl/demo/start?template=schilders&amp;rol=klant&amp;return='),
