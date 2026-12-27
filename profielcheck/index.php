@@ -65,7 +65,7 @@ $firstError = isset($errors['form']) ? 'form' : array_key_first(array_intersect_
   })(window,document,'script','dataLayer','GTM-WQ8RDBNK');</script>
   <!-- End Google Tag Manager -->
   <link rel="icon" href="/favicon.svg?v=20260714" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css?v=102">
+  <link rel="stylesheet" href="/styles.css?v=103">
   <link rel="stylesheet" href="/profielcheck/profielcheck.css?v=2">
 </head>
 <body class="profielcheck-page">

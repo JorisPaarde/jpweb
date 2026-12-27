@@ -65,7 +65,7 @@ $fields = [
     <link rel="icon" href="/favicon-32.png?v=20260714" sizes="32x32" type="image/png">
     <link rel="shortcut icon" href="/favicon.ico?v=20260714" type="image/x-icon">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260714">
-    <link rel="stylesheet" href="/styles.css?v=102">
+    <link rel="stylesheet" href="/styles.css?v=103">
     <link rel="stylesheet" href="/profielbeheer/profielbeheer.css?v=1">
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -292,8 +292,8 @@ $fields = [
         <button type="button" class="footer-cookie-link" data-cookie-settings>Cookie-instellingen</button>
       </nav>
     </footer>
-    <script src="/script.js?v=32"></script>
-    <script src="/consent.js?v=3" defer></script>
+    <script src="/script.js?v=33"></script>
+    <script src="/consent.js?v=4" defer></script>
     <script defer src="/assets/js/jpwc-meet.js" data-pagina="profielbeheer"></script>
   </body>
 </html>

@@ -1811,6 +1811,7 @@ main section[id] {
   max-width: 520px;
   color: var(--muted);
   font-size: 1.05rem;
+  font-weight: 400;
   line-height: 1.55;
 }
 

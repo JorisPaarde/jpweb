@@ -84,6 +84,7 @@ document.querySelectorAll("[data-schilders-time-calculator]").forEach((calculato
     return next;
   };
 
+  // Getypte waarden alleen klemmen, niet op de schuifstap afronden (H3).
   const readPair = (key) => {
     const range = ranges[key];
     const number = numbers[key];
@@ -96,14 +97,14 @@ document.querySelectorAll("[data-schilders-time-calculator]").forEach((calculato
     if (number instanceof HTMLInputElement) {
       const raw = number.value.trim();
       if (raw !== "" && raw !== "-" && Number.isFinite(Number(raw))) {
-        return snap(Number(raw), min, max, step);
+        return clamp(Number(raw), min, max);
       }
     }
     return snap(Number(range.value), min, max, step);
   };
 
-  // Schuifje: klemt en schrijft beide velden. Getalveld: tijdens typen niet
-  // terugschrijven (H3), pas op blur/change afronden.
+  // Schuifje: klemt/snapt en schrijft beide velden. Getalveld: tijdens typen
+  // niet terugschrijven; op blur/change alleen klemmen (geen stap-afronding).
   const syncFromRange = (key) => {
     const range = ranges[key];
     const number = numbers[key];
@@ -136,9 +137,10 @@ document.querySelectorAll("[data-schilders-time-calculator]").forEach((calculato
     if (raw === "" || !Number.isFinite(value)) {
       value = Number(range.value);
     }
-    value = snap(value, min, max, step);
-    range.value = String(value);
+    value = clamp(value, min, max);
     number.value = String(value);
+    // Schuifje mag op stap blijven; berekening gebruikt het getalveld.
+    range.value = String(snap(value, min, max, step));
   };
 
   const previewFromNumber = (key) => {
@@ -158,7 +160,7 @@ document.querySelectorAll("[data-schilders-time-calculator]").forEach((calculato
     const min = Number(range.min);
     const max = Number(range.max);
     const step = Number(range.step) || 1;
-    range.value = String(snap(value, min, max, step));
+    range.value = String(snap(clamp(value, min, max), min, max, step));
   };
 
   const update = () => {
@@ -317,6 +319,22 @@ const SCHILDERS_UTM_KEYS = [
   "utm_term",
 ];
 const SCHILDERS_UTM_STORAGE = "jpwc_schilders_utm";
+const JPWC_CONSENT_STORAGE = "jpwc_consent";
+const JPWC_CONSENT_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+
+const hasJpwcAnalyticsConsent = () => {
+  try {
+    const choice = JSON.parse(window.localStorage.getItem(JPWC_CONSENT_STORAGE) || "null");
+    return !!(
+      choice
+      && choice.v === 1
+      && choice.analytics
+      && Date.now() - choice.ts < JPWC_CONSENT_MAX_AGE_MS
+    );
+  } catch {
+    return false;
+  }
+};
 
 const readSchildersUtmBag = () => {
   const fromUrl = {};
@@ -330,13 +348,21 @@ const readSchildersUtmBag = () => {
     }
   });
 
+  // UTM via de URL altijd behouden (links, demo, formuliervelden).
+  // sessionStorage alleen met meettoestemming.
   if (hasUrl) {
-    try {
-      window.sessionStorage.setItem(SCHILDERS_UTM_STORAGE, JSON.stringify(fromUrl));
-    } catch {
-      // sessionStorage kan geblokkeerd zijn; URL blijft de bron.
+    if (hasJpwcAnalyticsConsent()) {
+      try {
+        window.sessionStorage.setItem(SCHILDERS_UTM_STORAGE, JSON.stringify(fromUrl));
+      } catch {
+        // sessionStorage kan geblokkeerd zijn; URL blijft de bron.
+      }
     }
     return fromUrl;
+  }
+
+  if (!hasJpwcAnalyticsConsent()) {
+    return {};
   }
 
   try {
@@ -412,6 +438,9 @@ const wireSchildersUtmLinks = () => {
     }
     link.href = appendSchildersUtm(link.getAttribute("href") || link.href, utm);
     link.addEventListener("click", () => {
+      if (!hasJpwcAnalyticsConsent()) {
+        return;
+      }
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({
         event: "schilders_demo_click",
@@ -1073,15 +1102,16 @@ if (contactStatus) {
   if (contactResult === "success" || contactResult === "received") {
     if (isSchildersVoorrang) {
       const pijnpunt = contactForm?.dataset.pijnpunt || document.body.dataset.pijnpunt || "";
-      const successCopy = pijnpunt === "eigen-aanvragen"
-        ? "Ik heb je aanvraag ontvangen. Ik controleer je werkgebied en bekijk je Google-bedrijfsprofiel. Ik stuur je mijn bevindingen per mail naar het adres dat je hebt ingevuld. Je hebt niets besteld. Zet info@jpwebcreation.nl in je contacten, dan valt mijn mail minder snel in spam."
-        : "Ik heb je aanvraag ontvangen. Ik neem contact met je op via het e-mailadres of telefoonnummer dat je hebt ingevuld. Ik bespreek kort hoe jij nu opnames doet. Daarna krijg je mijn schriftelijke voorstel met kosten.";
+      const successBody = pijnpunt === "eigen-aanvragen"
+        ? "Ik controleer je werkgebied en bekijk je Google-bedrijfsprofiel. Ik stuur je mijn bevindingen per mail naar het adres dat je hebt ingevuld. Je hebt niets besteld. Zet info@jpwebcreation.nl in je contacten, dan valt mijn mail minder snel in spam."
+        : "Ik neem contact met je op via het e-mailadres of telefoonnummer dat je hebt ingevuld. Ik bespreek kort hoe jij nu opnames doet. Daarna krijg je mijn schriftelijke voorstel met kosten.";
       contactStatus.innerHTML = `
       <span class="form-status-icon" aria-hidden="true">✓</span>
       <span class="form-status-kicker">Aanvraag ontvangen</span>
-      <strong>${successCopy}</strong>
+      <strong>Ik heb je aanvraag ontvangen.</strong>
+      <span>${successBody}</span>
     `;
-      if (contactResult === "success") {
+      if (contactResult === "success" && hasJpwcAnalyticsConsent()) {
         const conversionKey = `jpwc_schilders_conv:${window.location.pathname}`;
         let alreadyCounted = false;
         try {
@@ -1121,16 +1151,19 @@ if (contactStatus) {
     contactStatus.hidden = false;
     contactForm?.classList.add("has-success");
 
-    // Voorkom dubbele conversie bij herladen van ?contact=success (M6).
-    try {
-      const clean = new URL(window.location.href);
-      if (clean.searchParams.has("contact")) {
-        clean.searchParams.delete("contact");
-        const next = `${clean.pathname}${clean.search}${clean.hash}`;
-        window.history.replaceState({}, "", next);
+    // Alleen op schilderslandings hier strippen (M6). Elders doet consent.js
+    // dat ná contact_form_success, anders mist de deferred meting de query.
+    if (document.body.classList.contains("landing-schilders")) {
+      try {
+        const clean = new URL(window.location.href);
+        if (clean.searchParams.has("contact")) {
+          clean.searchParams.delete("contact");
+          const next = `${clean.pathname}${clean.search}${clean.hash}`;
+          window.history.replaceState({}, "", next);
+        }
+      } catch {
+        // Geen harde afhankelijkheid van History API.
       }
-    } catch {
-      // Geen harde afhankelijkheid van History API.
     }
 
     window.requestAnimationFrame(() => {

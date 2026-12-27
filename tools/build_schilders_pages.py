@@ -12,10 +12,10 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "schilders"
 
-STYLES_V = "102"
-SCHILDERS_CSS_V = "20"
-SCRIPT_V = "32"
-CONSENT_V = "3"
+STYLES_V = "103"
+SCHILDERS_CSS_V = "21"
+SCRIPT_V = "33"
+CONSENT_V = "4"
 
 # Productie-demo als klant (koppeling.md). UTM wordt client-side aangevuld.
 DEMO_RETURN = "/schilders/voor-niets-rijden/#voorstel"
@@ -371,7 +371,7 @@ def time_calculator() -> str:
                   <span aria-hidden="true">%</span>
                 </span>
               </div>
-              <input id="schilders-deel" class="schilders-time-range" type="range" min="0" max="100" step="5" value="50" data-schilders-range="deel">
+              <input id="schilders-deel" class="schilders-time-range" type="range" min="0" max="100" step="1" value="50" data-schilders-range="deel">
             </div>
             <div class="schilders-time-field">
               <div class="schilders-time-field-head">
@@ -381,7 +381,7 @@ def time_calculator() -> str:
                   <span aria-hidden="true">min</span>
                 </span>
               </div>
-              <input id="schilders-minuten" class="schilders-time-range" type="range" min="15" max="240" step="15" value="90" data-schilders-range="minuten">
+              <input id="schilders-minuten" class="schilders-time-range" type="range" min="15" max="240" step="1" value="90" data-schilders-range="minuten">
             </div>
             <div class="schilders-time-result" aria-live="polite">
               <div>

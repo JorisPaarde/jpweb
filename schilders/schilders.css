@@ -66,11 +66,6 @@ body.landing-schilders .cookie-link {
   body.landing-schilders .cookie-button {
     flex: 1 1 auto;
   }
-
-  /* Ruimte zodat bijschrift/voorbeeldlabel niet onder de banner valt (M7). */
-  body.landing-schilders .schilders-hero {
-    padding-bottom: calc(clamp(40px, 8vw, 56px) + 88px);
-  }
 }
 
 /* Full-bleed hero; content band keeps columns close on wide screens */
@@ -555,5 +550,24 @@ body.landing-schilders .schilders-time-note {
 
   body.landing-schilders .schilders-joris-section {
     padding-bottom: clamp(40px, 10vw, 64px);
+  }
+}
+
+/* Ná de 900px-regel: ruimte zodat het herobijschrift boven de cookiebanner scrollt (M7). */
+@media (max-width: 520px) {
+  body.landing-schilders {
+    scroll-padding-bottom: 220px;
+  }
+
+  body.landing-schilders .schilders-hero {
+    padding-bottom: calc(clamp(40px, 8vw, 56px) + 220px);
+  }
+
+  body.landing-schilders .schilders-hero-media {
+    padding-bottom: 12px;
+  }
+
+  body.landing-schilders .schilders-hero-media figcaption {
+    scroll-margin-bottom: 200px;
   }
 }

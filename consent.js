@@ -92,20 +92,35 @@
   if (conversionEvents && new URLSearchParams(window.location.search).get("contact") === "success") {
     var isSchildersLanding = document.body.classList.contains("landing-schilders");
     if (!isSchildersLanding) {
-      var contactSuccessKey = "jpwc_contact_success:" + window.pathname;
+      var contactSuccessKey = "jpwc_contact_success:" + window.location.pathname;
       var alreadyCounted = false;
-      try {
-        alreadyCounted = sessionStorage.getItem(contactSuccessKey) === "1";
-        if (!alreadyCounted) {
-          sessionStorage.setItem(contactSuccessKey, "1");
+      /* Dedupe-vlag alleen bewaren met meettoestemming; zonder toestemming blijft de URL-strip de herlaadbescherming. */
+      if (stored && stored.analytics) {
+        try {
+          alreadyCounted = sessionStorage.getItem(contactSuccessKey) === "1";
+          if (!alreadyCounted) {
+            sessionStorage.setItem(contactSuccessKey, "1");
+          }
+        } catch (e) {
+          alreadyCounted = false;
         }
-      } catch (e) {
-        alreadyCounted = false;
       }
       if (!alreadyCounted) {
         window.dataLayer.push({ event: "contact_form_success", form_page: window.location.pathname });
       }
     }
+    /* Query pas hier weghalen (ná de push). script.js doet dit alleen op schilderslandings. */
+    try {
+      var cleanContact = new URL(window.location.href);
+      if (cleanContact.searchParams.has("contact")) {
+        cleanContact.searchParams.delete("contact");
+        window.history.replaceState(
+          {},
+          "",
+          cleanContact.pathname + cleanContact.search + cleanContact.hash
+        );
+      }
+    } catch (e) {}
   }
 
   /* Conversie: klik op een tel:-link. Het bellen zelf gaat gewoon door. */
