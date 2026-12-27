@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "schilders"
 
 STYLES_V = "103"
-SCHILDERS_CSS_V = "26"
-SCRIPT_V = "47"
+SCHILDERS_CSS_V = "27"
+SCRIPT_V = "48"
 CONSENT_V = "9"
 
 # Synchroon vóór GTM: #jpwc_sclk=… → paginageheugen, strip uit URL.

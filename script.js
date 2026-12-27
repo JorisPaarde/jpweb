@@ -1486,7 +1486,10 @@ window.addEventListener("jpwc:consent", (event) => {
 
 wireSchildersUtmLinks();
 
-/** Houd privacyvak en verzendknop vrij van de cookiebanner (schilderspagina's). */
+/**
+ * Houd privacyvak en verzendknop vrij van de cookiebanner (schilderspagina's).
+ * Alleen bij toetsenbordfocus — geen IntersectionObserver (die duwde omhoog-scroll terug).
+ */
 const wireSchildersFormBannerClearance = () => {
   if (!document.body.classList.contains("landing-schilders")) {
     return;
@@ -1496,11 +1499,6 @@ const wireSchildersFormBannerClearance = () => {
   if (!(form instanceof HTMLFormElement)) {
     return;
   }
-
-  const clearanceTargets = () => [
-    form.querySelector(".form-consent"),
-    form.querySelector('button[type="submit"]'),
-  ].filter((node) => node instanceof HTMLElement);
 
   const clearOfBanner = (el) => {
     const banner = document.querySelector(".cookie-banner");
@@ -1531,30 +1529,6 @@ const wireSchildersFormBannerClearance = () => {
       window.requestAnimationFrame(() => clearOfBanner(wrap));
     }
   });
-
-  if (typeof IntersectionObserver !== "function") {
-    return;
-  }
-
-  let clearing = false;
-  const observer = new IntersectionObserver((entries) => {
-    if (clearing) {
-      return;
-    }
-    for (const entry of entries) {
-      if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) {
-        continue;
-      }
-      clearing = true;
-      clearOfBanner(entry.target);
-      window.setTimeout(() => {
-        clearing = false;
-      }, 400);
-      break;
-    }
-  }, { threshold: [0.85, 1] });
-
-  clearanceTargets().forEach((el) => observer.observe(el));
 };
 
 wireSchildersFormBannerClearance();
