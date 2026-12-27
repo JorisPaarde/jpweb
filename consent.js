@@ -88,8 +88,24 @@
   var conversionEvents = !document.documentElement.hasAttribute("data-no-conversion-events");
 
   /* Conversie: alleen na een geslaagde verzending via /contact.php (303 naar ?contact=success). De honeypot stuurt naar ?contact=received en telt dus niet mee. */
+  /* Schildersfunnels hebben hun eigen event (schilders_voorrang_aanmelding); hier niet dubbel tellen. */
   if (conversionEvents && new URLSearchParams(window.location.search).get("contact") === "success") {
-    window.dataLayer.push({ event: "contact_form_success", form_page: window.location.pathname });
+    var isSchildersLanding = document.body.classList.contains("landing-schilders");
+    if (!isSchildersLanding) {
+      var contactSuccessKey = "jpwc_contact_success:" + window.pathname;
+      var alreadyCounted = false;
+      try {
+        alreadyCounted = sessionStorage.getItem(contactSuccessKey) === "1";
+        if (!alreadyCounted) {
+          sessionStorage.setItem(contactSuccessKey, "1");
+        }
+      } catch (e) {
+        alreadyCounted = false;
+      }
+      if (!alreadyCounted) {
+        window.dataLayer.push({ event: "contact_form_success", form_page: window.location.pathname });
+      }
+    }
   }
 
   /* Conversie: klik op een tel:-link. Het bellen zelf gaat gewoon door. */

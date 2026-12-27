@@ -19,7 +19,7 @@ declare(strict_types=1);
  */
 
 const JPWC_GTM_ID = 'GTM-WQ8RDBNK';
-const JPWC_CONSENT_JS = '/consent.js?v=2';
+const JPWC_CONSENT_JS = '/consent.js?v=3';
 
 /** Attribuut voor <html> op ingelogde of afgeschermde pagina's: geen conversie-events. */
 function jpwc_consent_html_attr(bool $loggedIn): string
@@ -52,7 +52,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','GTM-WQ8RDBNK');</script>
 <!-- End Google Tag Manager -->
-<script src="/consent.js?v=2" defer></script>
+<script src="/consent.js?v=3" defer></script>
 
 HTML;
 }

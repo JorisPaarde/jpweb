@@ -62,8 +62,8 @@ redirects=(
   "/schilders/|/schilders/eigen-aanvragen/"
   "/schilders/google-en-reviews|/schilders/eigen-aanvragen/"
   "/schilders/google-en-reviews/|/schilders/eigen-aanvragen/"
-  "/schilders/meerwerk-vastleggen|/schilders/eigen-aanvragen/"
-  "/schilders/meerwerk-vastleggen/|/schilders/eigen-aanvragen/"
+  "/schilders/meerwerk-vastleggen|/schilders/voor-niets-rijden/"
+  "/schilders/meerwerk-vastleggen/|/schilders/voor-niets-rijden/"
   "/schilders/winterwerk|/schilders/eigen-aanvragen/"
   "/schilders/winterwerk/|/schilders/eigen-aanvragen/"
 )

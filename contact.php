@@ -502,6 +502,55 @@ if (is_schilders_voorrang_form()) {
     }
 
     $sent = contact_send_mail('info@jpwebcreation.nl', $subject, $body, $safeEmail);
+
+    // H4 — bevestigingsmail als niet-actief concept (testversie).
+    // Alleen via PHP mail() / Hoasted, nooit Resend. Geen harde reactietermijn.
+    // Zet JPWEB_SCHILDERS_AUTOREPLY=1 pas na expliciete OK van Joris.
+    if (
+        $sent
+        && getenv('JPWEB_SCHILDERS_AUTOREPLY') === '1'
+        && filter_var($safeEmail, FILTER_VALIDATE_EMAIL)
+    ) {
+        if ($isProfielcheck) {
+            $autoSubject = 'Ik heb je Plek- en Profielcheck ontvangen';
+            $autoBody = implode("\n", [
+                'Hoi,',
+                '',
+                'Ik heb je aanvraag voor de gratis Plek- en Profielcheck ontvangen.',
+                'Ik controleer je werkgebied en bekijk je Google-bedrijfsprofiel.',
+                'Ik stuur je mijn bevindingen per mail naar dit adres.',
+                'Je hebt niets besteld.',
+                '',
+                'Zet info@jpwebcreation.nl in je contacten, dan valt mijn mail minder snel in spam.',
+                '',
+                'Met vriendelijke groet,',
+                'Joris Paardekooper Overman',
+                'JP Web Creation',
+                '06 21 22 88 84',
+            ]);
+        } else {
+            $autoSubject = 'Ik heb je aanvraag voor Digitale Opname ontvangen';
+            $autoBody = implode("\n", [
+                'Hoi' . ($name !== '' ? ' ' . $name : '') . ',',
+                '',
+                'Ik heb je aanvraag ontvangen.',
+                'Ik neem contact met je op via het e-mailadres of telefoonnummer dat je hebt ingevuld.',
+                'Ik bespreek kort hoe jij nu opnames doet. Daarna krijg je mijn schriftelijke voorstel met kosten.',
+                '',
+                'Met vriendelijke groet,',
+                'Joris Paardekooper Overman',
+                'JP Web Creation',
+                '06 21 22 88 84',
+            ]);
+        }
+
+        if (function_exists('mb_encode_mimeheader')) {
+            $autoSubject = mb_encode_mimeheader($autoSubject, 'UTF-8');
+        }
+
+        contact_send_mail($safeEmail, $autoSubject, $autoBody, 'info@jpwebcreation.nl');
+    }
+
     redirect_with_status($sent ? 'success' : 'error', $returnPath);
 }
 

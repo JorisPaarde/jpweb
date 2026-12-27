@@ -181,7 +181,7 @@ test('schilders v3: oude pagina\'s weg en exacte .htaccess-redirects', static fu
         'redirect google-en-reviews'
     );
     assert_true(
-        (bool) preg_match('#RedirectMatch 301 \^/schilders/meerwerk-vastleggen/\?\$ /schilders/eigen-aanvragen/#', $htaccess),
+        (bool) preg_match('#RedirectMatch 301 \^/schilders/meerwerk-vastleggen/\?\$ /schilders/voor-niets-rijden/#', $htaccess),
         'redirect meerwerk'
     );
     assert_true(
@@ -222,20 +222,29 @@ test('schilders v3 pagina\'s: noindex, 1-schermformulier, visuals, geen enquête
     assert_true(str_contains($eigen, 'gbp-schilder-hero.webp'), 'eigen: hero shot');
     assert_true(str_contains($eigen, 'gbp-schilder-diensten.webp'), 'eigen: diensten shot');
     assert_true(!str_contains($eigen, 'gbp-jpweb-'), 'eigen: geen oude jpweb gbp-assets');
-    assert_true(
-        substr_count($eigen, 'Voorbeeld van een Google-bedrijfsprofiel van een schildersbedrijf') >= 2,
-        'eigen: voorbeeld-labels'
-    );
+    assert_true(str_contains($eigen, 'alt="Voorbeeld: Google-bericht op een schildersbedrijfsprofiel"'), 'eigen: hero alt');
+    assert_true(str_contains($eigen, 'alt="Voorbeeld: overzicht van een schildersbedrijfsprofiel met diensten"'), 'eigen: diensten alt');
+    assert_true(str_contains($eigen, 'Ik werk vanuit Haarlem voor schilders in heel Nederland.'), 'eigen: landelijk');
+    assert_true(!str_contains($eigen, 'uit Haarlem. Je praat'), 'eigen: geen Haarlem in hero-persoonlijke regel');
     assert_true(str_contains($eigen, 'Maximaal 1 schilder per werkgebied'), 'eigen: exclusivity');
     assert_true(!str_contains($eigen, '€1.400'), 'eigen: geen websiteprijs');
+    assert_true(!str_contains($eigen, 'staging.intake-engine.nl'), 'eigen: geen staging');
 
     $voor = schilders_page_html('schilders/voor-niets-rijden/index.html');
     assert_true(str_contains($voor, 'name="name"'), 'voor: name');
     assert_true(str_contains($voor, 'name="open_vraag"'), 'voor: open vraag');
     assert_true(str_contains($voor, 'data-schilders-time-calculator'), 'voor: calculator');
     assert_true(substr_count($voor, 'demo-klantstap-390.webp') === 1, 'voor: klantstap één keer');
-    assert_true(str_contains($voor, 'staging.intake-engine.nl/demo/start?template=schilders'), 'voor: demo url');
+    assert_true(
+        str_contains($voor, 'https://intake-engine.nl/demo/start?template=schilders&rol=klant&return=')
+            || str_contains($voor, 'https://intake-engine.nl/demo/start?template=schilders&amp;rol=klant&amp;return='),
+        'voor: productie demo'
+    );
+    assert_true(str_contains($voor, 'data-demo-pos="hero"'), 'voor: demo pos hero');
+    assert_true(str_contains($voor, 'data-demo-pos="dossier"'), 'voor: demo pos dossier');
     assert_true(str_contains($voor, 'Open de live schildersdemo'), 'voor: demo tekstlink');
+    assert_true(!str_contains($voor, 'staging.intake-engine.nl'), 'voor: geen staging');
+    assert_true(str_contains($voor, 'Ik werk vanuit Haarlem voor schilders in heel Nederland.'), 'voor: landelijk');
     assert_true(!preg_match('/€\s*\d/', $voor), 'voor: geen eurobedragen');
 });
 
@@ -269,10 +278,22 @@ test('contact.php: schilders v3 paden en labels', static function (): void {
 test('script.js: schilders calculator en bevestigingsteksten', static function (): void {
     $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
     assert_true(str_contains($js, 'data-schilders-time-calculator'), 'calculator hook');
+    assert_true(str_contains($js, 'previewFromNumber'), 'calculator typt zonder terugschrijven');
+    assert_true(str_contains($js, 'commitNumber'), 'calculator commit op blur');
     assert_true(str_contains($js, 'schilders_voorrang_aanmelding'), 'ga4 event');
+    assert_true(str_contains($js, 'schilders_demo_click'), 'demo click event');
     assert_true(str_contains($js, 'fillSchildersUtmFields'), 'utm');
+    assert_true(str_contains($js, 'SCHILDERS_UTM_STORAGE'), 'utm sessionStorage');
     assert_true(str_contains($js, 'Ik heb je aanvraag ontvangen. Ik controleer je werkgebied'), 'profielcheck bevestiging');
+    assert_true(str_contains($js, 'e-mailadres of telefoonnummer'), 'voorstel bevestiging bel/mail');
     assert_true(str_contains($js, 'schriftelijke voorstel met kosten'), 'voorstel bevestiging');
+    assert_true(str_contains($js, 'history.replaceState'), 'geen dubbele conversie bij herladen');
+});
+
+test('contact.php: schilders autoreply blijft standaard uit', static function (): void {
+    $src = (string) file_get_contents(dirname(__DIR__) . '/contact.php');
+    assert_true(str_contains($src, 'JPWEB_SCHILDERS_AUTOREPLY'), 'autoreply env-flag');
+    assert_true(str_contains($src, "getenv('JPWEB_SCHILDERS_AUTOREPLY') === '1'"), 'autoreply alleen met flag');
 });
 
 test('schilders formulier: profielcheck validatie en succes', static function (): void {

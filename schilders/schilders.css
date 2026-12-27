@@ -66,6 +66,11 @@ body.landing-schilders .cookie-link {
   body.landing-schilders .cookie-button {
     flex: 1 1 auto;
   }
+
+  /* Ruimte zodat bijschrift/voorbeeldlabel niet onder de banner valt (M7). */
+  body.landing-schilders .schilders-hero {
+    padding-bottom: calc(clamp(40px, 8vw, 56px) + 88px);
+  }
 }
 
 /* Full-bleed hero; content band keeps columns close on wide screens */
@@ -370,6 +375,11 @@ body.landing-schilders .schilders-waitlist-intro {
 
 body.landing-schilders .contact-form label {
   gap: 8px;
+  scroll-margin-top: 90px;
+}
+
+body.landing-schilders .contact-form .form-fieldset {
+  scroll-margin-top: 90px;
 }
 
 body.landing-schilders .contact-form .field-hint {

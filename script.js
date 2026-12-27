@@ -75,48 +75,90 @@ document.querySelectorAll("[data-schilders-time-calculator]").forEach((calculato
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+  const snap = (value, min, max, step) => {
+    let next = clamp(value, min, max);
+    if (step > 0) {
+      next = Math.round((next - min) / step) * step + min;
+      next = clamp(next, min, max);
+    }
+    return next;
+  };
+
   const readPair = (key) => {
     const range = ranges[key];
+    const number = numbers[key];
     if (!(range instanceof HTMLInputElement)) {
       return 0;
     }
     const min = Number(range.min);
     const max = Number(range.max);
     const step = Number(range.step) || 1;
-    let value = Number(range.value);
-    if (!Number.isFinite(value)) {
-      value = min;
+    if (number instanceof HTMLInputElement) {
+      const raw = number.value.trim();
+      if (raw !== "" && raw !== "-" && Number.isFinite(Number(raw))) {
+        return snap(Number(raw), min, max, step);
+      }
     }
-    value = clamp(value, min, max);
-    if (step > 0) {
-      value = Math.round((value - min) / step) * step + min;
-      value = clamp(value, min, max);
-    }
-    return value;
+    return snap(Number(range.value), min, max, step);
   };
 
-  const syncPair = (key, rawValue) => {
+  // Schuifje: klemt en schrijft beide velden. Getalveld: tijdens typen niet
+  // terugschrijven (H3), pas op blur/change afronden.
+  const syncFromRange = (key) => {
     const range = ranges[key];
     const number = numbers[key];
     if (!(range instanceof HTMLInputElement)) {
       return;
     }
-    const min = Number(range.min);
-    const max = Number(range.max);
-    const step = Number(range.step) || 1;
-    let value = Number(rawValue);
-    if (!Number.isFinite(value)) {
-      value = Number(range.value);
-    }
-    value = clamp(value, min, max);
-    if (step > 0) {
-      value = Math.round((value - min) / step) * step + min;
-      value = clamp(value, min, max);
-    }
+    const value = snap(
+      Number(range.value),
+      Number(range.min),
+      Number(range.max),
+      Number(range.step) || 1
+    );
     range.value = String(value);
     if (number instanceof HTMLInputElement) {
       number.value = String(value);
     }
+  };
+
+  const commitNumber = (key) => {
+    const range = ranges[key];
+    const number = numbers[key];
+    if (!(range instanceof HTMLInputElement) || !(number instanceof HTMLInputElement)) {
+      return;
+    }
+    const min = Number(range.min);
+    const max = Number(range.max);
+    const step = Number(range.step) || 1;
+    const raw = number.value.trim();
+    let value = Number(raw);
+    if (raw === "" || !Number.isFinite(value)) {
+      value = Number(range.value);
+    }
+    value = snap(value, min, max, step);
+    range.value = String(value);
+    number.value = String(value);
+  };
+
+  const previewFromNumber = (key) => {
+    const range = ranges[key];
+    const number = numbers[key];
+    if (!(range instanceof HTMLInputElement) || !(number instanceof HTMLInputElement)) {
+      return;
+    }
+    const raw = number.value.trim();
+    if (raw === "" || raw === "-") {
+      return;
+    }
+    const value = Number(raw);
+    if (!Number.isFinite(value)) {
+      return;
+    }
+    const min = Number(range.min);
+    const max = Number(range.max);
+    const step = Number(range.step) || 1;
+    range.value = String(snap(value, min, max, step));
   };
 
   const update = () => {
@@ -134,21 +176,25 @@ document.querySelectorAll("[data-schilders-time-calculator]").forEach((calculato
     const number = numbers[key];
     if (range instanceof HTMLInputElement) {
       range.addEventListener("input", () => {
-        syncPair(key, range.value);
+        syncFromRange(key);
         update();
       });
     }
     if (number instanceof HTMLInputElement) {
       number.addEventListener("input", () => {
-        syncPair(key, number.value);
+        previewFromNumber(key);
         update();
       });
       number.addEventListener("change", () => {
-        syncPair(key, number.value);
+        commitNumber(key);
+        update();
+      });
+      number.addEventListener("blur", () => {
+        commitNumber(key);
         update();
       });
     }
-    syncPair(key, range instanceof HTMLInputElement ? range.value : 0);
+    syncFromRange(key);
   });
   update();
 });
@@ -263,12 +309,72 @@ document.querySelectorAll("[data-open-waitlist]").forEach((trigger) => {
   });
 });
 
+const SCHILDERS_UTM_KEYS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
+  "utm_term",
+];
+const SCHILDERS_UTM_STORAGE = "jpwc_schilders_utm";
+
+const readSchildersUtmBag = () => {
+  const fromUrl = {};
+  const params = new URLSearchParams(window.location.search);
+  let hasUrl = false;
+  SCHILDERS_UTM_KEYS.forEach((key) => {
+    const value = params.get(key);
+    if (typeof value === "string" && value.trim() !== "") {
+      fromUrl[key] = value.trim().slice(0, 120);
+      hasUrl = true;
+    }
+  });
+
+  if (hasUrl) {
+    try {
+      window.sessionStorage.setItem(SCHILDERS_UTM_STORAGE, JSON.stringify(fromUrl));
+    } catch {
+      // sessionStorage kan geblokkeerd zijn; URL blijft de bron.
+    }
+    return fromUrl;
+  }
+
+  try {
+    const raw = window.sessionStorage.getItem(SCHILDERS_UTM_STORAGE);
+    if (!raw) {
+      return {};
+    }
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const appendSchildersUtm = (url, utm) => {
+  try {
+    const next = new URL(url, window.location.origin);
+    SCHILDERS_UTM_KEYS.forEach((key) => {
+      const value = utm[key];
+      if (typeof value === "string" && value !== "") {
+        next.searchParams.set(key, value);
+      }
+    });
+    if (next.origin === window.location.origin) {
+      return `${next.pathname}${next.search}${next.hash}`;
+    }
+    return next.toString();
+  } catch {
+    return url;
+  }
+};
+
 const fillSchildersUtmFields = (form) => {
   if (!(form instanceof HTMLFormElement)) {
     return;
   }
 
-  const params = new URLSearchParams(window.location.search);
+  const utm = readSchildersUtmBag();
   form.querySelectorAll("[data-utm]").forEach((input) => {
     if (!(input instanceof HTMLInputElement)) {
       return;
@@ -279,12 +385,43 @@ const fillSchildersUtmFields = (form) => {
       return;
     }
 
-    const value = params.get(key);
-    if (typeof value === "string" && value.trim() !== "") {
-      input.value = value.trim().slice(0, 120);
+    const value = utm[key];
+    if (typeof value === "string" && value !== "") {
+      input.value = value;
     }
   });
 };
+
+const wireSchildersUtmLinks = () => {
+  if (!document.body.classList.contains("landing-schilders")) {
+    return;
+  }
+
+  const utm = readSchildersUtmBag();
+
+  document.querySelectorAll(".schilders-crosslink a[href]").forEach((link) => {
+    if (!(link instanceof HTMLAnchorElement)) {
+      return;
+    }
+    link.href = appendSchildersUtm(link.getAttribute("href") || link.href, utm);
+  });
+
+  document.querySelectorAll("[data-schilders-demo-link]").forEach((link) => {
+    if (!(link instanceof HTMLAnchorElement)) {
+      return;
+    }
+    link.href = appendSchildersUtm(link.getAttribute("href") || link.href, utm);
+    link.addEventListener("click", () => {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: "schilders_demo_click",
+        positie: link.dataset.demoPos || "onbekend",
+      });
+    });
+  });
+};
+
+wireSchildersUtmLinks();
 
 const syncSchildersToggleBlocks = (form) => {
   if (!(form instanceof HTMLFormElement)) {
@@ -937,20 +1074,32 @@ if (contactStatus) {
     if (isSchildersVoorrang) {
       const pijnpunt = contactForm?.dataset.pijnpunt || document.body.dataset.pijnpunt || "";
       const successCopy = pijnpunt === "eigen-aanvragen"
-        ? "Ik heb je aanvraag ontvangen. Ik controleer je werkgebied en bekijk je Google-bedrijfsprofiel. Ik stuur je mijn bevindingen per mail. Je hebt niets besteld."
-        : "Ik heb je aanvraag ontvangen. Ik neem snel contact met je op via het e-mailadres dat je hebt ingevuld. Ik bespreek kort hoe jij nu opnames doet. Daarna krijg je mijn schriftelijke voorstel met kosten.";
+        ? "Ik heb je aanvraag ontvangen. Ik controleer je werkgebied en bekijk je Google-bedrijfsprofiel. Ik stuur je mijn bevindingen per mail naar het adres dat je hebt ingevuld. Je hebt niets besteld. Zet info@jpwebcreation.nl in je contacten, dan valt mijn mail minder snel in spam."
+        : "Ik heb je aanvraag ontvangen. Ik neem contact met je op via het e-mailadres of telefoonnummer dat je hebt ingevuld. Ik bespreek kort hoe jij nu opnames doet. Daarna krijg je mijn schriftelijke voorstel met kosten.";
       contactStatus.innerHTML = `
       <span class="form-status-icon" aria-hidden="true">✓</span>
       <span class="form-status-kicker">Aanvraag ontvangen</span>
       <strong>${successCopy}</strong>
     `;
       if (contactResult === "success") {
-        window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push({
-          event: "schilders_voorrang_aanmelding",
-          pijnpunt: pijnpunt || "eigen-aanvragen",
-          form_page: window.location.pathname,
-        });
+        const conversionKey = `jpwc_schilders_conv:${window.location.pathname}`;
+        let alreadyCounted = false;
+        try {
+          alreadyCounted = window.sessionStorage.getItem(conversionKey) === "1";
+          if (!alreadyCounted) {
+            window.sessionStorage.setItem(conversionKey, "1");
+          }
+        } catch {
+          alreadyCounted = false;
+        }
+        if (!alreadyCounted) {
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({
+            event: "schilders_voorrang_aanmelding",
+            pijnpunt: pijnpunt || "eigen-aanvragen",
+            form_page: window.location.pathname,
+          });
+        }
       }
     } else if (isInstallatieVoorbeeld) {
       contactStatus.innerHTML = `
@@ -971,6 +1120,18 @@ if (contactStatus) {
     contactStatus.setAttribute("tabindex", "-1");
     contactStatus.hidden = false;
     contactForm?.classList.add("has-success");
+
+    // Voorkom dubbele conversie bij herladen van ?contact=success (M6).
+    try {
+      const clean = new URL(window.location.href);
+      if (clean.searchParams.has("contact")) {
+        clean.searchParams.delete("contact");
+        const next = `${clean.pathname}${clean.search}${clean.hash}`;
+        window.history.replaceState({}, "", next);
+      }
+    } catch {
+      // Geen harde afhankelijkheid van History API.
+    }
 
     window.requestAnimationFrame(() => {
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

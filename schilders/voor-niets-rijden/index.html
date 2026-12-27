@@ -29,7 +29,7 @@
     <link rel="shortcut icon" href="/favicon.ico?v=20260714" type="image/x-icon">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260714">
     <link rel="stylesheet" href="../../styles.css?v=102">
-    <link rel="stylesheet" href="../schilders.css?v=19">
+    <link rel="stylesheet" href="../schilders.css?v=20">
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -142,9 +142,11 @@
           <div class="hero-actions ai-hero-actions">
             <a
               class="button primary"
-              href="https://staging.intake-engine.nl/demo/start?template=schilders"
+              href="https://intake-engine.nl/demo/start?template=schilders&rol=klant&return=%2Fschilders%2Fvoor-niets-rijden%2F%23voorstel"
               target="_blank"
               rel="noopener noreferrer"
+              data-schilders-demo-link
+              data-demo-pos="hero"
             >Probeer de schildersdemo</a>
             <a class="button ghost" href="#voorstel">Vraag een voorstel aan</a>
           </div>
@@ -164,7 +166,7 @@
             >
             <div class="schilders-personal-copy">
               <strong>Joris Paardekooper Overman</strong>
-              <p>Ik ben Joris Paardekooper Overman uit Haarlem. Je praat rechtstreeks met mij.</p>
+              <p>Ik ben Joris Paardekooper Overman. Je praat rechtstreeks met mij.</p>
               <p class="schilders-personal-meta">Bernadottelaan 273, 2037 GR Haarlem · KvK&nbsp;90397320</p>
             </div>
           </div>
@@ -218,7 +220,13 @@
             niet bij elkaar te zoeken.
           </p>
           <p>
-            <a href="https://staging.intake-engine.nl/demo/start?template=schilders" target="_blank" rel="noopener noreferrer">Open de live schildersdemo</a>
+            <a
+              href="https://intake-engine.nl/demo/start?template=schilders&rol=klant&return=%2Fschilders%2Fvoor-niets-rijden%2F%23voorstel"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-schilders-demo-link
+              data-demo-pos="dossier"
+            >Open de live schildersdemo</a>
           </p>
         </div>
       </section>
@@ -247,7 +255,7 @@
               <div class="schilders-time-field-head">
                 <label for="schilders-deel">Deel zonder opdracht</label>
                 <span class="schilders-time-unit">
-                  <input id="schilders-deel-num" type="number" inputmode="numeric" min="0" max="100" step="5" value="50" data-schilders-num="deel" aria-label="Deel zonder opdracht als percentage">
+                  <input id="schilders-deel-num" type="number" inputmode="numeric" min="0" max="100" step="1" value="50" data-schilders-num="deel" aria-label="Deel zonder opdracht als percentage">
                   <span aria-hidden="true">%</span>
                 </span>
               </div>
@@ -257,7 +265,7 @@
               <div class="schilders-time-field-head">
                 <label for="schilders-minuten">Tijd per opname inclusief heen- en terugreis</label>
                 <span class="schilders-time-unit">
-                  <input id="schilders-minuten-num" type="number" inputmode="numeric" min="15" max="240" step="15" value="90" data-schilders-num="minuten" aria-label="Minuten per opname als getal">
+                  <input id="schilders-minuten-num" type="number" inputmode="numeric" min="15" max="240" step="1" value="90" data-schilders-num="minuten" aria-label="Minuten per opname als getal">
                   <span aria-hidden="true">min</span>
                 </span>
               </div>
@@ -401,7 +409,7 @@
               decoding="async"
             >
             <div class="schilders-personal-copy">
-              <p>Ik ben Joris Paardekooper Overman uit Haarlem. Ik bespreek met je welke informatie je vooraf wilt ontvangen en maak daarvoor een schriftelijk voorstel met kosten.</p>
+              <p>Ik werk vanuit Haarlem voor schilders in heel Nederland. Ik bespreek met je welke informatie je vooraf wilt ontvangen en maak daarvoor een schriftelijk voorstel met kosten.</p>
               <p class="schilders-personal-meta">Bernadottelaan 273, 2037 GR Haarlem · KvK&nbsp;90397320</p>
             </div>
           </div>
@@ -442,7 +450,7 @@
         <button type="button" class="footer-cookie-link" data-cookie-settings>Cookie-instellingen</button>
       </nav>
     </footer>
-    <script src="../../script.js?v=31"></script>
-    <script src="/consent.js?v=2" defer></script>
+    <script src="../../script.js?v=32"></script>
+    <script src="/consent.js?v=3" defer></script>
   </body>
 </html>

@@ -7,17 +7,25 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "schilders"
 
 STYLES_V = "102"
-SCHILDERS_CSS_V = "19"
-SCRIPT_V = "31"
-CONSENT_V = "2"
+SCHILDERS_CSS_V = "20"
+SCRIPT_V = "32"
+CONSENT_V = "3"
 
-DEMO_URL = "https://staging.intake-engine.nl/demo/start?template=schilders"
-PERSONAL_LINE = "Ik ben Joris Paardekooper Overman uit Haarlem. Je praat rechtstreeks met mij."
+# Productie-demo als klant (koppeling.md). UTM wordt client-side aangevuld.
+DEMO_RETURN = "/schilders/voor-niets-rijden/#voorstel"
+DEMO_URL = (
+    "https://intake-engine.nl/demo/start"
+    "?template=schilders"
+    "&rol=klant"
+    f"&return={quote(DEMO_RETURN, safe='')}"
+)
+PERSONAL_LINE = "Ik ben Joris Paardekooper Overman. Je praat rechtstreeks met mij."
 PERSONAL_META = "Bernadottelaan 273, 2037 GR Haarlem · KvK&nbsp;90397320"
 PRIVACY_TEXT = (
     'Ik ga akkoord met de <a href="{privacy}">privacyverklaring</a> en geef toestemming '
@@ -161,7 +169,7 @@ def content_profielbeheer() -> str:
             ),
             (
                 "Wat levert Profielbeheer mij op?",
-                "Een verzorgd en actueel Google-bedrijfsprofiel waarop klanten je diensten, werkfoto's en contactgegevens zien. Hoeveel mensen contact opnemen, hangt ook af van de vraag en concurrentie in jouw regio. Je kunt maandelijks opzeggen.",
+                "Een verzorgd en actueel Google-bedrijfsprofiel waarop klanten je diensten, werkfoto's en contactgegevens zien. Hoeveel mensen contact opnemen, hangt ook af van de vraag in jouw regio. Je kunt maandelijks opzeggen.",
             ),
             (
                 "Blijf ik eigenaar van mijn profiel?",
@@ -202,13 +210,13 @@ def content_profielbeheer() -> str:
           <figure class="schilders-shot">
             <img
               src="/assets/schilders/gbp-schilder-diensten.webp"
-              alt="Voorbeeld van een Google-bedrijfsprofiel van een schildersbedrijf"
+              alt="Voorbeeld: overzicht van een schildersbedrijfsprofiel met diensten"
               width="780"
               height="1100"
               loading="eager"
               decoding="async"
             >
-            <figcaption>Voorbeeld van een Google-bedrijfsprofiel van een schildersbedrijf.</figcaption>
+            <figcaption>Voorbeeld: zo kan een schildersbedrijfsprofiel met diensten eruitzien.</figcaption>
           </figure>
         </div>
       </section>
@@ -251,7 +259,7 @@ def content_profielbeheer() -> str:
 {form_profielbeheer()}
 
 {joris_block(
-        "Ik ben Joris Paardekooper Overman uit Haarlem. Ik bekijk je Google-bedrijfsprofiel zelf. Besluit je te starten, dan regel ik samen met jou de toegang en houd ik je profiel bij.",
+        "Ik werk vanuit Haarlem voor schilders in heel Nederland. Ik bekijk je Google-bedrijfsprofiel zelf. Besluit je te starten, dan regel ik samen met jou de toegang en houd ik je profiel bij.",
         faqs,
         cross,
     )}
@@ -359,7 +367,7 @@ def time_calculator() -> str:
               <div class="schilders-time-field-head">
                 <label for="schilders-deel">Deel zonder opdracht</label>
                 <span class="schilders-time-unit">
-                  <input id="schilders-deel-num" type="number" inputmode="numeric" min="0" max="100" step="5" value="50" data-schilders-num="deel" aria-label="Deel zonder opdracht als percentage">
+                  <input id="schilders-deel-num" type="number" inputmode="numeric" min="0" max="100" step="1" value="50" data-schilders-num="deel" aria-label="Deel zonder opdracht als percentage">
                   <span aria-hidden="true">%</span>
                 </span>
               </div>
@@ -369,7 +377,7 @@ def time_calculator() -> str:
               <div class="schilders-time-field-head">
                 <label for="schilders-minuten">Tijd per opname inclusief heen- en terugreis</label>
                 <span class="schilders-time-unit">
-                  <input id="schilders-minuten-num" type="number" inputmode="numeric" min="15" max="240" step="15" value="90" data-schilders-num="minuten" aria-label="Minuten per opname als getal">
+                  <input id="schilders-minuten-num" type="number" inputmode="numeric" min="15" max="240" step="1" value="90" data-schilders-num="minuten" aria-label="Minuten per opname als getal">
                   <span aria-hidden="true">min</span>
                 </span>
               </div>
@@ -468,7 +476,13 @@ def content_digitale_opname() -> str:
             niet bij elkaar te zoeken.
           </p>
           <p>
-            <a href="{DEMO_URL}" target="_blank" rel="noopener noreferrer">Open de live schildersdemo</a>
+            <a
+              href="{DEMO_URL}"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-schilders-demo-link
+              data-demo-pos="dossier"
+            >Open de live schildersdemo</a>
           </p>
         </div>
       </section>
@@ -506,7 +520,7 @@ def content_digitale_opname() -> str:
 {form_digitale_opname()}
 
 {joris_block(
-        "Ik ben Joris Paardekooper Overman uit Haarlem. Ik bespreek met je welke informatie je vooraf wilt ontvangen en maak daarvoor een schriftelijk voorstel met kosten.",
+        "Ik werk vanuit Haarlem voor schilders in heel Nederland. Ik bespreek met je welke informatie je vooraf wilt ontvangen en maak daarvoor een schriftelijk voorstel met kosten.",
         faqs,
         cross,
     )}
@@ -606,7 +620,7 @@ def form_digitale_opname() -> str:
 def hero_profielbeheer() -> str:
     return f"""      <section class="ai-hero schilders-hero schilders-hero-split" aria-labelledby="schilders-title">
         <div class="ai-hero-copy">
-          <h1 id="schilders-title">Laat klanten uit je buurt jou rechtstreeks bellen via Google</h1>
+          <h1 id="schilders-title">Laat klanten jou rechtstreeks bellen via Google</h1>
           <p>
             Ik houd je Google-bedrijfsprofiel elke maand bij met 4 berichten over jouw schilderwerk.
             Per werkgebied help ik maar 1 schilder. Check gratis of jouw plek nog vrij is en wat er
@@ -623,13 +637,13 @@ def hero_profielbeheer() -> str:
         <figure class="schilders-hero-media">
           <img
             src="/assets/schilders/gbp-schilder-hero.webp"
-            alt="Voorbeeld van een Google-bedrijfsprofiel van een schildersbedrijf"
+            alt="Voorbeeld: Google-bericht op een schildersbedrijfsprofiel"
             width="780"
             height="1100"
             loading="eager"
             decoding="async"
           >
-          <figcaption>Voorbeeld van een Google-bedrijfsprofiel van een schildersbedrijf.</figcaption>
+          <figcaption>Voorbeeld: zo kan een Google-bericht op een schildersbedrijfsprofiel eruitzien.</figcaption>
         </figure>
       </section>"""
 
@@ -649,6 +663,8 @@ def hero_digitale_opname() -> str:
               href="{DEMO_URL}"
               target="_blank"
               rel="noopener noreferrer"
+              data-schilders-demo-link
+              data-demo-pos="hero"
             >Probeer de schildersdemo</a>
             <a class="button ghost" href="#voorstel">Vraag een voorstel aan</a>
           </div>
