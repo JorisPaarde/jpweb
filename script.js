@@ -336,6 +336,12 @@ const SCHILDERS_LEAD_REF_STORAGE = "jpwc_schilders_lead_ref";
 /** Alleen de zojuist verzonden lead_ref voor late click-ID attach (niet alle revoke-paren). */
 const SCHILDERS_ATTACH_PENDING = "jpwc_schilders_attach_pending";
 const SCHILDERS_ATTACH_PENDING_MAX_AGE_MS = 10 * 60 * 1000;
+/**
+ * Click-ID's in form-action-fragment bij inzending zonder cookiekieze.
+ * Fragment gaat niet naar de server; bij 303 zonder Location-fragment
+ * neemt de browser het over (RFC 9110) naar de bevestigings-URL.
+ */
+const SCHILDERS_CLICK_FRAGMENT_FLAG = "jpwc_sclk";
 const SCHILDERS_REVOKE_STORAGE = "jpwc_schilders_revoke";
 const SCHILDERS_CLICK_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const SCHILDERS_REVOKE_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000;
@@ -499,6 +505,109 @@ const stripSchildersDemoClickParamsFromUrl = () => {
   }
 };
 
+/**
+ * Bouw #jpwc_sclk=1&gclid=… — alleen client-side; niet in POST-body of serverlogs.
+ */
+const buildSchildersClickFragment = (ids) => {
+  const normalized = normalizeSchildersClickIds(ids);
+  if (!normalized) {
+    return "";
+  }
+  const params = new URLSearchParams();
+  params.set(SCHILDERS_CLICK_FRAGMENT_FLAG, "1");
+  SCHILDERS_CLICK_KEYS.forEach((key) => {
+    if (normalized[key]) {
+      params.set(key, normalized[key]);
+    }
+  });
+  const ts = typeof normalized.click_ts === "string" && isValidSchildersClickTs(normalized.click_ts)
+    ? normalized.click_ts
+    : new Date().toISOString();
+  params.set("click_ts", ts);
+  return `#${params.toString()}`;
+};
+
+/**
+ * Lees click-ID's uit het URL-fragment (na 303) naar paginageheugen.
+ * Verwijdert jpwc_sclk-params uit de adresbalk; overige ankers blijven.
+ * Geen cookies/localStorage/sessionStorage.
+ */
+const adoptSchildersClickFragmentIntoMemory = () => {
+  try {
+    const raw = window.location.hash.replace(/^#/, "");
+    if (!raw || !raw.includes(SCHILDERS_CLICK_FRAGMENT_FLAG)) {
+      return;
+    }
+    const params = new URLSearchParams(raw);
+    if (params.get(SCHILDERS_CLICK_FRAGMENT_FLAG) !== "1") {
+      return;
+    }
+
+    const fromFrag = {};
+    SCHILDERS_CLICK_KEYS.forEach((key) => {
+      const value = sanitizeSchildersClickId(params.get(key) || "");
+      if (value) {
+        fromFrag[key] = value;
+      }
+    });
+    const rawTs = params.get("click_ts") || "";
+    if (isValidSchildersClickTs(rawTs)) {
+      fromFrag.click_ts = rawTs;
+    } else if (schildersClickBagHasId(fromFrag)) {
+      fromFrag.click_ts = new Date().toISOString();
+    }
+
+    // Onze sleutels uit de hash; overige anker-params behouden.
+    params.delete(SCHILDERS_CLICK_FRAGMENT_FLAG);
+    SCHILDERS_CLICK_KEYS.forEach((key) => {
+      params.delete(key);
+    });
+    params.delete("click_ts");
+    const left = params.toString();
+    const nextHash = left ? `#${left}` : "";
+    window.history.replaceState(
+      {},
+      "",
+      `${window.location.pathname}${window.location.search}${nextHash}`
+    );
+
+    if (hasJpwcAdsRefusal() || !schildersClickBagHasId(fromFrag)) {
+      return;
+    }
+    schildersClickMemory = fromFrag;
+  } catch {
+    // negeren
+  }
+};
+
+/**
+ * Zonder cookiekieze: click-ID's in form-action-fragment (niet naar server).
+ * Met toestemming gaan ze via verborgen velden; bij weigering niets.
+ */
+const applySchildersClickFragmentToFormAction = (form) => {
+  if (!(form instanceof HTMLFormElement)) {
+    return;
+  }
+  if (!form.dataset.schildersActionBase) {
+    form.dataset.schildersActionBase = form.getAttribute("action") || "/contact.php";
+  }
+  const base = String(form.dataset.schildersActionBase).split("#")[0] || "/contact.php";
+
+  // Al een keuze (toestemming of weigering): geen fragment.
+  if (readJpwcConsentChoice() !== null) {
+    form.setAttribute("action", base);
+    return;
+  }
+
+  const clicks = readSchildersClickBag();
+  if (!schildersClickBagHasId(clicks)) {
+    form.setAttribute("action", base);
+    return;
+  }
+
+  form.setAttribute("action", `${base}${buildSchildersClickFragment(clicks)}`);
+};
+
 const buildSchildersClickPayload = (ids) => {
   if (!ids || typeof ids !== "object") {
     return null;
@@ -608,8 +717,13 @@ const readSchildersClickBag = () => {
     } catch {
       // negeren
     }
+    // Fragment wél strippen (geen click-ID in de adresbalk laten staan).
+    adoptSchildersClickFragmentIntoMemory();
     return {};
   }
+
+  // Na 303: fragment → paginageheugen (niet naar server/storage vóór toestemming).
+  adoptSchildersClickFragmentIntoMemory();
 
   // Directe click-ID's in de URL gaan vóór jpwc_demo_*-terugkomst.
   const fromUrl = readSchildersClickFromUrl();
@@ -1252,6 +1366,8 @@ const wireSchildersUtmLinks = () => {
       fillSchildersAttributionFields(form);
       form.addEventListener("submit", () => {
         fillSchildersAttributionFields(form);
+        // Zonder cookiekieze: click-ID's meenemen in action-fragment (niet in POST).
+        applySchildersClickFragmentToFormAction(form);
         const leadInput = form.querySelector("[data-schilders-lead-ref]");
         const revokeInput = form.querySelector("[data-schilders-revoke-token]");
         if (leadInput instanceof HTMLInputElement && revokeInput instanceof HTMLInputElement) {
@@ -1274,7 +1390,8 @@ window.addEventListener("jpwc:consent", (event) => {
     syncSchildersDemoLinks();
     return;
   }
-  // Weigeren of intrekken: geheugen + localStorage; jpwc_demo_* uit URL; andere tabs legen.
+  // Weigeren of intrekken: geheugen + localStorage + pending attach; jpwc_demo_* uit URL.
+  clearSchildersAttachPending();
   clearSchildersClickStorage();
   stripSchildersDemoClickParamsFromUrl();
   broadcastSchildersClickCleared();

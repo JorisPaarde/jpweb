@@ -1668,10 +1668,24 @@ test('E4: late attach alleen voor pending lead van deze aanvraag', static functi
     assert_true(str_contains($js, 'rememberSchildersAttachPending(leadInput.value, revokeInput.value)'));
 });
 
-test('cache-bust: script.js overal op v=42 na P1+privacy', static function (): void {
+test('E4: click-ID fragment overleeft 303 zonder storage vóór toestemming', static function (): void {
+    $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
+    assert_true(str_contains($js, 'jpwc_sclk'));
+    assert_true(str_contains($js, 'buildSchildersClickFragment'));
+    assert_true(str_contains($js, 'adoptSchildersClickFragmentIntoMemory'));
+    assert_true(str_contains($js, 'applySchildersClickFragmentToFormAction'));
+    assert_true(str_contains($js, 'applySchildersClickFragmentToFormAction(form)'));
+    // Weigering wist ook pending attach.
+    $consentPos = strpos($js, 'window.addEventListener("jpwc:consent"');
+    assert_true($consentPos !== false);
+    $consentBlock = substr($js, $consentPos, 900);
+    assert_true(str_contains($consentBlock, 'clearSchildersAttachPending'));
+});
+
+test('cache-bust: script.js overal op v=43 na E4-fragment', static function (): void {
     $root = dirname(__DIR__);
     $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
-    assert_true(str_contains($build, 'SCRIPT_V = "42"'));
+    assert_true(str_contains($build, 'SCRIPT_V = "43"'));
     foreach ([
         '/index.html',
         '/schilders/eigen-aanvragen/index.html',
@@ -1679,7 +1693,7 @@ test('cache-bust: script.js overal op v=42 na P1+privacy', static function (): v
         '/404.html',
     ] as $rel) {
         $html = (string) file_get_contents($root . $rel);
-        assert_true(str_contains($html, 'script.js?v=42'), $rel . ' mist v=42');
-        assert_true(!str_contains($html, 'script.js?v=41'), $rel . ' heeft nog v=41');
+        assert_true(str_contains($html, 'script.js?v=43'), $rel . ' mist v=43');
+        assert_true(!str_contains($html, 'script.js?v=42'), $rel . ' heeft nog v=42');
     }
 });
