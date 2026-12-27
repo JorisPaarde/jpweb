@@ -353,6 +353,8 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     assert_true(str_contains($consent, 'action=conversion'), 'conversieclaim');
     assert_true(str_contains($consent, 'pijnpunt'), 'pijnpunt op lead-event');
     assert_true(!str_contains($consent, 'isSchildersLanding'), 'geen aparte schilders-skip meer');
+    assert_true(str_contains($consent, 'Kies wat ik mag meten.'), 'UX-7 korte intro uitgeklapt');
+    assert_true(str_contains($consent, 'landing-schilders'), 'cookiebanner-aanpassingen alleen op schilders');
     assert_true(str_contains($js, 'fillSchildersUtmFields'), 'utm');
     assert_true(str_contains($js, 'SCHILDERS_UTM_STORAGE'), 'utm sessionStorage');
     assert_true(str_contains($js, 'Ik heb je aanvraag ontvangen.'), 'bevestiging kop');
