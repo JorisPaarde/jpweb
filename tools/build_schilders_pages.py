@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "schilders"
 
 STYLES_V = "103"
-SCHILDERS_CSS_V = "22"
+SCHILDERS_CSS_V = "23"
 SCRIPT_V = "33"
 CONSENT_V = "4"
 

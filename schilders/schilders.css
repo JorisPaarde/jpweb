@@ -288,21 +288,24 @@ body.landing-schilders .schilders-shot figcaption {
   line-height: 1.4;
 }
 
-/* Dossiersectie: kop | tekst | screenshot op brede desktop; gestapeld op smaller */
+/*
+ * Dossiersectie: tweedelig als de rest (kop | inhoud). Tekst en screenshot
+ * onder elkaar in de inhoudskolom, zodat het dossierbeeld groot genoeg blijft
+ * om te lezen (geen krappe derde kolom).
+ */
 body.landing-schilders .schilders-dossier-body {
-  max-width: none;
   gap: clamp(18px, 2.5vw, 28px);
+  max-width: 40rem;
 }
 
 body.landing-schilders .schilders-dossier-copy {
   display: grid;
   gap: 1rem;
-  max-width: 40rem;
 }
 
 body.landing-schilders .schilders-dossier-shot {
   margin: 0;
-  max-width: min(100%, 24rem);
+  max-width: 100%;
 }
 
 body.landing-schilders .schilders-dossier-shot picture,
@@ -320,27 +323,8 @@ body.landing-schilders .schilders-dossier-shot img {
   background: #f7f6f2;
 }
 
-@media (min-width: 1100px) {
-  body.landing-schilders .schilders-story-dossier {
-    grid-template-columns:
-      minmax(220px, 0.75fr)
-      minmax(18rem, 1.15fr)
-      minmax(0, 24rem);
-    column-gap: clamp(24px, 3vw, 40px);
-    align-items: start;
-  }
-
-  body.landing-schilders .schilders-dossier-body {
-    display: contents;
-  }
-
-  body.landing-schilders .schilders-dossier-copy {
-    max-width: none;
-  }
-}
-
 @media (max-width: 900px) {
-  body.landing-schilders .schilders-dossier-copy,
+  body.landing-schilders .schilders-dossier-body,
   body.landing-schilders .schilders-dossier-shot {
     max-width: none;
   }
@@ -611,21 +595,29 @@ body.landing-schilders .schilders-time-note {
   }
 }
 
-/* Ná de 900px-regel: ruimte zodat het herobijschrift boven de cookiebanner scrollt (M7). */
+/*
+ * Geen vaste extra hero-padding voor de cookiebanner: die bleef als leeg groen
+ * vlak staan nadat de banner weg was. Ruimte onderaan de pagina alleen zolang
+ * de banner zichtbaar is, zodat knoppen en velden erboven blijven scrollen.
+ */
+body.landing-schilders:has(.cookie-banner:not([hidden])) {
+  padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+}
+
+body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) {
+  padding-bottom: calc(280px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(280px + env(safe-area-inset-bottom, 0px));
+}
+
 @media (max-width: 520px) {
-  body.landing-schilders {
-    scroll-padding-bottom: 220px;
+  body.landing-schilders:has(.cookie-banner:not([hidden])) {
+    padding-bottom: calc(188px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(188px + env(safe-area-inset-bottom, 0px));
   }
 
-  body.landing-schilders .schilders-hero {
-    padding-bottom: calc(clamp(40px, 8vw, 56px) + 220px);
-  }
-
-  body.landing-schilders .schilders-hero-media {
-    padding-bottom: 12px;
-  }
-
-  body.landing-schilders .schilders-hero-media figcaption {
-    scroll-margin-bottom: 200px;
+  body.landing-schilders:has(.cookie-banner.is-expanded:not([hidden])) {
+    padding-bottom: calc(320px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(320px + env(safe-area-inset-bottom, 0px));
   }
 }
