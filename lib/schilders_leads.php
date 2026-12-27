@@ -34,7 +34,8 @@ function schilders_ads_default_config(): array
             'api_version' => 'v18',
         ],
         'meta' => [
-            'pixel_id' => '',
+            // Publiek pixel-id JP Web Creation; CAPI-token alleen via private config.
+            'pixel_id' => '1714283113475920',
             'access_token' => '',
             'event_name' => 'Purchase',
             'api_version' => 'v21.0',

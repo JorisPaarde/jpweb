@@ -43,8 +43,11 @@ return [
     ],
 
     // Meta Conversions API — apart Purchase-event, niet opnieuw Lead.
+    // Pixel-id is publiek (JP Web Creation). Het CAPI-access_token is geheim:
+    // alleen hier in $HOME/private/schilders-ads-config.php zetten (mode 600),
+    // nooit in git, nooit in de webroot, nooit in logs.
     'meta' => [
-        'pixel_id' => '',
+        'pixel_id' => '1714283113475920',
         'access_token' => '',
         'event_name' => 'Purchase',
         'api_version' => 'v21.0',
