@@ -8,6 +8,8 @@
   var STORAGE_KEY = "jpwc_consent";
   var MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
   var UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+  var SCHILDERS_UTM_STORAGE = "jpwc_schilders_utm";
+  var CLAIM_MAX_ATTEMPTS = 4;
 
   window.dataLayer = window.dataLayer || [];
   var gtag = window.gtag || function () { window.dataLayer.push(arguments); };
@@ -41,24 +43,36 @@
 
   /* Uitgestelde conversie: bewijs van /contact.php?action=conversion, nog geen toestemming. */
   var pendingConversion = null;
-  var conversionFired = false;
-  var conversionCompleteSent = false;
+  var conversionFiredIds = {};
+  var conversionCompleteSent = {};
+  var claimInFlight = false;
+  var claimRetryTimer = null;
 
-  function conversionDedupeKey(formPage) {
-    return "jpwc_contact_success:" + formPage;
+  function conversionDedupeKey(claimId) {
+    return "jpwc_contact_success:" + claimId;
   }
 
-  function alreadyFired(formPage) {
+  function alreadyFired(claimId) {
+    if (!claimId) {
+      return false;
+    }
+    if (conversionFiredIds[claimId]) {
+      return true;
+    }
     try {
-      return window.sessionStorage.getItem(conversionDedupeKey(formPage)) === "1";
+      return window.sessionStorage.getItem(conversionDedupeKey(claimId)) === "1";
     } catch (e) {
       return false;
     }
   }
 
-  function markFired(formPage) {
+  function markFired(claimId) {
+    if (!claimId) {
+      return;
+    }
+    conversionFiredIds[claimId] = true;
     try {
-      window.sessionStorage.setItem(conversionDedupeKey(formPage), "1");
+      window.sessionStorage.setItem(conversionDedupeKey(claimId), "1");
     } catch (e) {}
   }
 
@@ -76,11 +90,13 @@
     } catch (e) {}
   }
 
-  function completeConversionClaim() {
-    if (conversionCompleteSent) {
+  function completeConversionClaim(claimId) {
+    if (claimId && conversionCompleteSent[claimId]) {
       return;
     }
-    conversionCompleteSent = true;
+    if (claimId) {
+      conversionCompleteSent[claimId] = true;
+    }
     try {
       window.fetch("/contact.php?action=conversion&complete=1", {
         credentials: "same-origin",
@@ -105,19 +121,96 @@
     return out;
   }
 
-  function pushContactSuccess(payload) {
-    if (!conversionEvents || conversionFired) {
-      return false;
+  function utmFromSchildersSession() {
+    var out = {};
+    if (!hasMeasurementConsent(readChoice())) {
+      return out;
     }
-    var formPage = payload.form_page || window.location.pathname;
-    if (alreadyFired(formPage)) {
-      conversionFired = true;
-      completeConversionClaim();
-      return false;
-    }
-    markFired(formPage);
-    conversionFired = true;
+    try {
+      var raw = window.sessionStorage.getItem(SCHILDERS_UTM_STORAGE);
+      if (!raw) {
+        return out;
+      }
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") {
+        return out;
+      }
+      for (var i = 0; i < UTM_KEYS.length; i++) {
+        var key = UTM_KEYS[i];
+        if (typeof parsed[key] === "string" && parsed[key].trim() !== "") {
+          out[key] = parsed[key].trim().slice(0, 120);
+        }
+      }
+    } catch (e) {}
+    return out;
+  }
 
+  function utmFromPayload(payload) {
+    var out = {};
+    if (!payload || typeof payload !== "object") {
+      return out;
+    }
+    for (var i = 0; i < UTM_KEYS.length; i++) {
+      var key = UTM_KEYS[i];
+      if (typeof payload[key] === "string" && payload[key].trim() !== "") {
+        out[key] = payload[key].trim().slice(0, 120);
+      }
+    }
+    return out;
+  }
+
+  function mergeUtm() {
+    var sources = [];
+    for (var i = 0; i < arguments.length; i++) {
+      sources.push(arguments[i]);
+    }
+    var out = {};
+    for (var s = 0; s < sources.length; s++) {
+      var bag = sources[s] || {};
+      for (var i = 0; i < UTM_KEYS.length; i++) {
+        var key = UTM_KEYS[i];
+        if (!out[key] && bag[key]) {
+          out[key] = bag[key];
+        }
+      }
+    }
+    return out;
+  }
+
+  function rememberSchildersUtm(utm) {
+    if (!hasMeasurementConsent(readChoice()) || !utm) {
+      return;
+    }
+    var hasAny = false;
+    for (var i = 0; i < UTM_KEYS.length; i++) {
+      if (utm[UTM_KEYS[i]]) {
+        hasAny = true;
+        break;
+      }
+    }
+    if (!hasAny) {
+      return;
+    }
+    try {
+      window.sessionStorage.setItem(SCHILDERS_UTM_STORAGE, JSON.stringify(utm));
+    } catch (e) {}
+  }
+
+  function pushContactSuccess(payload) {
+    if (!conversionEvents) {
+      return false;
+    }
+    var claimId = payload && payload.id ? String(payload.id) : "";
+    if (!claimId) {
+      return false;
+    }
+    if (alreadyFired(claimId)) {
+      completeConversionClaim(claimId);
+      return false;
+    }
+    markFired(claimId);
+
+    var formPage = payload.form_page || window.location.pathname;
     var event = {
       event: "contact_form_success",
       form_page: formPage
@@ -125,16 +218,18 @@
     if (payload.pijnpunt) {
       event.pijnpunt = payload.pijnpunt;
     }
-    var utm = utmFromLocation();
+
+    var utm = mergeUtm(utmFromPayload(payload), utmFromLocation(), utmFromSchildersSession());
     for (var i = 0; i < UTM_KEYS.length; i++) {
       var key = UTM_KEYS[i];
       if (utm[key]) {
         event[key] = utm[key];
       }
     }
+    rememberSchildersUtm(utm);
 
     window.dataLayer.push(event);
-    completeConversionClaim();
+    completeConversionClaim(claimId);
     return true;
   }
 
@@ -154,8 +249,9 @@
     if (!pendingConversion && new URLSearchParams(window.location.search).get("contact") !== "success") {
       return;
     }
+    var claimId = pendingConversion && pendingConversion.id ? String(pendingConversion.id) : "";
     pendingConversion = null;
-    completeConversionClaim();
+    completeConversionClaim(claimId);
     stripContactQuery();
   }
 
@@ -218,39 +314,98 @@
     loadMaps();
   }
 
+  function scheduleClaimRetry(delayMs) {
+    if (claimRetryTimer) {
+      return;
+    }
+    claimRetryTimer = window.setTimeout(function () {
+      claimRetryTimer = null;
+      claimAndMaybeFire(0);
+    }, delayMs);
+  }
+
+  function fetchConversionClaim(attempt) {
+    return window.fetch("/contact.php?action=conversion", {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+      cache: "no-store"
+    }).then(function (response) {
+      if (response.ok) {
+        return response.json();
+      }
+      // 5xx / netwerkachtige serverfout: claim behouden, opnieuw proberen.
+      if (response.status >= 500) {
+        var err = new Error("conversion claim retryable");
+        err.retryable = true;
+        throw err;
+      }
+      // Andere HTTP-fout zonder bruikbare JSON: geen conversie forceren.
+      return { ok: false };
+    }, function () {
+      var err = new Error("conversion claim network");
+      err.retryable = true;
+      throw err;
+    }).catch(function (err) {
+      if (err && err.retryable && attempt + 1 < CLAIM_MAX_ATTEMPTS) {
+        return new Promise(function (resolve, reject) {
+          window.setTimeout(function () {
+            fetchConversionClaim(attempt + 1).then(resolve, reject);
+          }, 350 * Math.pow(2, attempt));
+        });
+      }
+      throw err;
+    });
+  }
+
   /* Conversie: alleen na een geslaagde verzending via /contact.php (303 naar ?contact=success)
      én een one-time sessiebewijs (action=conversion). Honeypot → ?contact=received telt niet.
-     Meten of advertenties: één event. Uitgestelde toestemming op de bevestigingspagina mag nog. */
-  function claimAndMaybeFire() {
+     Meten of advertenties: één event per claim-id. Uitgestelde toestemming op de bevestigingspagina mag nog. */
+  function claimAndMaybeFire(attempt) {
     if (!conversionEvents) {
       return;
     }
     if (new URLSearchParams(window.location.search).get("contact") !== "success") {
       return;
     }
+    if (claimInFlight) {
+      return;
+    }
+    if (pendingConversion) {
+      return;
+    }
 
     var path = window.location.pathname;
+    claimInFlight = true;
 
-    window.fetch("/contact.php?action=conversion", {
-      credentials: "same-origin",
-      headers: { Accept: "application/json" },
-      cache: "no-store"
-    }).then(function (response) {
-      if (!response.ok) {
-        throw new Error("conversion claim failed");
-      }
-      return response.json();
-    }).then(function (data) {
-      if (!data || data.ok !== true || data.form_page !== path) {
+    fetchConversionClaim(attempt || 0).then(function (data) {
+      claimInFlight = false;
+      if (!data || data.ok !== true || data.form_page !== path || !data.id) {
+        // Geldig antwoord zonder claim: geen conversie (directe success-URL of al afgerond).
         stripContactQuery();
         return;
       }
 
-      var payload = { form_page: data.form_page };
+      var payload = {
+        id: String(data.id),
+        form_page: data.form_page
+      };
       if (typeof data.pijnpunt === "string" && data.pijnpunt !== "") {
         payload.pijnpunt = data.pijnpunt;
       } else if (document.body && document.body.dataset && document.body.dataset.pijnpunt) {
         payload.pijnpunt = document.body.dataset.pijnpunt;
+      }
+      var claimUtm = utmFromPayload(data);
+      for (var i = 0; i < UTM_KEYS.length; i++) {
+        var key = UTM_KEYS[i];
+        if (claimUtm[key]) {
+          payload[key] = claimUtm[key];
+        }
+      }
+
+      if (alreadyFired(payload.id)) {
+        completeConversionClaim(payload.id);
+        stripContactQuery();
+        return;
       }
 
       if (hasMeasurementConsent(readChoice())) {
@@ -262,11 +417,19 @@
       // Bewijs bewaren tot toestemming of weigering; URL blijft staan als zichtbaar bewijs.
       pendingConversion = payload;
     }).catch(function () {
-      stripContactQuery();
+      claimInFlight = false;
+      // Technische fout: claim op de server blijft staan; later opnieuw (visibility / timeout).
+      scheduleClaimRetry(4000);
     });
   }
 
-  claimAndMaybeFire();
+  claimAndMaybeFire(0);
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") {
+      claimAndMaybeFire(0);
+    }
+  });
 
   /* Conversie: klik op een tel:-link. Het bellen zelf gaat gewoon door. */
   document.addEventListener("click", function (event) {
