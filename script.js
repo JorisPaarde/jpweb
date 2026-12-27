@@ -333,6 +333,9 @@ const SCHILDERS_CLICK_PENDING_LEGACY = "jpwc_schilders_click_pending";
 /** Alleen voor 'cleared' bij weigeren/intrekken — géén click-ID delen tussen tabs. */
 const SCHILDERS_CLICK_CHANNEL = "jpwc_schilders_click_v1";
 const SCHILDERS_LEAD_REF_STORAGE = "jpwc_schilders_lead_ref";
+/** Alleen de zojuist verzonden lead_ref voor late click-ID attach (niet alle revoke-paren). */
+const SCHILDERS_ATTACH_PENDING = "jpwc_schilders_attach_pending";
+const SCHILDERS_ATTACH_PENDING_MAX_AGE_MS = 10 * 60 * 1000;
 const SCHILDERS_REVOKE_STORAGE = "jpwc_schilders_revoke";
 const SCHILDERS_CLICK_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const SCHILDERS_REVOKE_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000;
@@ -799,6 +802,65 @@ const rememberSchildersRevokePair = (leadId, revokeToken) => {
   }
 };
 
+/**
+ * Onthoud welke lead zojuist is verzonden (per pad), voor late ads-attach.
+ * sessionStorage: zelfde tab/bevestiging; niet alle eerdere revoke-paren.
+ */
+const rememberSchildersAttachPending = (leadId, revokeToken) => {
+  if (!leadId || !revokeToken) {
+    return;
+  }
+  if (!/^[a-z0-9]{8,32}$/.test(leadId) || !/^[a-z0-9]{16,64}$/.test(revokeToken)) {
+    return;
+  }
+  try {
+    window.sessionStorage.setItem(SCHILDERS_ATTACH_PENDING, JSON.stringify({
+      lead_id: leadId,
+      revoke_token: revokeToken,
+      path: window.location.pathname,
+      ts: Date.now(),
+    }));
+  } catch {
+    // sessionStorage kan geblokkeerd zijn.
+  }
+};
+
+const readSchildersAttachPending = () => {
+  try {
+    const raw = window.sessionStorage.getItem(SCHILDERS_ATTACH_PENDING);
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") {
+      return null;
+    }
+    if (typeof parsed.path !== "string" || parsed.path !== window.location.pathname) {
+      return null;
+    }
+    if (typeof parsed.ts !== "number" || Date.now() - parsed.ts > SCHILDERS_ATTACH_PENDING_MAX_AGE_MS) {
+      window.sessionStorage.removeItem(SCHILDERS_ATTACH_PENDING);
+      return null;
+    }
+    const leadId = typeof parsed.lead_id === "string" ? parsed.lead_id : "";
+    const token = typeof parsed.revoke_token === "string" ? parsed.revoke_token : "";
+    if (!/^[a-z0-9]{8,32}$/.test(leadId) || !/^[a-z0-9]{16,64}$/.test(token)) {
+      return null;
+    }
+    return { lead_id: leadId, revoke_token: token };
+  } catch {
+    return null;
+  }
+};
+
+const clearSchildersAttachPending = () => {
+  try {
+    window.sessionStorage.removeItem(SCHILDERS_ATTACH_PENDING);
+  } catch {
+    // negeren
+  }
+};
+
 const revokeSchildersServerLeadsFromBrowser = () => {
   let list = [];
   try {
@@ -918,9 +980,9 @@ const renewSchildersLeadRefAfterSuccess = () => {
 };
 
 /**
- * E4: na latere advertentietoestemming click-ID's koppelen aan de serverlead.
- * Alleen met revoke_token (geen andermans leads). Geen opslag vóór toestemming.
- * Demolink-params blijven elders; hier alleen server-attach.
+ * E4: na latere advertentietoestemming click-ID's koppelen aan de serverlead
+ * van deze aanvraag (session pending), niet aan eerdere leads in localStorage.
+ * Alleen met revoke_token. Geen opslag vóór toestemming.
  */
 const attachSchildersClickIdsAfterConsent = () => {
   if (!hasJpwcAdsConsent()) {
@@ -930,14 +992,8 @@ const attachSchildersClickIdsAfterConsent = () => {
   if (!schildersClickBagHasId(clicks)) {
     return;
   }
-  let list = [];
-  try {
-    const raw = window.localStorage.getItem(SCHILDERS_REVOKE_STORAGE);
-    list = raw ? JSON.parse(raw) : [];
-  } catch {
-    list = [];
-  }
-  if (!Array.isArray(list) || list.length === 0) {
+  const pending = readSchildersAttachPending();
+  if (!pending) {
     return;
   }
   const clickTs = typeof clicks.click_ts === "string" && isValidSchildersClickTs(clicks.click_ts)
@@ -947,47 +1003,43 @@ const attachSchildersClickIdsAfterConsent = () => {
   const adsConsentTs = choice && typeof choice.ts === "number"
     ? new Date(choice.ts).toISOString()
     : new Date().toISOString();
-  list.forEach((row) => {
-    if (!row || typeof row !== "object") {
-      return;
-    }
-    const leadId = typeof row.lead_id === "string" ? row.lead_id : "";
-    const token = typeof row.revoke_token === "string" ? row.revoke_token : "";
-    if (!/^[a-z0-9]{8,32}$/.test(leadId) || !/^[a-z0-9]{16,64}$/.test(token)) {
-      return;
-    }
-    const body = {
-      lead_id: leadId,
-      revoke_token: token,
-      ads_consent: "granted",
-      ads_consent_ts: adsConsentTs,
-      click_ts: clickTs,
-    };
-    SCHILDERS_CLICK_KEYS.forEach((key) => {
-      const value = sanitizeSchildersClickId(clicks[key] || "");
-      if (value) {
-        body[key] = value;
-      }
-    });
-    if (clicks.fbclid) {
-      body.fbc = buildSchildersFbc(clicks.fbclid, clickTs);
-    }
-    const fbp = readSchildersFbp();
-    if (fbp) {
-      body.fbp = fbp;
-    }
-    try {
-      window.fetch("/api/schilders-offline.php?action=browser_ads_attach", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(body),
-        credentials: "same-origin",
-        keepalive: true,
-      }).catch(() => {});
-    } catch {
-      // fetch kan falen; volgende toestemmingswijziging mag opnieuw.
+  const body = {
+    lead_id: pending.lead_id,
+    revoke_token: pending.revoke_token,
+    ads_consent: "granted",
+    ads_consent_ts: adsConsentTs,
+    click_ts: clickTs,
+  };
+  SCHILDERS_CLICK_KEYS.forEach((key) => {
+    const value = sanitizeSchildersClickId(clicks[key] || "");
+    if (value) {
+      body[key] = value;
     }
   });
+  if (clicks.fbclid) {
+    body.fbc = buildSchildersFbc(clicks.fbclid, clickTs);
+  }
+  const fbp = readSchildersFbp();
+  if (fbp) {
+    body.fbp = fbp;
+  }
+  try {
+    window.fetch("/api/schilders-offline.php?action=browser_ads_attach", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body),
+      credentials: "same-origin",
+      keepalive: true,
+    }).then((res) => {
+      if (res && res.ok) {
+        clearSchildersAttachPending();
+      }
+    }).catch(() => {
+      // pending blijft voor een volgende toestemmingswijziging.
+    });
+  } catch {
+    // fetch kan falen; pending blijft staan.
+  }
 };
 
 const ensureSchildersRevokeToken = (form, leadRef) => {
@@ -1200,6 +1252,12 @@ const wireSchildersUtmLinks = () => {
       fillSchildersAttributionFields(form);
       form.addEventListener("submit", () => {
         fillSchildersAttributionFields(form);
+        const leadInput = form.querySelector("[data-schilders-lead-ref]");
+        const revokeInput = form.querySelector("[data-schilders-revoke-token]");
+        if (leadInput instanceof HTMLInputElement && revokeInput instanceof HTMLInputElement) {
+          // Alleen deze inzending mag later click-ID's krijgen (niet eerdere localStorage-paren).
+          rememberSchildersAttachPending(leadInput.value, revokeInput.value);
+        }
       });
     }
   });

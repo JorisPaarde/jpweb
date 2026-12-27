@@ -1648,3 +1648,38 @@ test('E12: script vernieuwt lead_ref na success', static function (): void {
     assert_true(str_contains($js, 'browser_ads_attach'));
     assert_true(str_contains($js, 'get("contact") !== "success"'));
 });
+
+test('E4: late attach alleen voor pending lead van deze aanvraag', static function (): void {
+    $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
+    assert_true(str_contains($js, 'jpwc_schilders_attach_pending'));
+    assert_true(str_contains($js, 'rememberSchildersAttachPending'));
+    assert_true(str_contains($js, 'readSchildersAttachPending'));
+    assert_true(str_contains($js, 'clearSchildersAttachPending'));
+    // Mag niet meer alle revoke-paren uit localStorage nalopen.
+    $attachPos = strpos($js, 'const attachSchildersClickIdsAfterConsent');
+    assert_true($attachPos !== false);
+    $nextFn = strpos($js, "\nconst ", $attachPos + 10);
+    $attachBody = $nextFn === false
+        ? substr($js, $attachPos)
+        : substr($js, $attachPos, $nextFn - $attachPos);
+    assert_true(str_contains($attachBody, 'readSchildersAttachPending'));
+    assert_true(!str_contains($attachBody, 'SCHILDERS_REVOKE_STORAGE'));
+    assert_true(!str_contains($attachBody, 'forEach((row)'));
+    assert_true(str_contains($js, 'rememberSchildersAttachPending(leadInput.value, revokeInput.value)'));
+});
+
+test('cache-bust: script.js overal op v=42 na P1+privacy', static function (): void {
+    $root = dirname(__DIR__);
+    $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
+    assert_true(str_contains($build, 'SCRIPT_V = "42"'));
+    foreach ([
+        '/index.html',
+        '/schilders/eigen-aanvragen/index.html',
+        '/schilders/voor-niets-rijden/index.html',
+        '/404.html',
+    ] as $rel) {
+        $html = (string) file_get_contents($root . $rel);
+        assert_true(str_contains($html, 'script.js?v=42'), $rel . ' mist v=42');
+        assert_true(!str_contains($html, 'script.js?v=41'), $rel . ' heeft nog v=41');
+    }
+});
