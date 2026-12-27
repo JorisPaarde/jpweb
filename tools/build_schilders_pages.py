@@ -14,7 +14,7 @@ OUT = ROOT / "schilders"
 
 STYLES_V = "103"
 SCHILDERS_CSS_V = "23"
-SCRIPT_V = "38"
+SCRIPT_V = "39"
 CONSENT_V = "7"
 
 # Productie-demo als klant (koppeling.md). UTM wordt client-side aangevuld.

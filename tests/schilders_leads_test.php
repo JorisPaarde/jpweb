@@ -929,17 +929,19 @@ test('script.js: click-ID opslag alleen met advertentietoestemming; browser-revo
     assert_true(str_contains($js, 'data-schilders-revoke-token'));
 });
 
-test('script.js: click-ID overleeft demorondje via pending-brug; strip uit adresbalk; weigeren wist alles', static function (): void {
+test('script.js: click-ID demobridge via BroadcastChannel; geen opslag vóór ads-consent; URL blijft', static function (): void {
     $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
-    assert_true(str_contains($js, 'jpwc_schilders_click_pending'), 'pending-brug voor nieuw tabblad');
-    assert_true(str_contains($js, 'persistSchildersClickPending'), 'schrijf pending vóór toestemming');
-    assert_true(str_contains($js, 'stripSchildersClickIdsFromUrl'), 'click-ID uit adresbalk');
-    assert_true(str_contains($js, 'history.replaceState'), 'replaceState na strip');
-    assert_true(str_contains($js, 'clearSchildersClickPendingStorage'), 'pending wissen');
-    // Formuliervelden / vaste opslag blijven ads-consent-gated.
+    assert_true(str_contains($js, 'BroadcastChannel'), 'BroadcastChannel voor demotab');
+    assert_true(str_contains($js, 'jpwc_schilders_click_v1'), 'kanaalnaam');
+    assert_true(str_contains($js, 'requestSchildersClickFromOtherTabs'), 'vraag andere tabs');
+    assert_true(str_contains($js, 'hasJpwcAdsRefusal'), 'weigering respecteren');
+    assert_true(str_contains($js, 'scrubLegacySchildersClickPending'), 'legacy pending opruimen');
+    assert_true(str_contains($js, 'URL niet strippen'), 'landings-URL blijft voor Ads/GA4/Meta');
+    assert_true(!str_contains($js, 'persistSchildersClickPending'), 'geen pending-schrijven');
+    assert_true(!str_contains($js, 'stripSchildersClickIdsFromUrl'), 'geen URL-strip');
+    // Vaste opslag alleen met ads-consent.
     assert_true(str_contains($js, 'if (!hasJpwcAdsConsent())'));
     assert_true(str_contains($js, 'persistSchildersClickIds'));
-    // Demo-links krijgen alleen UTM's, geen click-ID's (geen referrer-lek naar intake-engine).
     assert_true(str_contains($js, 'appendSchildersUtm'));
     assert_true(!str_contains($js, 'appendSchildersClick'));
 });

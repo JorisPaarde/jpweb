@@ -1,3 +1,6 @@
+# Local package installs (browser tests use npm install --no-save)
+/node_modules/
+
 # Local / server-side secrets and databases (never in git)
 /private/
 *.sqlite
