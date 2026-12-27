@@ -43,7 +43,6 @@ function input_length(string $value): int
 function schilders_allowed_paths(): array
 {
     return [
-        '/schilders/',
         '/schilders/voor-niets-rijden/',
         '/schilders/eigen-aanvragen/',
     ];
@@ -81,99 +80,9 @@ function is_schilders_voorrang_form(): bool
 function schilders_pijnpunt_labels(): array
 {
     return [
-        'algemeen' => 'Algemeen',
         'voor-niets-rijden' => 'Digitale Opname',
         'eigen-aanvragen' => 'Profielbeheer',
     ];
-}
-
-/**
- * @return array<string, array<string, string>>
- */
-function schilders_voorrang_options(): array
-{
-    return [
-        'situatie' => [
-            'alleen-ik' => 'Alleen ik',
-            'team-2-5' => '2–5 mensen',
-            'team-6-15' => '6–15 mensen',
-            'team-meer-15' => 'Meer dan 15',
-        ],
-        'kanalen' => [
-            'mond-tot-mond' => 'Mond-tot-mond / vaste klanten',
-            'google' => 'Google',
-            'eigen-website' => 'Eigen website',
-            'werkspot' => 'Werkspot',
-            'trustoo' => 'Trustoo',
-            'homedeal' => 'Homedeal',
-            'solvari' => 'Solvari',
-            'anders' => 'Anders',
-        ],
-        'maanden' => [
-            'jan' => 'januari',
-            'feb' => 'februari',
-            'mrt' => 'maart',
-            'apr' => 'april',
-            'mei' => 'mei',
-            'jun' => 'juni',
-            'jul' => 'juli',
-            'aug' => 'augustus',
-            'sep' => 'september',
-            'okt' => 'oktober',
-            'nov' => 'november',
-            'dec' => 'december',
-        ],
-    ];
-}
-
-function schilders_voorrang_choice(string $field): string
-{
-    $options = schilders_voorrang_options();
-    $value = clean_input($field, 40);
-
-    return isset($options[$field][$value]) ? $value : '';
-}
-
-/**
- * @return list<string>
- */
-function schilders_selected_list(string $key): array
-{
-    $raw = $_POST[$key] ?? [];
-    if (!is_array($raw)) {
-        return [];
-    }
-
-    $allowed = schilders_voorrang_options()[$key] ?? [];
-    $selected = [];
-
-    foreach ($raw as $value) {
-        $value = trim((string) $value);
-        if (isset($allowed[$value]) && !in_array($value, $selected, true)) {
-            $selected[] = $value;
-        }
-    }
-
-    return $selected;
-}
-
-function schilders_optional_number(string $key, float $min, float $max): ?float
-{
-    $raw = trim((string) ($_POST[$key] ?? ''));
-    if ($raw === '') {
-        return null;
-    }
-
-    if (!is_numeric($raw)) {
-        return null;
-    }
-
-    $value = (float) $raw;
-    if ($value < $min || $value > $max) {
-        return null;
-    }
-
-    return $value;
 }
 
 function schilders_utm_value(string $key): string
@@ -468,34 +377,19 @@ $privacyAccepted = (string) ($_POST['privacy'] ?? '') === 'accepted';
 $errors = [];
 
 if (is_schilders_voorrang_form()) {
+    $pijnpuntLabels = schilders_pijnpunt_labels();
+    $pijnpunt = clean_input('pijnpunt', 40);
+    if (!isset($pijnpuntLabels[$pijnpunt])) {
+        $pijnpunt = 'eigen-aanvragen';
+    }
+
     $name = clean_input('name', 120);
     $company = clean_input('company', 160);
     $email = clean_input('email', 254);
     $phone = clean_input('phone', 40);
-    $pijnpuntLabels = schilders_pijnpunt_labels();
-    $pijnpunt = clean_input('pijnpunt', 40);
-    if (!isset($pijnpuntLabels[$pijnpunt])) {
-        $pijnpunt = 'algemeen';
-    }
-
-    $situatie = schilders_voorrang_choice('situatie');
-    $offertesWeetNiet = (string) ($_POST['offertes_weet_niet'] ?? '') === '1';
-    $offertesGemaakt = schilders_optional_number('offertes_gemaakt', 0, 999);
-    $langsGeweest = schilders_optional_number('langs_geweest', 0, 999);
-    $langsZonderOpdracht = schilders_optional_number('langs_zonder_opdracht', 0, 999);
-
-    $urenWeetNiet = (string) ($_POST['uren_weet_niet'] ?? '') === '1';
-    $urenAdmin = schilders_optional_number('uren_admin', 0, 168);
-    $hulpmiddel = clean_input('hulpmiddel', 160);
-
-    $kanalen = schilders_selected_list('kanalen');
-    $leadkostenNiets = (string) ($_POST['leadkosten_niets'] ?? '') === '1';
-    $leadkostenWeetNiet = (string) ($_POST['leadkosten_weet_niet'] ?? '') === '1';
-    $leadkosten = schilders_optional_number('leadkosten', 0, 999999);
-
-    $maanden = schilders_selected_list('maanden');
-    $geenRustigeMaand = (string) ($_POST['geen_rustige_maand'] ?? '') === '1';
-    $openVraag = clean_input('open_vraag', 2000);
+    $postcodePlaats = clean_input('postcode_plaats', 120);
+    $profielOfTelefoon = clean_input('profiel_of_telefoon', 300);
+    $openVraag = clean_input('open_vraag', 500);
 
     $utmSource = schilders_utm_value('utm_source');
     $utmMedium = schilders_utm_value('utm_medium');
@@ -503,44 +397,28 @@ if (is_schilders_voorrang_form()) {
     $utmContent = schilders_utm_value('utm_content');
     $utmTerm = schilders_utm_value('utm_term');
 
-    $optionLabels = schilders_voorrang_options();
+    $isProfielcheck = $pijnpunt === 'eigen-aanvragen';
 
-    if (input_length($name) < 2) {
-        $errors['name'] = 'Vul je naam in.';
-    }
-
-    if (input_length($company) < 2) {
-        $errors['company'] = 'Vul de naam van je bedrijf in.';
-    }
-
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors['email'] = 'Vul een geldig e-mailadres in.';
-    }
-
-    if ($situatie === '') {
-        $errors['situatie'] = 'Kies je bedrijfsgrootte.';
-    }
-
-    if (!$offertesWeetNiet) {
-        if ($offertesGemaakt === null || $langsGeweest === null || $langsZonderOpdracht === null) {
-            $errors['offertes'] = 'Vul de drie getallen in, of kies “Weet ik niet”.';
+    if ($isProfielcheck) {
+        if (input_length($company) < 2) {
+            $errors['company'] = 'Vul de naam van je bedrijf in.';
         }
-    }
-
-    if (!$urenWeetNiet && $urenAdmin === null) {
-        $errors['uren'] = 'Vul het aantal uren in, of kies “Weet ik niet”.';
-    }
-
-    if ($kanalen === []) {
-        $errors['kanalen'] = 'Kies minstens één herkomst.';
-    }
-
-    if (!$leadkostenNiets && !$leadkostenWeetNiet && $leadkosten === null) {
-        $errors['leadkosten_keuze'] = 'Vul het bedrag in, of kies “Niets betaald” of “Weet ik niet”.';
-    }
-
-    if (!$geenRustigeMaand && $maanden === []) {
-        $errors['maanden'] = 'Kies minstens één maand, of “Geen enkele maand”.';
+        if (input_length($postcodePlaats) < 2) {
+            $errors['postcode_plaats'] = 'Vul je postcode of plaats in.';
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Vul een geldig e-mailadres in.';
+        }
+    } else {
+        if (input_length($name) < 2) {
+            $errors['name'] = 'Vul je naam in.';
+        }
+        if (input_length($company) < 2) {
+            $errors['company'] = 'Vul de naam van je bedrijf in.';
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Vul een geldig e-mailadres in.';
+        }
     }
 
     if (!$privacyAccepted) {
@@ -548,27 +426,16 @@ if (is_schilders_voorrang_form()) {
     }
 
     if ($errors !== []) {
-        store_contact_state([
+        $stateValues = [
             'name' => $name,
             'company' => $company,
             'email' => $email,
             'phone' => $phone,
-            'situatie' => $situatie,
-            'offertes_weet_niet' => $offertesWeetNiet ? '1' : '',
-            'offertes_gemaakt' => $offertesGemaakt !== null ? (string) $offertesGemaakt : '',
-            'langs_geweest' => $langsGeweest !== null ? (string) $langsGeweest : '',
-            'langs_zonder_opdracht' => $langsZonderOpdracht !== null ? (string) $langsZonderOpdracht : '',
-            'uren_weet_niet' => $urenWeetNiet ? '1' : '',
-            'uren_admin' => $urenAdmin !== null ? (string) $urenAdmin : '',
-            'hulpmiddel' => $hulpmiddel,
-            'kanalen' => $kanalen,
-            'leadkosten_niets' => $leadkostenNiets ? '1' : '',
-            'leadkosten_weet_niet' => $leadkostenWeetNiet ? '1' : '',
-            'leadkosten' => $leadkosten !== null ? (string) $leadkosten : '',
-            'maanden' => $maanden,
-            'geen_rustige_maand' => $geenRustigeMaand ? '1' : '',
+            'postcode_plaats' => $postcodePlaats,
+            'profiel_of_telefoon' => $profielOfTelefoon,
             'open_vraag' => $openVraag,
-        ], $errors);
+        ];
+        store_contact_state($stateValues, $errors);
         redirect_with_status('invalid', $returnPath);
     }
 
@@ -587,9 +454,7 @@ if (is_schilders_voorrang_form()) {
     @touch($rateLimitFile);
 
     $safeEmail = str_replace(["\r", "\n"], '', $email);
-    $subjectCore = $pijnpunt === 'algemeen'
-        ? '[Voorrangslijst Schilders]'
-        : '[Voorrangslijst Schilders · ' . $pijnpuntLabels[$pijnpunt] . ']';
+    $subjectCore = '[Schilders · ' . $pijnpuntLabels[$pijnpunt] . ']';
     $subjectLabel = $subjectCore . ' ' . $company;
     $subject = $subjectLabel;
 
@@ -597,74 +462,44 @@ if (is_schilders_voorrang_form()) {
         $subject = mb_encode_mimeheader($subject, 'UTF-8');
     }
 
-    $formatNumber = static function (?float $value, bool $weetNiet): string {
-        if ($weetNiet) {
-            return 'Weet ik niet';
-        }
-
-        if ($value === null) {
-            return '-';
-        }
-
-        if (floor($value) == $value) {
-            return (string) (int) $value;
-        }
-
-        return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
-    };
-
-    $kanaalLabels = array_map(
-        static fn(string $key): string => $optionLabels['kanalen'][$key],
-        $kanalen
-    );
-    $maandLabels = array_map(
-        static fn(string $key): string => $optionLabels['maanden'][$key],
-        $maanden
-    );
-
-    if ($leadkostenNiets) {
-        $leadkostenLine = 'Niets betaald';
-    } elseif ($leadkostenWeetNiet) {
-        $leadkostenLine = 'Weet ik niet';
+    if ($isProfielcheck) {
+        $body = implode("\n", [
+            $subjectLabel,
+            '',
+            'Formulier: Plek- en Profielcheck',
+            'Pijnpunt: ' . $pijnpuntLabels[$pijnpunt] . ' (' . $pijnpunt . ')',
+            'Bedrijf: ' . $company,
+            'Postcode of plaats: ' . $postcodePlaats,
+            'E-mail: ' . $email,
+            'Profiel of telefoon: ' . ($profielOfTelefoon !== '' ? $profielOfTelefoon : '-'),
+            '',
+            'UTM source: ' . ($utmSource !== '' ? $utmSource : '-'),
+            'UTM medium: ' . ($utmMedium !== '' ? $utmMedium : '-'),
+            'UTM campaign: ' . ($utmCampaign !== '' ? $utmCampaign : '-'),
+            'UTM content: ' . ($utmContent !== '' ? $utmContent : '-'),
+            'UTM term: ' . ($utmTerm !== '' ? $utmTerm : '-'),
+        ]);
     } else {
-        $leadkostenLine = $formatNumber($leadkosten, false);
+        $body = implode("\n", [
+            $subjectLabel,
+            '',
+            'Formulier: Voorstel Digitale Opname',
+            'Pijnpunt: ' . $pijnpuntLabels[$pijnpunt] . ' (' . $pijnpunt . ')',
+            'Naam: ' . $name,
+            'Bedrijf: ' . $company,
+            'E-mail: ' . $email,
+            'Telefoon: ' . ($phone !== '' ? $phone : '-'),
+            '',
+            'Welke vraag mis je nu het vaakst bij een aanvraag?:',
+            $openVraag !== '' ? $openVraag : '-',
+            '',
+            'UTM source: ' . ($utmSource !== '' ? $utmSource : '-'),
+            'UTM medium: ' . ($utmMedium !== '' ? $utmMedium : '-'),
+            'UTM campaign: ' . ($utmCampaign !== '' ? $utmCampaign : '-'),
+            'UTM content: ' . ($utmContent !== '' ? $utmContent : '-'),
+            'UTM term: ' . ($utmTerm !== '' ? $utmTerm : '-'),
+        ]);
     }
-
-    $rustigeMaandenLine = $geenRustigeMaand
-        ? 'Geen enkele maand'
-        : implode(', ', $maandLabels);
-
-    $body = implode("\n", [
-        $subjectLabel,
-        '',
-        'Pijnpunt: ' . $pijnpuntLabels[$pijnpunt] . ' (' . $pijnpunt . ')',
-        'Naam: ' . $name,
-        'Bedrijf: ' . $company,
-        'E-mail: ' . $email,
-        'Telefoon: ' . ($phone !== '' ? $phone : '-'),
-        '',
-        'Bedrijfsgrootte: ' . $optionLabels['situatie'][$situatie],
-        'Offertes gemaakt (4 weken): ' . $formatNumber($offertesGemaakt, $offertesWeetNiet),
-        'Langs geweest: ' . $formatNumber($langsGeweest, $offertesWeetNiet),
-        'Langs geweest zonder opdracht: ' . $formatNumber($langsZonderOpdracht, $offertesWeetNiet),
-        '',
-        'Uren administratie/offertes/planning (vorige week): ' . $formatNumber($urenAdmin, $urenWeetNiet),
-        'Hulpmiddel: ' . ($urenWeetNiet ? 'Weet ik niet' : ($hulpmiddel !== '' ? $hulpmiddel : '-')),
-        '',
-        'Klantenherkomst: ' . implode(', ', $kanaalLabels),
-        'Uitgaven platforms: ' . $leadkostenLine,
-        '',
-        'Rustige maanden: ' . $rustigeMaandenLine,
-        '',
-        'Waar ging de meeste tijd of het meeste werk verloren?:',
-        $openVraag !== '' ? $openVraag : '-',
-        '',
-        'UTM source: ' . ($utmSource !== '' ? $utmSource : '-'),
-        'UTM medium: ' . ($utmMedium !== '' ? $utmMedium : '-'),
-        'UTM campaign: ' . ($utmCampaign !== '' ? $utmCampaign : '-'),
-        'UTM content: ' . ($utmContent !== '' ? $utmContent : '-'),
-        'UTM term: ' . ($utmTerm !== '' ? $utmTerm : '-'),
-    ]);
 
     $sent = contact_send_mail('info@jpwebcreation.nl', $subject, $body, $safeEmail);
     redirect_with_status($sent ? 'success' : 'error', $returnPath);
