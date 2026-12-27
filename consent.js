@@ -446,15 +446,17 @@
     el.className = "cookie-banner";
     el.setAttribute("aria-label", "Cookie-instellingen");
     el.innerHTML =
-      '<p class="cookie-banner-text">Mag ik meten hoe je deze site gebruikt en mijn advertenties daarop afstemmen? ' +
-      'Noodzakelijke cookies staan altijd aan. Meer in de <a href="/privacyverklaring/#cookies">privacyverklaring</a>.</p>' +
-      '<div class="cookie-banner-options" hidden>' +
-        '<label class="cookie-option"><input type="checkbox" checked disabled>' +
-          '<span><strong>Noodzakelijk</strong> Onthoudt je keuze en laat de site werken. Staat altijd aan.</span></label>' +
-        '<label class="cookie-option"><input type="checkbox" name="analytics">' +
-          '<span><strong>Meten</strong> Ik zie welke pagina\'s bezocht worden en waar bezoekers afhaken (Google Analytics).</span></label>' +
-        '<label class="cookie-option"><input type="checkbox" name="ads">' +
-          '<span><strong>Advertenties</strong> Google Ads en Meta (Facebook/Instagram) mogen meten of iemand na een advertentie contact opneemt en advertenties daarop afstemmen.</span></label>' +
+      '<div class="cookie-banner-body">' +
+        '<p class="cookie-banner-text">Mag ik meten hoe je deze site gebruikt en mijn advertenties daarop afstemmen? ' +
+        'Noodzakelijke cookies staan altijd aan. Meer in de <a href="/privacyverklaring/#cookies">privacyverklaring</a>.</p>' +
+        '<div class="cookie-banner-options" hidden>' +
+          '<label class="cookie-option"><input type="checkbox" checked disabled>' +
+            '<span><strong>Noodzakelijk</strong> Onthoudt je keuze en laat de site werken. Staat altijd aan.</span></label>' +
+          '<label class="cookie-option"><input type="checkbox" name="analytics">' +
+            '<span><strong>Meten</strong> Ik zie welke pagina\'s bezocht worden en waar bezoekers afhaken (Google Analytics).</span></label>' +
+          '<label class="cookie-option"><input type="checkbox" name="ads">' +
+            '<span><strong>Advertenties</strong> Google Ads en Meta (Facebook/Instagram) mogen meten of iemand na een advertentie contact opneemt en advertenties daarop afstemmen.</span></label>' +
+        '</div>' +
       '</div>' +
       '<div class="cookie-banner-actions">' +
         '<button type="button" class="cookie-button" data-consent="accept">Akkoord</button>' +
