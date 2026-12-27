@@ -14,7 +14,7 @@ OUT = ROOT / "schilders"
 
 STYLES_V = "103"
 SCHILDERS_CSS_V = "23"
-SCRIPT_V = "36"
+SCRIPT_V = "37"
 CONSENT_V = "7"
 
 # Productie-demo als klant (koppeling.md). UTM wordt client-side aangevuld.
@@ -297,6 +297,7 @@ def form_profielbeheer() -> str:
             <input type="hidden" name="utm_content" value="" data-utm="utm_content">
             <input type="hidden" name="utm_term" value="" data-utm="utm_term">
             <input type="hidden" name="lead_ref" value="" data-schilders-lead-ref>
+            <input type="hidden" name="revoke_token" value="" data-schilders-revoke-token>
             <input type="hidden" name="ads_consent" value="" data-schilders-ads-consent>
             <input type="hidden" name="ads_consent_ts" value="" data-schilders-ads-consent-ts>
             <input type="hidden" name="click_ts" value="" data-schilders-click="click_ts">
@@ -589,6 +590,7 @@ def form_digitale_opname() -> str:
             <input type="hidden" name="utm_content" value="" data-utm="utm_content">
             <input type="hidden" name="utm_term" value="" data-utm="utm_term">
             <input type="hidden" name="lead_ref" value="" data-schilders-lead-ref>
+            <input type="hidden" name="revoke_token" value="" data-schilders-revoke-token>
             <input type="hidden" name="ads_consent" value="" data-schilders-ads-consent>
             <input type="hidden" name="ads_consent_ts" value="" data-schilders-ads-consent-ts>
             <input type="hidden" name="click_ts" value="" data-schilders-click="click_ts">

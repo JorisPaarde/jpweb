@@ -30,10 +30,27 @@ function schilders_offline_sync(array $config, ?callable $http = null): array
         'meta_skipped' => 0,
         'errors' => [],
         'purged' => 0,
+        'corrupt' => false,
     ];
+
+    $detailed = schilders_leads_read_detailed($config);
+    if (!empty($detailed['corrupt'])) {
+        $report['ok'] = false;
+        $report['corrupt'] = true;
+        $report['errors'][] = 'leads_store_corrupt';
+
+        return $report;
+    }
 
     $purge = schilders_leads_purge_expired($config);
     $report['purged'] = (int) ($purge['removed'] ?? 0);
+    if (!empty($purge['corrupt'])) {
+        $report['ok'] = false;
+        $report['corrupt'] = true;
+        $report['errors'][] = 'leads_store_corrupt';
+
+        return $report;
+    }
 
     if (empty($config['enabled'])) {
         $store = schilders_leads_read($config);
@@ -89,12 +106,11 @@ function schilders_offline_sync(array $config, ?callable $http = null): array
                 }
             } catch (Throwable $e) {
                 $report['errors'][] = 'google:' . $leadId . ':' . schilders_offline_safe_error($e->getMessage());
-                schilders_offline_record_attempt($config, $leadId, 'google', false, schilders_offline_safe_error($e->getMessage()));
+                schilders_offline_record_attempt($config, (string) $leadId, 'google', false, schilders_offline_safe_error($e->getMessage()));
             }
         }
 
         if (!schilders_offline_platform_done($lead, 'meta', !empty($config['dry_run']))) {
-            // Herlees lead (status kan zojuist zijn bijgewerkt).
             $fresh = schilders_leads_get($config, (string) $leadId) ?? $lead;
             try {
                 $m = schilders_offline_upload_meta($config, $fresh, $http);
@@ -122,15 +138,24 @@ function schilders_offline_sync(array $config, ?callable $http = null): array
 function schilders_offline_platform_done(array $lead, string $platform, bool $dryRun): bool
 {
     $status = (string) ($lead[$platform . '_status'] ?? '');
-    if ($status === 'uploaded') {
+    if ($status === 'uploaded' || str_starts_with($status, 'skipped_')) {
         return true;
     }
-    // Eerdere dry-run telt als klaar zolang dry_run aan staat; bij live-modus opnieuw uploaden.
     if ($status === 'dry_run' && $dryRun) {
         return true;
     }
 
     return false;
+}
+
+function schilders_offline_platform_attempts(array $lead, string $platform): int
+{
+    $key = $platform . '_attempts';
+    if (isset($lead[$key])) {
+        return (int) $lead[$key];
+    }
+
+    return (int) ($lead['upload_attempts'] ?? 0);
 }
 
 function schilders_offline_safe_error(string $message): string
@@ -140,6 +165,23 @@ function schilders_offline_safe_error(string $message): string
     $message = preg_replace('/\b(gclid|gbraid|wbraid|fbclid|fbc|fbp)=[A-Za-z0-9._-]+/i', '$1=[redacted]', $message) ?? $message;
 
     return substr($message, 0, 180);
+}
+
+/**
+ * Contact-e-mail uit Rompslomp-record (verschillende velden mogelijk).
+ *
+ * @param array<string, mixed> $contact
+ */
+function schilders_rompslomp_contact_email(array $contact): string
+{
+    foreach (['contact_person_email_address', 'email', 'email_address'] as $key) {
+        $value = schilders_normalize_email((string) ($contact[$key] ?? ''));
+        if ($value !== '' && filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            return $value;
+        }
+    }
+
+    return '';
 }
 
 /**
@@ -169,10 +211,27 @@ function schilders_offline_match_rompslomp(array $config, callable $http): array
     }
 
     $store = schilders_leads_read($config);
+
+    // Offertes die al aan een klant-lead hangen, niet hergebruiken.
+    $usedQuotationIds = [];
+    foreach ($store['leads'] as $row) {
+        if (!is_array($row)) {
+            continue;
+        }
+        $qId = (int) ($row['rompslomp_quotation_id'] ?? 0);
+        if ($qId > 0 && (string) ($row['status'] ?? '') === 'klant') {
+            $usedQuotationIds[$qId] = true;
+        }
+    }
+
+    /** @var array<int, list<array{lead_id:string, contact_id:int, quotation:array<string, mixed>}>> $claims */
+    $claims = [];
+
     foreach ($store['leads'] as $leadId => $lead) {
         if (!is_array($lead)) {
             continue;
         }
+        $leadId = (string) $leadId;
         if ((string) ($lead['status'] ?? '') === 'klant') {
             continue;
         }
@@ -192,19 +251,40 @@ function schilders_offline_match_rompslomp(array $config, callable $http): array
             continue;
         }
 
-        if (count($contacts) === 0) {
+        // Alleen contacten waarvan het genormaliseerde e-mailadres exact klopt (als lead e-mail heeft).
+        $verified = [];
+        foreach ($contacts as $contact) {
+            if (!is_array($contact) || !isset($contact['id'])) {
+                continue;
+            }
+            $contactId = (int) $contact['id'];
+            if ($contactId < 1) {
+                continue;
+            }
+            if ($email !== '') {
+                $contactEmail = schilders_rompslomp_contact_email($contact);
+                if ($contactEmail === '' || $contactEmail !== $email) {
+                    continue;
+                }
+            } else {
+                $contactPhone = schilders_normalize_phone((string) ($contact['phone'] ?? ''));
+                if ($contactPhone === '' || $contactPhone !== $phone) {
+                    continue;
+                }
+            }
+            $verified[$contactId] = $contact;
+        }
+
+        if (count($verified) === 0) {
             continue;
         }
-        if (count($contacts) > 1) {
+        if (count($verified) > 1) {
             $out['manual']++;
             continue;
         }
 
-        $contact = $contacts[0];
-        $contactId = (int) ($contact['id'] ?? 0);
-        if ($contactId < 1) {
-            continue;
-        }
+        $contact = array_values($verified)[0];
+        $contactId = (int) $contact['id'];
         $out['matched']++;
 
         try {
@@ -216,45 +296,59 @@ function schilders_offline_match_rompslomp(array $config, callable $http): array
 
         $receivedTs = strtotime((string) ($lead['ontvangen_op'] ?? '')) ?: 0;
         $chosen = null;
+        $hadMatchingDenied = false;
+
         foreach ($quotations as $quotation) {
             if (!is_array($quotation)) {
                 continue;
             }
-            $status = (string) ($quotation['status'] ?? '');
-            if ($status === 'denied') {
-                schilders_leads_mutate($config, static function (array $store) use ($leadId): array {
-                    if (isset($store['leads'][$leadId]) && is_array($store['leads'][$leadId])) {
-                        $store['leads'][$leadId]['status'] = 'afgewezen';
-                        $store['leads'][$leadId]['rompslomp_contact_id'] = $store['leads'][$leadId]['rompslomp_contact_id']
-                            ?? null;
-                    }
+            // Offerte moet bij dit contact horen.
+            if ((int) ($quotation['contact_id'] ?? 0) !== $contactId) {
+                continue;
+            }
 
-                    return $store;
-                });
+            $status = (string) ($quotation['status'] ?? '');
+            $matchesProduct = $keywords === [] || schilders_rompslomp_quotation_matches_keywords($quotation, $keywords);
+
+            if ($status === 'denied') {
+                // Alleen afwijzen als de geweigerde offerte bij dit product past.
+                if ($matchesProduct) {
+                    $hadMatchingDenied = true;
+                }
                 continue;
             }
             if (!in_array($status, ['approved', 'invoiced'], true)) {
                 continue;
             }
+            if (!$matchesProduct) {
+                continue;
+            }
+
             $qDate = (string) ($quotation['date'] ?? '');
             $qTs = $qDate !== '' ? strtotime($qDate . ' 12:00:00') : false;
             if ($qTs !== false && $receivedTs > 0 && $qTs + 86400 < $receivedTs) {
                 continue;
             }
-            if ($keywords !== [] && !schilders_rompslomp_quotation_matches_keywords($quotation, $keywords)) {
+
+            $qId = (int) ($quotation['id'] ?? 0);
+            if ($qId > 0 && isset($usedQuotationIds[$qId])) {
                 continue;
             }
+
             $chosen = $quotation;
             break;
         }
 
         if ($chosen === null) {
-            schilders_leads_mutate($config, static function (array $store) use ($leadId, $contactId): array {
-                if (isset($store['leads'][$leadId]) && is_array($store['leads'][$leadId])) {
-                    $store['leads'][$leadId]['rompslomp_contact_id'] = $contactId;
-                    if (($store['leads'][$leadId]['status'] ?? '') === 'nieuw') {
-                        $store['leads'][$leadId]['status'] = 'offerte';
-                    }
+            schilders_leads_mutate($config, static function (array $store) use ($leadId, $contactId, $hadMatchingDenied): array {
+                if (!isset($store['leads'][$leadId]) || !is_array($store['leads'][$leadId])) {
+                    return $store;
+                }
+                $store['leads'][$leadId]['rompslomp_contact_id'] = $contactId;
+                if ($hadMatchingDenied) {
+                    $store['leads'][$leadId]['status'] = 'afgewezen';
+                } elseif (($store['leads'][$leadId]['status'] ?? '') === 'nieuw') {
+                    $store['leads'][$leadId]['status'] = 'offerte';
                 }
 
                 return $store;
@@ -262,21 +356,50 @@ function schilders_offline_match_rompslomp(array $config, callable $http): array
             continue;
         }
 
+        $qId = (int) ($chosen['id'] ?? 0);
+        if ($qId < 1) {
+            continue;
+        }
+        $claims[$qId][] = [
+            'lead_id' => $leadId,
+            'contact_id' => $contactId,
+            'quotation' => $chosen,
+        ];
+    }
+
+    // Elke offerte hoogstens één lead; bij meerdere claims → handmatig.
+    foreach ($claims as $qId => $entries) {
+        if (count($entries) > 1) {
+            $out['manual'] += count($entries);
+            continue;
+        }
+        $entry = $entries[0];
+        $leadId = $entry['lead_id'];
+        $contactId = $entry['contact_id'];
+        $chosen = $entry['quotation'];
         $waarde = schilders_rompslomp_quotation_value($chosen);
         $klantOp = schilders_rompslomp_quotation_datetime($chosen);
-        $qId = (int) ($chosen['id'] ?? 0);
 
         $ok = schilders_leads_mutate($config, static function (array $store) use ($leadId, $contactId, $qId, $waarde, $klantOp): array {
             if (!isset($store['leads'][$leadId]) || !is_array($store['leads'][$leadId])) {
                 return $store;
             }
             $row = $store['leads'][$leadId];
-            if (($row['google_status'] ?? '') === 'uploaded' || ($row['meta_status'] ?? '') === 'uploaded') {
+            if (schilders_lead_has_platform_upload($row)) {
                 return $store;
+            }
+            // Offerte al gekoppeld aan andere klant?
+            foreach ($store['leads'] as $otherId => $other) {
+                if (!is_array($other) || (string) $otherId === $leadId) {
+                    continue;
+                }
+                if ((int) ($other['rompslomp_quotation_id'] ?? 0) === $qId && (string) ($other['status'] ?? '') === 'klant') {
+                    return $store;
+                }
             }
             $row['status'] = 'klant';
             $row['rompslomp_contact_id'] = $contactId;
-            $row['rompslomp_quotation_id'] = $qId > 0 ? $qId : null;
+            $row['rompslomp_quotation_id'] = $qId;
             $row['waarde_excl_btw'] = $waarde;
             $row['klant_op'] = $klantOp;
             $row['klant_bron'] = 'rompslomp';
@@ -286,6 +409,7 @@ function schilders_offline_match_rompslomp(array $config, callable $http): array
         });
         if ($ok) {
             $out['marked']++;
+            $usedQuotationIds[$qId] = true;
         }
     }
 
@@ -405,8 +529,6 @@ function schilders_rompslomp_quotation_matches_keywords(array $quotation, array 
 }
 
 /**
- * Som van price_without_vat op de offerteregels (werkelijke waarde excl. btw).
- *
  * @param array<string, mixed> $quotation
  */
 function schilders_rompslomp_quotation_value(array $quotation): float
@@ -457,7 +579,7 @@ function schilders_offline_upload_google(array $config, array $lead, callable $h
     if (schilders_offline_platform_done($lead, 'google', !empty($config['dry_run']))) {
         return ['skipped' => true];
     }
-    if ((int) ($lead['upload_attempts'] ?? 0) >= 5 && (string) ($lead['google_status'] ?? '') === 'failed') {
+    if (schilders_offline_platform_attempts($lead, 'google') >= 5 && (string) ($lead['google_status'] ?? '') === 'failed') {
         return ['skipped' => true, 'error' => 'max_attempts'];
     }
 
@@ -468,7 +590,6 @@ function schilders_offline_upload_google(array $config, array $lead, callable $h
     if ($clickCount === 0) {
         return ['skipped' => true];
     }
-    // Precies één click-ID: gclid heeft voorrang.
     if ($gclid !== '') {
         $gbraid = '';
         $wbraid = '';
@@ -531,7 +652,10 @@ function schilders_offline_upload_google(array $config, array $lead, callable $h
         return ['error' => 'oauth_failed'];
     }
 
-    $version = (string) ($g['api_version'] ?? 'v18');
+    $version = (string) ($g['api_version'] ?? 'v26');
+    if ($version === '' || !preg_match('/^v\d+$/', $version)) {
+        $version = 'v26';
+    }
     $url = 'https://googleads.googleapis.com/' . $version . '/customers/' . $customerId . ':uploadClickConversions';
     $headers = [
         'Authorization' => 'Bearer ' . $access,
@@ -580,7 +704,7 @@ function schilders_offline_upload_meta(array $config, array $lead, callable $htt
     if (schilders_offline_platform_done($lead, 'meta', !empty($config['dry_run']))) {
         return ['skipped' => true];
     }
-    if ((int) ($lead['upload_attempts'] ?? 0) >= 5 && (string) ($lead['meta_status'] ?? '') === 'failed') {
+    if (schilders_offline_platform_attempts($lead, 'meta') >= 5 && (string) ($lead['meta_status'] ?? '') === 'failed') {
         return ['skipped' => true, 'error' => 'max_attempts'];
     }
 
@@ -588,7 +712,8 @@ function schilders_offline_upload_meta(array $config, array $lead, callable $htt
     $fbp = (string) ($lead['fbp'] ?? '');
     $emailHash = (string) ($lead['email_hash'] ?? '');
     $phoneHash = (string) ($lead['phone_hash'] ?? '');
-    if ($fbc === '' && $fbp === '' && $emailHash === '') {
+    // Ook alleen telefoon is genoeg voor matching.
+    if ($fbc === '' && $fbp === '' && $emailHash === '' && $phoneHash === '') {
         return ['skipped' => true];
     }
 
@@ -599,6 +724,11 @@ function schilders_offline_upload_meta(array $config, array $lead, callable $htt
     $eventTime = strtotime($klantOp);
     if ($eventTime === false) {
         $eventTime = time();
+    }
+    if ((time() - $eventTime) > SCHILDERS_META_EVENT_MAX_AGE_SECONDS) {
+        schilders_offline_record_attempt($config, $leadId, 'meta', false, 'event_too_old');
+
+        return ['skipped' => true, 'error' => 'event_too_old'];
     }
 
     $m = $config['meta'] ?? [];
@@ -643,13 +773,13 @@ function schilders_offline_upload_meta(array $config, array $lead, callable $htt
         'event_source_url' => $eventSourceUrl,
     ];
 
-    if (!empty($config['dry_run']) || $pixelId === '' || $accessToken === '') {
-        if (!empty($config['dry_run'])) {
-            schilders_offline_record_attempt($config, $leadId, 'meta', true, null, true);
+    if (!empty($config['dry_run'])) {
+        schilders_offline_record_attempt($config, $leadId, 'meta', true, null, true);
 
-            return ['uploaded' => true, 'dry_run' => true];
-        }
+        return ['uploaded' => true, 'dry_run' => true];
+    }
 
+    if ($pixelId === '' || $accessToken === '') {
         return ['skipped' => true, 'error' => 'meta_secrets_missing'];
     }
 
@@ -675,6 +805,14 @@ function schilders_offline_upload_meta(array $config, array $lead, callable $htt
         schilders_offline_record_attempt($config, $leadId, 'meta', false, $err);
 
         return ['error' => $err];
+    }
+
+    $decoded = json_decode($resp['body'], true);
+    $received = is_array($decoded) ? (int) ($decoded['events_received'] ?? 0) : 0;
+    if ($received < 1) {
+        schilders_offline_record_attempt($config, $leadId, 'meta', false, 'events_received_0');
+
+        return ['error' => 'events_received_0'];
     }
 
     schilders_offline_record_attempt($config, $leadId, 'meta', true, null, false);
@@ -750,8 +888,9 @@ function schilders_offline_record_attempt(
             return $store;
         }
         $row = $store['leads'][$leadId];
+        $attemptsKey = $platform . '_attempts';
         if (!$dryRun) {
-            $row['upload_attempts'] = (int) ($row['upload_attempts'] ?? 0) + 1;
+            $row[$attemptsKey] = schilders_offline_platform_attempts($row, $platform) + 1;
         }
         $statusKey = $platform . '_status';
         $opKey = $platform . '_op';
@@ -760,7 +899,8 @@ function schilders_offline_record_attempt(
             $row[$opKey] = schilders_amsterdam_now();
             $row['last_error'] = null;
         } else {
-            $row[$statusKey] = 'failed';
+            // event_too_old: duidelijk overgeslagen/mislukt, niet stil.
+            $row[$statusKey] = ($error === 'event_too_old') ? 'skipped_event_too_old' : 'failed';
             $row['last_error'] = $error;
         }
         $store['leads'][$leadId] = $row;
@@ -770,8 +910,6 @@ function schilders_offline_record_attempt(
 }
 
 /**
- * Echte HTTP-client (curl). Voor tests injecteerbaar.
- *
  * @param array<string, string> $headers
  * @return array{status:int, body:string}
  */

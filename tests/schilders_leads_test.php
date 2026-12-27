@@ -27,6 +27,7 @@ function schilders_leads_test_config(string $dir): array
         'oauth_client_id' => 'cid',
         'oauth_client_secret' => 'sec',
         'oauth_refresh_token' => 'ref',
+        'api_version' => 'v26',
     ]);
     $config['meta'] = array_merge($config['meta'], [
         'pixel_id' => '999',
@@ -64,6 +65,16 @@ function schilders_leads_test_rmtree(string $dir): void
     @rmdir($dir);
 }
 
+test('schilders config: Google Ads API-versie is configureerbaar en standaard v26', static function (): void {
+    $defaults = schilders_ads_default_config();
+    assert_same('v26', $defaults['google']['api_version']);
+    $example = (string) file_get_contents(dirname(__DIR__) . '/config-examples/schilders-ads-config.php');
+    assert_true(str_contains($example, "'api_version' => 'v26'"));
+    assert_true(!str_contains($example, "'api_version' => 'v18'"));
+    assert_same(false, $defaults['enabled']);
+    assert_same(true, $defaults['dry_run']);
+});
+
 test('schilders leads: opslag met ads consent bewaart click-ID en hashes', static function (): void {
     $dir = schilders_leads_test_tmpdir();
     $config = schilders_leads_test_config($dir);
@@ -80,6 +91,7 @@ test('schilders leads: opslag met ads consent bewaart click-ID en hashes', stati
             'email' => 'Schilder@Test.nl',
             'phone' => '06-12345678',
             'utm_source' => 'google',
+            'revoke_token' => 'testrevoketoken0001',
         ]);
         assert_same('abcd1234efgh5678', $id);
         $lead = schilders_leads_get($config, $id);
@@ -90,8 +102,9 @@ test('schilders leads: opslag met ads consent bewaart click-ID en hashes', stati
         assert_same(schilders_hash_email('schilder@test.nl'), $lead['email_hash']);
         assert_same('+31612345678', $lead['phone']);
         assert_same('nieuw', $lead['status']);
+        assert_same(hash('sha256', 'testrevoketoken0001'), $lead['revoke_token_hash']);
 
-        // Idempotent: zelfde lead_id geen tweede record.
+        // Idempotent: zelfde lead_id geen tweede record; e-mail niet overschrijven.
         $again = schilders_leads_store_submission($config, [
             'lead_id' => 'abcd1234efgh5678',
             'funnel' => 'eigen-aanvragen',
@@ -102,7 +115,76 @@ test('schilders leads: opslag met ads consent bewaart click-ID en hashes', stati
         assert_same('abcd1234efgh5678', $again);
         $lead2 = schilders_leads_get($config, $id);
         assert_same('schilder@test.nl', $lead2['email']);
+        assert_same('Cj0KCQjw_gclid_test', $lead2['gclid']);
         assert_same(1, count(schilders_leads_read($config)['leads']));
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('schilders leads: numerieke lead-id blijft bewaard na json roundtrip', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    try {
+        $id = '1234567890123456';
+        schilders_leads_store_submission($config, [
+            'lead_id' => $id,
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'email' => 'numeric@test.nl',
+            'gclid' => 'gclid_numeric',
+        ]);
+        $raw = (string) file_get_contents(schilders_leads_path($config));
+        assert_true(str_contains($raw, '"1234567890123456"'), 'string key in JSON');
+
+        $decoded = json_decode($raw, true);
+        assert_true(is_array($decoded));
+        // PHP maakt numerieke sleutels ints — parse moet ze terugzetten.
+        $store = schilders_leads_parse_raw($raw);
+        assert_true(is_array($store));
+        assert_true(isset($store['leads'][$id]), 'lead na parse');
+        assert_same('numeric@test.nl', $store['leads'][$id]['email']);
+
+        $reread = schilders_leads_get($config, $id);
+        assert_true(is_array($reread));
+        assert_same('gclid_numeric', $reread['gclid']);
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('schilders leads: corrupt leads.json niet overschrijven; formulieropslag faalt stil', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    try {
+        $path = schilders_leads_path($config);
+        file_put_contents($path, "{not-valid-json\n");
+        @chmod($path, 0600);
+        $before = (string) file_get_contents($path);
+
+        $detailed = schilders_leads_read_detailed($config);
+        assert_true(!empty($detailed['corrupt']));
+
+        $ok = schilders_leads_mutate($config, static function (array $store): array {
+            $store['leads']['shouldnot'] = ['lead_id' => 'shouldnot'];
+
+            return $store;
+        });
+        assert_same(false, $ok);
+        assert_same($before, (string) file_get_contents($path), 'bestand ongewijzigd');
+
+        $stored = schilders_leads_store_submission($config, [
+            'lead_id' => 'corr000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'email' => 'corrupt@test.nl',
+        ]);
+        assert_same(null, $stored);
+        assert_same($before, (string) file_get_contents($path));
+
+        $report = schilders_offline_sync($config);
+        assert_same(false, $report['ok']);
+        assert_true(!empty($report['corrupt']));
     } finally {
         schilders_leads_test_rmtree($dir);
     }
@@ -129,6 +211,65 @@ test('schilders leads: zonder ads consent geen click-ID of e-mail in store', sta
         assert_same('', $lead['email_hash']);
         assert_same('', $lead['phone']);
         assert_same('schilders-voor-niets-rijden', $lead['utm_campaign']);
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('schilders leads: later gegeven toestemming werkt ads-gegevens bij', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    try {
+        $id = schilders_leads_store_submission($config, [
+            'lead_id' => 'late000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'denied',
+            'gclid' => 'ignored_first',
+            'email' => 'late@test.nl',
+        ]);
+        $lead = schilders_leads_get($config, $id);
+        assert_same('denied', $lead['ads_consent']);
+        assert_same('', $lead['gclid']);
+
+        schilders_leads_store_submission($config, [
+            'lead_id' => 'late000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'gclid' => 'gclid_after_consent',
+            'email' => 'late@test.nl',
+            'phone' => '0612345678',
+            'revoke_token' => 'testrevoketoken0002',
+        ]);
+        $updated = schilders_leads_get($config, $id);
+        assert_same('granted', $updated['ads_consent']);
+        assert_same('gclid_after_consent', $updated['gclid']);
+        assert_same('late@test.nl', $updated['email']);
+        assert_same('+31612345678', $updated['phone']);
+        assert_same(hash('sha256', 'testrevoketoken0002'), $updated['revoke_token_hash']);
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('schilders leads: profiel-URL is geen telefoonnummer', static function (): void {
+    assert_same('', schilders_normalize_phone('https://g.page/r/schilder'));
+    assert_same('', schilders_normalize_phone('www.google.com/maps/place/Schilder'));
+    assert_same('', schilders_phone_from_optional_fields('', 'https://business.google.com/n/123'));
+    assert_same('+31612345678', schilders_phone_from_optional_fields('', '06 1234 5678'));
+
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    try {
+        $id = schilders_leads_store_submission($config, [
+            'lead_id' => 'url0000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'email' => 'url@test.nl',
+            'profiel_of_telefoon' => 'https://g.page/r/abc',
+        ]);
+        $lead = schilders_leads_get($config, $id);
+        assert_same('', $lead['phone']);
+        assert_same('', $lead['phone_hash']);
     } finally {
         schilders_leads_test_rmtree($dir);
     }
@@ -176,6 +317,51 @@ test('schilders leads: handmatig klant markeren met werkelijke waarde', static f
     }
 });
 
+test('schilders leads: revoke op lead-id en e-mail wist ads/PII; delete verwijdert', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    try {
+        $id = schilders_leads_store_submission($config, [
+            'lead_id' => 'revk000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'gclid' => 'gclid_rev',
+            'email' => 'revoke@test.nl',
+            'phone' => '0611112222',
+            'revoke_token' => 'testrevoketoken0003',
+        ]);
+        $byEmail = schilders_leads_revoke($config, '', 'revoke@test.nl');
+        assert_same(1, $byEmail['revoked']);
+        $lead = schilders_leads_get($config, $id);
+        assert_same('revoked', $lead['ads_consent']);
+        assert_same('', $lead['gclid']);
+        assert_same('', $lead['email']);
+        assert_same('', $lead['phone']);
+        assert_same('skipped_revoked', $lead['google_status']);
+        assert_same('skipped_revoked', $lead['meta_status']);
+
+        $token = 'testrevoketoken0004';
+        schilders_leads_store_submission($config, [
+            'lead_id' => 'brws000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'email' => 'browser@test.nl',
+            'gclid' => 'g',
+            'revoke_token' => $token,
+        ]);
+        $ok = schilders_leads_revoke_with_token($config, 'brws000011112222', $token);
+        assert_true(!empty($ok['ok']));
+        $bad = schilders_leads_revoke_with_token($config, 'brws000011112222', 'testrevoketoken9999');
+        assert_true(empty($bad['ok']));
+
+        $del = schilders_leads_delete($config, 'brws000011112222');
+        assert_same(1, $del['deleted']);
+        assert_same(null, schilders_leads_get($config, 'brws000011112222'));
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
 test('schilders offline: Rompslomp approved offerte → klant + dry-run uploads', static function (): void {
     $dir = schilders_leads_test_tmpdir();
     $config = schilders_leads_test_config($dir);
@@ -199,6 +385,7 @@ test('schilders offline: Rompslomp approved offerte → klant + dry-run uploads'
                     'quotations' => [
                         [
                             'id' => 99,
+                            'contact_id' => 7,
                             'status' => 'approved',
                             'date' => '2026-12-28',
                             'invoice_lines' => [
@@ -242,7 +429,6 @@ test('schilders offline: Rompslomp approved offerte → klant + dry-run uploads'
         assert_same('dry_run', $lead['google_status']);
         assert_same('dry_run', $lead['meta_status']);
 
-        // Geen echte Google/Meta calls in dry-run (alleen Rompslomp).
         foreach ($calls as $call) {
             assert_true(
                 str_contains($call['url'], 'rompslomp.test'),
@@ -250,7 +436,6 @@ test('schilders offline: Rompslomp approved offerte → klant + dry-run uploads'
             );
         }
 
-        // Tweede sync: geen dubbele dry-run uploads.
         $report2 = schilders_offline_sync($config, $http);
         assert_same(0, $report2['google_uploaded']);
         assert_same(0, $report2['meta_uploaded']);
@@ -259,7 +444,139 @@ test('schilders offline: Rompslomp approved offerte → klant + dry-run uploads'
     }
 });
 
-test('schilders offline: live upload naar Google en Meta (gemockt), eenmalig', static function (): void {
+test('schilders offline: één offerte niet voor twee leads; mismatch e-mail/contact_id afgewezen', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    $http = static function (string $method, string $url, array $headers, ?string $body): array {
+        if (str_contains($url, '/contacts?')) {
+            return [
+                'status' => 200,
+                'body' => json_encode([
+                    'contacts' => [
+                        ['id' => 7, 'contact_person_email_address' => 'shared@test.nl'],
+                    ],
+                ]),
+            ];
+        }
+        if (str_contains($url, '/quotations?')) {
+            return [
+                'status' => 200,
+                'body' => json_encode([
+                    'quotations' => [
+                        [
+                            'id' => 55,
+                            'contact_id' => 7,
+                            'status' => 'approved',
+                            'date' => '2026-12-28',
+                            'invoice_lines' => [
+                                ['description' => 'Profielbeheer', 'price_without_vat' => '100'],
+                            ],
+                        ],
+                        [
+                            'id' => 56,
+                            'contact_id' => 999,
+                            'status' => 'approved',
+                            'date' => '2026-12-28',
+                            'invoice_lines' => [
+                                ['description' => 'Profielbeheer', 'price_without_vat' => '50'],
+                            ],
+                        ],
+                    ],
+                ]),
+            ];
+        }
+
+        return ['status' => 500, 'body' => 'no'];
+    };
+
+    try {
+        schilders_leads_store_submission($config, [
+            'lead_id' => 'dup1000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'email' => 'shared@test.nl',
+            'gclid' => 'a',
+            'ontvangen_op' => '2026-12-20T10:00:00+01:00',
+        ]);
+        schilders_leads_store_submission($config, [
+            'lead_id' => 'dup2000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'email' => 'shared@test.nl',
+            'gclid' => 'b',
+            'ontvangen_op' => '2026-12-21T10:00:00+01:00',
+        ]);
+
+        $report = schilders_offline_sync($config, $http);
+        assert_same(0, $report['marked_klant']);
+        assert_true($report['rompslomp_manual'] >= 2, 'beide leads handmatig');
+
+        $lead1 = schilders_leads_get($config, 'dup1000011112222');
+        $lead2 = schilders_leads_get($config, 'dup2000011112222');
+        assert_same('nieuw', $lead1['status']);
+        assert_same('nieuw', $lead2['status']);
+        assert_same(null, $lead1['rompslomp_quotation_id']);
+        assert_same(null, $lead2['rompslomp_quotation_id']);
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('schilders offline: geweigerde offerte ander product zet lead niet op afgewezen', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    $http = static function (string $method, string $url, array $headers, ?string $body): array {
+        if (str_contains($url, '/contacts?')) {
+            return [
+                'status' => 200,
+                'body' => json_encode([
+                    'contacts' => [
+                        ['id' => 3, 'contact_person_email_address' => 'deny@test.nl'],
+                    ],
+                ]),
+            ];
+        }
+        if (str_contains($url, '/quotations?')) {
+            return [
+                'status' => 200,
+                'body' => json_encode([
+                    'quotations' => [
+                        [
+                            'id' => 10,
+                            'contact_id' => 3,
+                            'status' => 'denied',
+                            'date' => '2026-12-28',
+                            'invoice_lines' => [
+                                ['description' => 'Website redesign', 'price_without_vat' => '900'],
+                            ],
+                        ],
+                    ],
+                ]),
+            ];
+        }
+
+        return ['status' => 500, 'body' => 'no'];
+    };
+
+    try {
+        $id = schilders_leads_store_submission($config, [
+            'lead_id' => 'othr000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'email' => 'deny@test.nl',
+            'gclid' => 'x',
+            'ontvangen_op' => '2026-12-20T10:00:00+01:00',
+        ]);
+        schilders_offline_sync($config, $http);
+        $lead = schilders_leads_get($config, $id);
+        assert_true($lead['status'] !== 'afgewezen', 'ander product denied → geen afgewezen');
+        assert_same(3, $lead['rompslomp_contact_id']);
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('schilders offline: live upload Google v26 + Meta; gescheiden pogingen; phone-only Meta', static function (): void {
     $dir = schilders_leads_test_tmpdir();
     $config = schilders_leads_test_config($dir);
     $config['dry_run'] = false;
@@ -285,8 +602,7 @@ test('schilders offline: live upload naar Google en Meta (gemockt), eenmalig', s
             'funnel' => 'voor-niets-rijden',
             'ads_consent' => 'granted',
             'gclid' => 'gclid_live',
-            'fbc' => 'fb.1.1.live',
-            'email' => 'live@test.nl',
+            'phone' => '0612345678',
         ]);
         schilders_leads_mark_klant($config, $id, 1490.0, '2026-12-27T15:00:00+01:00');
 
@@ -294,34 +610,101 @@ test('schilders offline: live upload naar Google en Meta (gemockt), eenmalig', s
         assert_same(1, $report['google_uploaded']);
         assert_same(1, $report['meta_uploaded']);
 
-        $googleBodies = [];
+        $googleUrls = [];
         $metaBodies = [];
         foreach ($calls as $call) {
             if (str_contains($call['url'], 'uploadClickConversions')) {
-                $googleBodies[] = $call['body'];
+                $googleUrls[] = $call['url'];
+                assert_true(str_contains($call['url'], '/v26/'), 'Google API v26');
+                assert_true(str_contains((string) $call['body'], 'gclid_live'));
+                assert_true(str_contains((string) $call['body'], '1490'));
             }
             if (str_contains($call['url'], 'graph.facebook.com')) {
                 $metaBodies[] = $call['body'];
+                assert_true(str_contains((string) $call['body'], '"ph"'));
+                assert_true(!str_contains((string) $call['body'], '0612345678'), 'geen plaintext telefoon');
             }
         }
-        assert_same(1, count($googleBodies));
+        assert_same(1, count($googleUrls));
         assert_same(1, count($metaBodies));
-        assert_true(str_contains((string) $googleBodies[0], 'gclid_live'));
-        assert_true(str_contains((string) $googleBodies[0], 'live000011112222'));
-        assert_true(str_contains((string) $googleBodies[0], '1490'));
-        assert_true(str_contains((string) $metaBodies[0], '"event_name":"Purchase"'));
-        assert_true(str_contains((string) $metaBodies[0], 'live000011112222'));
-        assert_true(!str_contains((string) $metaBodies[0], 'live@test.nl'), 'geen plaintext e-mail naar Meta');
 
         $lead = schilders_leads_get($config, $id);
         assert_same('uploaded', $lead['google_status']);
         assert_same('uploaded', $lead['meta_status']);
+        assert_true(($lead['google_attempts'] ?? 0) >= 1);
+        assert_true(($lead['meta_attempts'] ?? 0) >= 1);
 
         $calls = [];
         $report2 = schilders_offline_sync($config, $http);
         assert_same(0, $report2['google_uploaded']);
         assert_same(0, $report2['meta_uploaded']);
         assert_same(0, count($calls), 'geen tweede upload-calls');
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('schilders offline: Meta events_received=0 faalt; ouder dan 7 dagen overgeslagen', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    $config['dry_run'] = false;
+
+    try {
+        $idZero = schilders_leads_store_submission($config, [
+            'lead_id' => 'meta000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'fbc' => 'fb.1.1.x',
+            'email' => 'meta0@test.nl',
+        ]);
+        schilders_leads_mark_klant($config, $idZero, 10.0, '2026-12-27T12:00:00+01:00');
+
+        $httpZero = static function (string $method, string $url, array $headers, ?string $body): array {
+            if (str_contains($url, 'oauth2.googleapis.com/token')) {
+                return ['status' => 200, 'body' => json_encode(['access_token' => 't'])];
+            }
+            if (str_contains($url, 'uploadClickConversions')) {
+                return ['status' => 200, 'body' => '{}'];
+            }
+            if (str_contains($url, 'graph.facebook.com')) {
+                return ['status' => 200, 'body' => json_encode(['events_received' => 0])];
+            }
+
+            return ['status' => 404, 'body' => 'no'];
+        };
+        schilders_offline_sync($config, $httpZero);
+        $leadZero = schilders_leads_get($config, $idZero);
+        assert_same('failed', $leadZero['meta_status']);
+        assert_same('events_received_0', $leadZero['last_error']);
+        assert_true(($leadZero['meta_attempts'] ?? 0) >= 1);
+        assert_same(0, (int) ($leadZero['google_attempts'] ?? 0), 'geen google click → geen google attempt');
+
+        schilders_leads_delete($config, $idZero);
+
+        $idOld = schilders_leads_store_submission($config, [
+            'lead_id' => 'oldm000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'fbc' => 'fb.1.1.old',
+            'email' => 'old@test.nl',
+        ]);
+        $oldDate = (new DateTimeImmutable('now', new DateTimeZone('Europe/Amsterdam')))
+            ->modify('-10 days')
+            ->format('Y-m-d\TH:i:sP');
+        schilders_leads_mark_klant($config, $idOld, 20.0, $oldDate);
+
+        $called = 0;
+        $httpNone = static function () use (&$called): array {
+            $called++;
+
+            return ['status' => 500, 'body' => 'should-not-call'];
+        };
+        $report = schilders_offline_sync($config, $httpNone);
+        assert_same(0, $called, 'geen Meta HTTP voor te oude events');
+        $leadOld = schilders_leads_get($config, $idOld);
+        assert_same('skipped_event_too_old', $leadOld['meta_status']);
+        assert_same('event_too_old', $leadOld['last_error']);
+        assert_true(str_contains(json_encode($report['errors']), 'event_too_old'));
     } finally {
         schilders_leads_test_rmtree($dir);
     }
@@ -345,7 +728,6 @@ test('schilders offline: zonder ads consent geen upload', static function (): vo
             'gclid' => 'ignored',
             'email' => 'deny@test.nl',
         ]);
-        // Forceer klantstatus ondanks denied (handmatige edge-case).
         schilders_leads_mutate($config, static function (array $store) use ($id): array {
             $store['leads'][$id]['status'] = 'klant';
             $store['leads'][$id]['waarde_excl_btw'] = 79;
@@ -390,6 +772,15 @@ test('schilders offline: disabled sync uploadt niets', static function (): void 
     }
 });
 
+test('schilders CLI: revoke en delete acties bestaan', static function (): void {
+    $src = (string) file_get_contents(dirname(__DIR__) . '/api/schilders-offline.php');
+    assert_true(str_contains($src, 'revoke --lead='));
+    assert_true(str_contains($src, 'revoke --email='));
+    assert_true(str_contains($src, 'delete --lead='));
+    assert_true(str_contains($src, 'browser_revoke'));
+    assert_true(str_contains($src, 'schilders_leads_revoke_with_token'));
+});
+
 test('schilders leads: safe summary bevat geen e-mail of click-ID', static function (): void {
     $summary = schilders_lead_safe_summary([
         'lead_id' => 'safe000011112222',
@@ -409,23 +800,26 @@ test('schilders leads: safe summary bevat geen e-mail of click-ID', static funct
     assert_true(!empty($summary['has_google_click']));
 });
 
-test('schilders formulieren: click-ID velden aanwezig op beide pagina\'s', static function (): void {
+test('schilders formulieren: click-ID en revoke_token velden aanwezig', static function (): void {
     foreach (['schilders/eigen-aanvragen/index.html', 'schilders/voor-niets-rijden/index.html'] as $rel) {
         $html = (string) file_get_contents(dirname(__DIR__) . '/' . $rel);
-        foreach (['lead_ref', 'ads_consent', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'fbc', 'fbp', 'click_ts'] as $name) {
+        foreach (['lead_ref', 'revoke_token', 'ads_consent', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'fbc', 'fbp', 'click_ts'] as $name) {
             assert_true(str_contains($html, 'name="' . $name . '"'), $rel . ' mist ' . $name);
         }
         assert_true(str_contains($html, 'name="robots" content="noindex, nofollow"'), $rel . ' noindex');
     }
 });
 
-test('script.js: click-ID opslag alleen met advertentietoestemming', static function (): void {
+test('script.js: click-ID opslag alleen met advertentietoestemming; browser-revoke', static function (): void {
     $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
     assert_true(str_contains($js, 'jpwc_schilders_click'));
     assert_true(str_contains($js, 'hasJpwcAdsConsent'));
     assert_true(str_contains($js, 'clearSchildersClickStorage'));
     assert_true(str_contains($js, 'jpwc:consent'));
     assert_true(str_contains($js, 'fillSchildersAttributionFields'));
+    assert_true(str_contains($js, 'revokeSchildersServerLeadsFromBrowser'));
+    assert_true(str_contains($js, 'browser_revoke'));
+    assert_true(str_contains($js, 'data-schilders-revoke-token'));
 });
 
 test('consent.js: jpwc:consent event voor click-ID sync', static function (): void {
@@ -433,10 +827,13 @@ test('consent.js: jpwc:consent event voor click-ID sync', static function (): vo
     assert_true(str_contains($js, 'jpwc:consent'));
 });
 
-test('privacyverklaring: offline terugkoppeling in gewone taal', static function (): void {
+test('privacyverklaring: offline terugkoppeling in gewone taal (ik-vorm)', static function (): void {
     $html = (string) file_get_contents(dirname(__DIR__) . '/privacyverklaring/index.html');
     assert_true(str_contains($html, 'schilderspagina'));
-    assert_true(str_contains($html, 'Conversions API') || str_contains($html, 'terugsturen'));
+    assert_true(str_contains($html, 'technische code van'));
+    assert_true(!str_contains($html, 'gclid'));
+    assert_true(!str_contains($html, 'fbclid'));
+    assert_true(!str_contains($html, 'Conversions API'));
     assert_true(str_contains($html, '27 december 2026'));
 });
 
@@ -444,6 +841,8 @@ test('contact.php: leadopslag na mail, honeypot slaat over', static function ():
     $src = (string) file_get_contents(dirname(__DIR__) . '/contact.php');
     assert_true(str_contains($src, 'schilders_leads_store_submission'));
     assert_true(str_contains($src, 'Lead-id:'));
+    assert_true(str_contains($src, 'schilders_phone_from_optional_fields'));
+    assert_true(str_contains($src, 'revoke_token'));
     $hp = strpos($src, "clean_input('website', 200) !== ''");
     assert_true($hp !== false);
     $slice = substr($src, (int) $hp, 260);
@@ -575,6 +974,7 @@ test('contact.php: geslaagde schildersinzending schrijft lead; honeypot niet', s
             'privacy' => 'accepted',
             'hp_bevestig' => '',
             'lead_ref' => 'store0011223344',
+            'revoke_token' => 'testrevoketoken0005',
             'ads_consent' => 'granted',
             'gclid' => 'gclid_store_ok',
             'utm_source' => 'google',
@@ -589,7 +989,29 @@ test('contact.php: geslaagde schildersinzending schrijft lead; honeypot niet', s
             assert_true(is_array($lead), 'lead opgeslagen');
             assert_same('gclid_store_ok', $lead['gclid']);
             assert_same('leadstore@example.com', $lead['email']);
+            assert_same('+31612345678', $lead['phone']);
             assert_same('eigen-aanvragen', $lead['funnel']);
+            assert_same(hash('sha256', 'testrevoketoken0005'), $lead['revoke_token_hash']);
+        }
+
+        $urlOnly = $postLead([
+            'form_type' => 'schilders-voorrang',
+            'return_to' => '/schilders/eigen-aanvragen/',
+            'pijnpunt' => 'eigen-aanvragen',
+            'company' => 'Profiel URL BV',
+            'postcode_plaats' => 'Haarlem',
+            'email' => 'profileurl@example.com',
+            'profiel_of_telefoon' => 'https://g.page/r/abc',
+            'privacy' => 'accepted',
+            'hp_bevestig' => '',
+            'lead_ref' => 'purl000011112222',
+            'ads_consent' => 'granted',
+            'gclid' => 'gclid_purl',
+        ]);
+        if (str_contains($urlOnly['location'], 'contact=success')) {
+            $leadUrl = schilders_leads_get($config, 'purl000011112222');
+            assert_true(is_array($leadUrl));
+            assert_same('', $leadUrl['phone']);
         }
     } finally {
         if (is_resource($proc)) {

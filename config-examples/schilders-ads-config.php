@@ -39,10 +39,11 @@ return [
         'oauth_refresh_token' => '',
         // Optioneel: MCC login-customer-id als de OAuth-user via een manager werkt.
         'login_customer_id' => '',
-        'api_version' => 'v18',
+        // Configureerbaar; v18 is verlopen — standaard v26.
+        'api_version' => 'v26',
     ],
 
-    // Meta Conversions API — apart Purchase-event, niet opnieuw Lead.
+    // Meta: aparte aankoopmelding (Purchase), niet opnieuw Lead.
     // Pixel-id is publiek (JP Web Creation). Het CAPI-access_token is geheim:
     // alleen hier in $HOME/private/schilders-ads-config.php zetten (mode 600),
     // nooit in git, nooit in de webroot, nooit in logs.

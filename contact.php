@@ -475,6 +475,7 @@ if (is_schilders_voorrang_form()) {
     $utmTerm = schilders_utm_value('utm_term');
 
     $leadRef = schilders_sanitize_lead_id(clean_input('lead_ref', 40));
+    $revokeToken = schilders_sanitize_revoke_token(clean_input('revoke_token', SCHILDERS_REVOKE_TOKEN_MAX));
     $adsConsent = schilders_sanitize_ads_consent(clean_input('ads_consent', 20));
     $adsConsentTs = clean_input('ads_consent_ts', 40);
     $clickTs = clean_input('click_ts', 40);
@@ -488,6 +489,7 @@ if (is_schilders_voorrang_form()) {
         $gclid = $gbraid = $wbraid = $fbclid = $fbc = $fbp = '';
         $clickTs = '';
     }
+    $storePhone = schilders_phone_from_optional_fields($phone, $profielOfTelefoon);
 
     $isProfielcheck = $pijnpunt === 'eigen-aanvragen';
 
@@ -618,7 +620,9 @@ if (is_schilders_voorrang_form()) {
                 'fbc' => $fbc,
                 'fbp' => $fbp,
                 'email' => $email,
-                'phone' => $phone !== '' ? $phone : $profielOfTelefoon,
+                'phone' => $storePhone,
+                'profiel_of_telefoon' => $profielOfTelefoon,
+                'revoke_token' => $revokeToken,
             ]);
             if (is_string($storedLeadId) && $storedLeadId !== '' && $leadRef === '') {
                 // lead_ref ontbrak in POST; id staat wel in de store. Mail is al weg.
