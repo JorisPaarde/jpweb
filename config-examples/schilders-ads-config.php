@@ -21,6 +21,9 @@ return [
     'dry_run' => true,
 
     // Opslag buiten webroot (map mode 0700, bestand 0600).
+    // Productie: /home/jpwebcreation/private/schilders-leads
+    // Test (test.jpwebcreation.nl): code forceert /home/jpwebcreation/private/test/schilders-leads
+    // en dry_run=true, zodat test nooit echte conversies stuurt of productiedata raakt.
     'leads_dir' => '/home/jpwebcreation/private/schilders-leads',
     // Bewaartermijn in dagen na ontvangen_op (ook zonder klantstatus).
     'retention_days' => 180,

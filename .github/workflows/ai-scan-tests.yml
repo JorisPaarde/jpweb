@@ -106,6 +106,13 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring
+          coverage: none
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -118,3 +125,6 @@ jobs:
 
       - name: Run schilders click bridge browser tests
         run: node tests/browser/schilders-click-bridge.mjs
+
+      - name: Run schilders E4 attach-after-redirect browser tests
+        run: node tests/browser/schilders-e4-attach-after-redirect.mjs

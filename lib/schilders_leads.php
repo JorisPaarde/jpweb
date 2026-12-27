@@ -15,16 +15,49 @@ const SCHILDERS_META_EVENT_MAX_AGE_SECONDS = 7 * 86400;
 const SCHILDERS_REVOKE_TOKEN_MAX = 64;
 /** Eerste maand Profielbeheer excl. btw (maandelijks opzegbaar), conservatieve conversiewaarde. */
 const SCHILDERS_PROFIELBEHEER_MONTHLY_EXCL_BTW = 79.0;
+/** Productie-opslag (bestaande leads blijven hier). */
+const SCHILDERS_LEADS_DIR_PRODUCTION = '/home/jpwebcreation/private/schilders-leads';
+/** Test-opslag: nooit dezelfde map als productie. */
+const SCHILDERS_LEADS_DIR_TEST = '/home/jpwebcreation/private/test/schilders-leads';
+const SCHILDERS_PRIVATE_TEXT_MAX = 300;
+
+/**
+ * Testhost of expliciete test-env: eigen leads-map, nooit echte conversie-uploads.
+ */
+function schilders_is_test_environment(): bool
+{
+    $env = getenv('JPWEB_SCHILDERS_ENV');
+    if (is_string($env) && strtolower(trim($env)) === 'test') {
+        return true;
+    }
+
+    $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $host = preg_replace('/:\d+$/', '', $host) ?? '';
+    if ($host === 'test.jpwebcreation.nl') {
+        return true;
+    }
+
+    $docRoot = (string) ($_SERVER['DOCUMENT_ROOT'] ?? '');
+    if ($docRoot !== '' && str_contains($docRoot, 'test.jpwebcreation.nl')) {
+        return true;
+    }
+
+    return false;
+}
 
 /**
  * @return array<string, mixed>
  */
 function schilders_ads_default_config(): array
 {
+    $isTest = schilders_is_test_environment();
+
     return [
         'enabled' => false,
         'dry_run' => true,
-        'leads_dir' => dirname(__DIR__) . '/../private/schilders-leads',
+        'leads_dir' => $isTest
+            ? SCHILDERS_LEADS_DIR_TEST
+            : (dirname(__DIR__) . '/../private/schilders-leads'),
         'retention_days' => 180,
         'sync_token' => '',
         'google' => [
@@ -78,6 +111,7 @@ function schilders_ads_load_config(?string $overridePath = null): array
     $candidates[] = '/home/jpwebcreation/private/schilders-ads-config.php';
 
     $defaults = schilders_ads_default_config();
+    $config = $defaults;
     foreach ($candidates as $candidate) {
         if (!is_string($candidate) || $candidate === '' || !is_readable($candidate)) {
             continue;
@@ -86,11 +120,36 @@ function schilders_ads_load_config(?string $overridePath = null): array
         if (!is_array($loaded)) {
             continue;
         }
-
-        return array_replace_recursive($defaults, $loaded);
+        $config = array_replace_recursive($defaults, $loaded);
+        break;
     }
 
-    return $defaults;
+    // E10: test nooit naar productie-leads of echte conversie-uploads.
+    if (schilders_is_test_environment()) {
+        $dir = (string) ($config['leads_dir'] ?? '');
+        $productionDirs = [
+            SCHILDERS_LEADS_DIR_PRODUCTION,
+            rtrim(dirname(__DIR__) . '/../private/schilders-leads', '/'),
+        ];
+        if ($dir === '' || in_array(rtrim($dir, '/'), $productionDirs, true)) {
+            $config['leads_dir'] = SCHILDERS_LEADS_DIR_TEST;
+        }
+        $config['dry_run'] = true;
+    }
+
+    return $config;
+}
+
+/**
+ * Log opslagfout zonder persoonsgegevens (alleen code).
+ */
+function schilders_leads_log_error(string $code): void
+{
+    $code = preg_replace('/[^a-z0-9_]/', '', strtolower($code)) ?? 'error';
+    if ($code === '') {
+        $code = 'error';
+    }
+    error_log('schilders_leads: ' . $code);
 }
 
 function schilders_leads_dir(array $config): string
@@ -294,34 +353,40 @@ function schilders_leads_write(array $config, array $store): bool
 }
 
 /**
- * Update onder exclusive lock. Bij corrupt bestaand bestand: niets schrijven.
+ * Update onder exclusive lock. Schrijft atomisch (tmp + rename).
+ * Bij corrupt bestaand bestand: niets schrijven.
  *
  * @param callable(array{leads: array<string, array<string, mixed>>}): array{leads: array<string, array<string, mixed>>} $mutator
  */
 function schilders_leads_mutate(array $config, callable $mutator): bool
 {
     if (!schilders_leads_ensure_dir($config)) {
+        schilders_leads_log_error('ensure_dir_failed');
+
         return false;
     }
 
     $path = schilders_leads_path($config);
-    $exists = is_file($path);
-    $fh = @fopen($path, $exists ? 'c+b' : 'w+b');
-    if ($fh === false) {
+    $lockPath = $path . '.lock';
+    $lock = @fopen($lockPath, 'cb');
+    if ($lock === false) {
+        schilders_leads_log_error('lock_open_failed');
+
         return false;
     }
 
     try {
-        if (!flock($fh, LOCK_EX)) {
+        if (!flock($lock, LOCK_EX)) {
+            schilders_leads_log_error('lock_failed');
+
             return false;
         }
 
-        rewind($fh);
-        $raw = stream_get_contents($fh);
+        $raw = is_file($path) ? @file_get_contents($path) : null;
         $parsed = schilders_leads_parse_raw(is_string($raw) ? $raw : null);
         if ($parsed === false) {
             // Corrupt: bestaande inhoud behouden, niet overschrijven.
-            flock($fh, LOCK_UN);
+            schilders_leads_log_error('store_corrupt');
 
             return false;
         }
@@ -329,32 +394,38 @@ function schilders_leads_mutate(array $config, callable $mutator): bool
 
         $next = $mutator($store);
         if (!is_array($next) || !isset($next['leads']) || !is_array($next['leads'])) {
-            flock($fh, LOCK_UN);
+            schilders_leads_log_error('mutator_invalid');
 
             return false;
         }
 
         $json = schilders_leads_encode_store($next);
         if ($json === false) {
-            flock($fh, LOCK_UN);
+            schilders_leads_log_error('encode_failed');
 
             return false;
         }
 
-        ftruncate($fh, 0);
-        rewind($fh);
-        if (fwrite($fh, $json) === false) {
-            flock($fh, LOCK_UN);
+        $tmp = $path . '.tmp.' . bin2hex(random_bytes(4));
+        $written = @file_put_contents($tmp, $json, LOCK_EX);
+        if ($written === false) {
+            @unlink($tmp);
+            schilders_leads_log_error('tmp_write_failed');
 
             return false;
         }
-        fflush($fh);
-        flock($fh, LOCK_UN);
+        @chmod($tmp, 0600);
+        if (!@rename($tmp, $path)) {
+            @unlink($tmp);
+            schilders_leads_log_error('rename_failed');
+
+            return false;
+        }
+        @chmod($path, 0600);
     } finally {
-        fclose($fh);
+        flock($lock, LOCK_UN);
+        fclose($lock);
     }
-
-    @chmod($path, 0600);
 
     return true;
 }
@@ -412,6 +483,23 @@ function schilders_sanitize_ads_consent(string $value): string
     $value = strtolower(trim($value));
 
     return in_array($value, ['granted', 'denied', 'unknown', 'revoked'], true) ? $value : 'unknown';
+}
+
+/**
+ * Privé tekstveld voor leadopslag (niet naar Google/Meta).
+ */
+function schilders_sanitize_private_text(string $value, int $max = SCHILDERS_PRIVATE_TEXT_MAX): string
+{
+    $value = trim(str_replace(["\r\n", "\r"], "\n", $value));
+    $value = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $value) ?? '';
+    if ($value === '') {
+        return '';
+    }
+    if (function_exists('mb_substr')) {
+        return mb_substr($value, 0, $max);
+    }
+
+    return substr($value, 0, $max);
 }
 
 function schilders_normalize_email(string $email): string
@@ -483,8 +571,13 @@ function schilders_hash_phone(string $phone): string
     if ($normalized === '') {
         return '';
     }
+    // Meta CAPI: alleen cijfers hashen (geen "+"). Opslag mag E.164 met "+" blijven.
+    $digits = ltrim($normalized, '+');
+    if ($digits === '' || !preg_match('/^\d{8,15}$/', $digits)) {
+        return '';
+    }
 
-    return hash('sha256', $normalized);
+    return hash('sha256', $digits);
 }
 
 function schilders_amsterdam_now(): string
@@ -557,6 +650,8 @@ function schilders_lead_from_submission(array $input): ?array
     $granted = $consent === 'granted';
     $revokeToken = schilders_sanitize_revoke_token((string) ($input['revoke_token'] ?? ''));
 
+    $sent = array_key_exists('sent', $input) ? (bool) $input['sent'] : false;
+
     $record = [
         'lead_id' => $leadId,
         'ontvangen_op' => (string) ($input['ontvangen_op'] ?? schilders_amsterdam_now()),
@@ -580,6 +675,11 @@ function schilders_lead_from_submission(array $input): ?array
         'phone' => '',
         'email_hash' => '',
         'phone_hash' => '',
+        // PC-2: alleen privé (niet naar Google/Meta).
+        'company' => schilders_sanitize_private_text((string) ($input['company'] ?? ''), 160),
+        'postcode_plaats' => schilders_sanitize_private_text((string) ($input['postcode_plaats'] ?? ''), 120),
+        'profiel_of_telefoon' => schilders_sanitize_private_text((string) ($input['profiel_of_telefoon'] ?? ''), 300),
+        'sent' => $sent,
         'revoke_token_hash' => $revokeToken !== '' ? hash('sha256', $revokeToken) : '',
         'status' => 'nieuw',
         'rompslomp_contact_id' => null,
@@ -659,6 +759,19 @@ function schilders_leads_store_submission(array $config, array $input): ?string
                 return $store;
             }
 
+            // HOST-2: dezelfde lead_ref maakt geen duplicaat; vul alleen ontbrekende privévelden.
+            foreach (['company', 'postcode_plaats', 'profiel_of_telefoon'] as $key) {
+                if (($existing[$key] ?? '') === '' && ($record[$key] ?? '') !== '') {
+                    $existing[$key] = $record[$key];
+                }
+            }
+            // sent=true wint; sent=false overschrijft geen eerdere true.
+            if (!empty($record['sent'])) {
+                $existing['sent'] = true;
+            } elseif (!array_key_exists('sent', $existing)) {
+                $existing['sent'] = false;
+            }
+
             // Latere toestemming / ontbrekende ads-gegevens bijwerken (mits nog niet geüpload).
             if (($record['ads_consent'] ?? '') === 'granted') {
                 $wasGranted = ($existing['ads_consent'] ?? '') === 'granted';
@@ -692,10 +805,120 @@ function schilders_leads_store_submission(array $config, array $input): ?string
             return $store;
         });
 
+        if (!$ok) {
+            schilders_leads_log_error('store_failed');
+        }
+
         return $ok ? $leadId : null;
     } catch (Throwable $e) {
+        schilders_leads_log_error('store_exception');
+
         return null;
     }
+}
+
+/**
+ * Markeer of de bevestigingsmail is verstuurd (na opslag vóór mail).
+ */
+function schilders_leads_mark_sent(array $config, string $leadId, bool $sent): bool
+{
+    $leadId = schilders_sanitize_lead_id($leadId);
+    if ($leadId === '') {
+        return false;
+    }
+
+    return schilders_leads_mutate($config, static function (array $store) use ($leadId, $sent): array {
+        if (!isset($store['leads'][$leadId]) || !is_array($store['leads'][$leadId])) {
+            return $store;
+        }
+        $store['leads'][$leadId]['sent'] = $sent;
+
+        return $store;
+    });
+}
+
+/**
+ * Na advertentietoestemming: click-ID's koppelen aan een bestaande lead.
+ * Alleen met geldige revoke_token van die lead (geen wijziging van andermans leads).
+ * Geen opslag vóór toestemming; bij weigering niets.
+ *
+ * @param array<string, mixed> $input
+ * @return array{ok:bool, error?:string}
+ */
+function schilders_leads_attach_ads_after_consent(array $config, string $leadId, string $revokeToken, array $input): array
+{
+    $leadId = schilders_sanitize_lead_id($leadId);
+    $revokeToken = schilders_sanitize_revoke_token($revokeToken);
+    if ($leadId === '' || $revokeToken === '') {
+        return ['ok' => false, 'error' => 'invalid_request'];
+    }
+
+    $consent = schilders_sanitize_ads_consent((string) ($input['ads_consent'] ?? ''));
+    if ($consent !== 'granted') {
+        return ['ok' => false, 'error' => 'consent_required'];
+    }
+
+    $hash = hash('sha256', $revokeToken);
+    $payload = [
+        'ads_consent' => 'granted',
+        'ads_consent_ts' => (string) ($input['ads_consent_ts'] ?? schilders_amsterdam_now()),
+        'gclid' => schilders_sanitize_click_id((string) ($input['gclid'] ?? '')),
+        'gbraid' => schilders_sanitize_click_id((string) ($input['gbraid'] ?? '')),
+        'wbraid' => schilders_sanitize_click_id((string) ($input['wbraid'] ?? '')),
+        'fbclid' => schilders_sanitize_click_id((string) ($input['fbclid'] ?? '')),
+        'fbc' => schilders_sanitize_click_id((string) ($input['fbc'] ?? '')),
+        'fbp' => schilders_sanitize_click_id((string) ($input['fbp'] ?? '')),
+        'click_ts' => '',
+    ];
+    $clickTs = trim((string) ($input['click_ts'] ?? ''));
+    if ($clickTs !== '' && preg_match('/^\d{4}-\d{2}-\d{2}T/', $clickTs)) {
+        $payload['click_ts'] = substr($clickTs, 0, 40);
+    }
+
+    $found = false;
+    $ok = schilders_leads_mutate($config, static function (array $store) use ($leadId, $hash, $payload, &$found): array {
+        if (!isset($store['leads'][$leadId]) || !is_array($store['leads'][$leadId])) {
+            return $store;
+        }
+        $row = $store['leads'][$leadId];
+        $stored = (string) ($row['revoke_token_hash'] ?? '');
+        if ($stored === '' || !hash_equals($stored, $hash)) {
+            return $store;
+        }
+        $found = true;
+        if (schilders_lead_has_platform_upload($row)) {
+            return $store;
+        }
+        if (($row['ads_consent'] ?? '') === 'revoked') {
+            return $store;
+        }
+
+        $row['ads_consent'] = 'granted';
+        if ($payload['ads_consent_ts'] !== '') {
+            $row['ads_consent_ts'] = $payload['ads_consent_ts'];
+        }
+        foreach (['gclid', 'gbraid', 'wbraid', 'fbclid', 'fbc', 'fbp', 'click_ts'] as $key) {
+            $newVal = (string) ($payload[$key] ?? '');
+            if ($newVal === '') {
+                continue;
+            }
+            if ((string) ($row[$key] ?? '') === '') {
+                $row[$key] = $newVal;
+            }
+        }
+        $store['leads'][$leadId] = $row;
+
+        return $store;
+    });
+
+    if (!$ok) {
+        return ['ok' => false, 'error' => 'write_failed'];
+    }
+    if (!$found) {
+        return ['ok' => false, 'error' => 'not_found'];
+    }
+
+    return ['ok' => true];
 }
 
 /**

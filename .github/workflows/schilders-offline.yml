@@ -45,7 +45,7 @@ jobs:
       - name: Ensure private lead dir
         run: |
           ssh -i ~/.ssh/jpweb_deploy_key -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            'set -e; mkdir -p "$HOME/private/schilders-leads"; chmod 700 "$HOME/private" "$HOME/private/schilders-leads"; [ ! -f "$HOME/private/schilders-leads/leads.json" ] || chmod 600 "$HOME/private/schilders-leads/leads.json"; [ ! -f "$HOME/private/schilders-ads-config.php" ] || chmod 600 "$HOME/private/schilders-ads-config.php"'
+            'set -e; mkdir -p "$HOME/private/schilders-leads"; chmod 700 "$HOME/private" "$HOME/private/schilders-leads"; [ ! -f "$HOME/private/schilders-leads/leads.json" ] || chmod 600 "$HOME/private/schilders-leads/leads.json"; [ ! -f "$HOME/private/schilders-form.log" ] || chmod 600 "$HOME/private/schilders-form.log"; [ ! -f "$HOME/private/schilders-ads-config.php" ] || chmod 600 "$HOME/private/schilders-ads-config.php"'
 
       - name: Run offline sync (CLI)
         run: |

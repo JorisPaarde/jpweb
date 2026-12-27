@@ -14,8 +14,58 @@ OUT = ROOT / "schilders"
 
 STYLES_V = "103"
 SCHILDERS_CSS_V = "23"
-SCRIPT_V = "41"
+SCRIPT_V = "44"
 CONSENT_V = "7"
+
+# Synchroon vóór GTM: #jpwc_sclk=… → paginageheugen, strip uit URL.
+# Geen dataLayer/cookies/localStorage/sessionStorage vóór ads-toestemming.
+SCHILDERS_CLICK_FRAGMENT_BOOT = """    <script>
+(function () {
+  var FLAG = 'jpwc_sclk';
+  var KEYS = ['gclid', 'gbraid', 'wbraid', 'fbclid'];
+  try {
+    var raw = (location.hash || '').replace(/^#/, '');
+    if (!raw || raw.indexOf(FLAG) === -1) return;
+    var params = new URLSearchParams(raw);
+    var flagOk = params.get(FLAG) === '1';
+    var bag = {};
+    var i, key, val, ts, hasId, left, next, c, refused, ms;
+    for (i = 0; i < KEYS.length; i++) {
+      key = KEYS[i];
+      val = String(params.get(key) || '').trim().slice(0, 200);
+      if (/^[A-Za-z0-9._-]+$/.test(val)) bag[key] = val;
+    }
+    ts = String(params.get('click_ts') || '');
+    hasId = !!(bag.gclid || bag.gbraid || bag.wbraid || bag.fbclid);
+    params.delete(FLAG);
+    for (i = 0; i < KEYS.length; i++) params.delete(KEYS[i]);
+    params.delete('click_ts');
+    left = params.toString();
+    next = location.pathname + location.search + (left ? '#' + left : '');
+    try {
+      history.replaceState({}, '', next);
+    } catch (e) {
+      return;
+    }
+    if (!flagOk || !hasId) return;
+    refused = false;
+    try {
+      c = JSON.parse(localStorage.getItem('jpwc_consent') || 'null');
+      if (c && c.v === 1 && !c.ads) refused = true;
+    } catch (e2) {}
+    if (refused) return;
+    if (/^\\d{4}-\\d{2}-\\d{2}T/.test(ts)) {
+      ms = Date.parse(ts);
+      if (!isNaN(ms) && ms <= Date.now() + 60000 && Date.now() - ms <= 7776000000) {
+        bag.click_ts = ts;
+      }
+    }
+    if (!bag.click_ts) bag.click_ts = new Date().toISOString();
+    window.__jpwc_sclk_mem = bag;
+  } catch (e3) {}
+})();
+    </script>
+"""
 
 # Productie-demo als klant (koppeling.md). UTM wordt client-side aangevuld.
 DEMO_RETURN = "/schilders/voor-niets-rijden/#voorstel"
@@ -177,11 +227,8 @@ def content_profielbeheer() -> str:
             ),
         ]
     )
-    cross = (
-        '          <p class="schilders-crosslink">'
-        "Rijd je vaak voor niets naar opnames? "
-        '<a href="/schilders/voor-niets-rijden/">Bekijk Digitale Opname</a>.</p>'
-    )
+    # PAG-E3: één product per pagina — geen kruislink naar Digitale Opname.
+    cross = ""
     return f"""      <section class="schilders-story" aria-labelledby="schilders-contrast-title">
         <div class="section-heading">
           <h2 id="schilders-contrast-title">Een aanvraag die rechtstreeks bij jou binnenkomt</h2>
@@ -449,11 +496,8 @@ def content_digitale_opname() -> str:
             ),
         ]
     )
-    cross = (
-        '          <p class="schilders-crosslink">'
-        "Wil je meer eigen aanvragen via Google? "
-        '<a href="/schilders/eigen-aanvragen/">Bekijk Profielbeheer</a>.</p>'
-    )
+    # PAG-N4: één product per pagina — geen kruislink naar Profielbeheer.
+    cross = ""
     return f"""      <section class="schilders-story" aria-labelledby="schilders-contrast-title">
         <div class="section-heading">
           <h2 id="schilders-contrast-title">Eerst kijken, dan pas rijden</h2>
@@ -754,6 +798,7 @@ def page_html(page: dict) -> str:
 <html lang="nl">
   <head>
     <meta charset="utf-8">
+{SCHILDERS_CLICK_FRAGMENT_BOOT}
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{page['title']}</title>
     <meta name="description" content="{page['description']}">

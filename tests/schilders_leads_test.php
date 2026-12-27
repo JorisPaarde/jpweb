@@ -589,7 +589,13 @@ test('schilders offline: live upload Google v26 + Meta; gescheiden pogingen; pho
             return ['status' => 200, 'body' => json_encode(['access_token' => 'ya29.test'])];
         }
         if (str_contains($url, 'uploadClickConversions')) {
-            return ['status' => 200, 'body' => json_encode(['results' => [['orderId' => 'live000011112222']]])];
+            return ['status' => 200, 'body' => json_encode([
+                'results' => [[
+                    'gclid' => 'gclid_live',
+                    'conversionDateTime' => '2026-12-27 15:00:00+01:00',
+                    'orderId' => 'live000011112222',
+                ]],
+            ])];
         }
         if (str_contains($url, 'graph.facebook.com')) {
             return ['status' => 200, 'body' => json_encode(['events_received' => 1])];
@@ -614,17 +620,22 @@ test('schilders offline: live upload Google v26 + Meta; gescheiden pogingen; pho
 
         $googleUrls = [];
         $metaBodies = [];
+        $expectedPh = schilders_hash_phone('0612345678');
+        assert_same(hash('sha256', '31612345678'), $expectedPh, 'E2: Meta ph zonder +');
         foreach ($calls as $call) {
             if (str_contains($call['url'], 'uploadClickConversions')) {
                 $googleUrls[] = $call['url'];
                 assert_true(str_contains($call['url'], '/v26/'), 'Google API v26');
                 assert_true(str_contains((string) $call['body'], 'gclid_live'));
                 assert_true(str_contains((string) $call['body'], '1490'));
+                assert_true(str_contains((string) $call['body'], '"adUserData":"GRANTED"'), 'E8 consent');
             }
             if (str_contains($call['url'], 'graph.facebook.com')) {
                 $metaBodies[] = $call['body'];
                 assert_true(str_contains((string) $call['body'], '"ph"'));
+                assert_true(str_contains((string) $call['body'], $expectedPh), 'E2 hashed digits');
                 assert_true(!str_contains((string) $call['body'], '0612345678'), 'geen plaintext telefoon');
+                assert_true(!str_contains((string) $call['body'], hash('sha256', '+31612345678')), 'geen hash mét +');
             }
         }
         assert_same(1, count($googleUrls));
@@ -666,7 +677,9 @@ test('schilders offline: Meta events_received=0 faalt; ouder dan 7 dagen overges
                 return ['status' => 200, 'body' => json_encode(['access_token' => 't'])];
             }
             if (str_contains($url, 'uploadClickConversions')) {
-                return ['status' => 200, 'body' => '{}'];
+                return ['status' => 200, 'body' => json_encode([
+                    'results' => [['gclid' => 'x', 'conversionDateTime' => '2026-12-27 12:00:00+01:00']],
+                ])];
             }
             if (str_contains($url, 'graph.facebook.com')) {
                 return ['status' => 200, 'body' => json_encode(['events_received' => 0])];
@@ -894,7 +907,12 @@ test('schilders offline: google_error en meta_error blijven gescheiden', static 
                 return ['status' => 200, 'body' => '{"access_token":"at"}'];
             }
             if (str_contains($url, 'googleads.googleapis.com')) {
-                return ['status' => 200, 'body' => '{}'];
+                return ['status' => 200, 'body' => json_encode([
+                    'results' => [[
+                        'gclid' => 'GclidErrTest0001',
+                        'conversionDateTime' => '2026-12-27 12:00:00+01:00',
+                    ]],
+                ])];
             }
             if (str_contains($url, 'graph.facebook.com')) {
                 return ['status' => 500, 'body' => '{"error":{"message":"boom"}}'];
@@ -1185,12 +1203,18 @@ test('privacyverklaring: offline terugkoppeling in gewone taal (ik-vorm)', stati
     assert_true(str_contains($html, '27 december 2026'));
 });
 
-test('contact.php: leadopslag na mail, honeypot slaat over', static function (): void {
+test('contact.php: leadopslag vóór mail, honeypot slaat over', static function (): void {
     $src = (string) file_get_contents(dirname(__DIR__) . '/contact.php');
     assert_true(str_contains($src, 'schilders_leads_store_submission'));
+    assert_true(str_contains($src, 'schilders_leads_mark_sent'));
+    assert_true(str_contains($src, 'schilders_form_log'));
+    assert_true(str_contains($src, "'sent' => false"));
     assert_true(str_contains($src, 'Lead-id:'));
     assert_true(str_contains($src, 'schilders_phone_from_optional_fields'));
     assert_true(str_contains($src, 'revoke_token'));
+    $storePos = strpos($src, 'schilders_leads_store_submission');
+    $mailPos = strpos($src, "contact_send_mail('info@jpwebcreation.nl', \$subject, \$body, \$safeEmail)");
+    assert_true($storePos !== false && $mailPos !== false && $storePos < $mailPos, 'opslag vóór mail');
     $hp = strpos($src, "clean_input('website', 200) !== ''");
     assert_true($hp !== false);
     $slice = substr($src, (int) $hp, 260);
@@ -1198,10 +1222,12 @@ test('contact.php: leadopslag na mail, honeypot slaat over', static function ():
     assert_true(!str_contains($slice, 'schilders_leads_store_submission'));
 });
 
-test('contact.php: opslagfout breekt verzending niet (try/catch)', static function (): void {
+test('contact.php: opslagfout breekt verzending niet (try/catch + form log)', static function (): void {
     $src = (string) file_get_contents(dirname(__DIR__) . '/contact.php');
     assert_true(str_contains($src, 'catch (Throwable $e)'));
     assert_true(str_contains($src, 'schilders_ads_load_config'));
+    assert_true(str_contains($src, "schilders_form_log('store_failed'"));
+    assert_true(str_contains($src, "schilders_form_log('mail_failed'"));
 });
 
 test('contact.php: geslaagde schildersinzending schrijft lead; honeypot niet', static function (): void {
@@ -1332,16 +1358,25 @@ test('contact.php: geslaagde schildersinzending schrijft lead; honeypot niet', s
             'success of mail-error: ' . $ok['location']
         );
 
+        // E11/HOST-2/PC-2: lead staat er ook bij mail-fout; sent volgt de mail.
+        $lead = schilders_leads_get($config, 'store0011223344');
+        assert_true(is_array($lead), 'lead opgeslagen vóór/ondanks mail');
+        assert_same('gclid_store_ok', $lead['gclid']);
+        assert_same('leadstore@example.com', $lead['email']);
+        assert_same('+31612345678', $lead['phone']);
+        assert_same('eigen-aanvragen', $lead['funnel']);
+        assert_same('Schildersbedrijf Test', $lead['company'] ?? '');
+        assert_same('Haarlem', $lead['postcode_plaats'] ?? '');
+        assert_same('0612345678', $lead['profiel_of_telefoon'] ?? '');
+        assert_same(hash('sha256', 'testrevoketoken0005'), $lead['revoke_token_hash']);
         if (str_contains($ok['location'], 'contact=success')) {
-            $lead = schilders_leads_get($config, 'store0011223344');
-            assert_true(is_array($lead), 'lead opgeslagen');
-            assert_same('gclid_store_ok', $lead['gclid']);
-            assert_same('leadstore@example.com', $lead['email']);
-            assert_same('+31612345678', $lead['phone']);
-            assert_same('eigen-aanvragen', $lead['funnel']);
-            assert_same(hash('sha256', 'testrevoketoken0005'), $lead['revoke_token_hash']);
+            assert_true(!empty($lead['sent']), 'sent=true na geslaagde mail');
+        } else {
+            assert_true(empty($lead['sent']), 'sent=false bij mislukte mail');
         }
 
+        // Rate-limit reset voor tweede echte inzending in dezelfde test.
+        @unlink($rateFile);
         $urlOnly = $postLead([
             'form_type' => 'schilders-voorrang',
             'return_to' => '/schilders/eigen-aanvragen/',
@@ -1356,11 +1391,15 @@ test('contact.php: geslaagde schildersinzending schrijft lead; honeypot niet', s
             'ads_consent' => 'granted',
             'gclid' => 'gclid_purl',
         ]);
-        if (str_contains($urlOnly['location'], 'contact=success')) {
-            $leadUrl = schilders_leads_get($config, 'purl000011112222');
-            assert_true(is_array($leadUrl));
-            assert_same('', $leadUrl['phone']);
-        }
+        assert_true(
+            str_contains($urlOnly['location'], 'contact=success')
+            || str_contains($urlOnly['location'], 'contact=error'),
+            'tweede inzending success/error: ' . $urlOnly['location']
+        );
+        $leadUrl = schilders_leads_get($config, 'purl000011112222');
+        assert_true(is_array($leadUrl), 'lead met profiel-URL opgeslagen');
+        assert_same('', $leadUrl['phone']);
+        assert_same('https://g.page/r/abc', $leadUrl['profiel_of_telefoon'] ?? '');
     } finally {
         if (is_resource($proc)) {
             proc_terminate($proc);
@@ -1370,5 +1409,318 @@ test('contact.php: geslaagde schildersinzending schrijft lead; honeypot niet', s
         @unlink($stderr);
         @unlink($rateFile);
         schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('E2: Meta phone-hash is SHA256 van cijfers zonder +', static function (): void {
+    assert_same('+31612345678', schilders_normalize_phone('06-12345678'));
+    assert_same(hash('sha256', '31612345678'), schilders_hash_phone('06-12345678'));
+    assert_same(hash('sha256', '31612345678'), schilders_hash_phone('+31612345678'));
+    assert_true(schilders_hash_phone('+31612345678') !== hash('sha256', '+31612345678'));
+});
+
+test('E3: dry-run markeert event_too_old niet definitief; live wel', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    $config['dry_run'] = true;
+    $oldDate = (new DateTimeImmutable('now', new DateTimeZone('Europe/Amsterdam')))
+        ->modify('-10 days')
+        ->format('Y-m-d\TH:i:sP');
+    try {
+        $id = schilders_leads_store_submission($config, [
+            'lead_id' => 'dryold0011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'fbc' => 'fb.1.1.dry',
+            'email' => 'dryold@test.nl',
+        ]);
+        schilders_leads_mark_klant($config, $id, 20.0, $oldDate);
+        schilders_leads_mutate($config, static function (array $store) use ($id, $oldDate): array {
+            $store['leads'][$id]['ontvangen_op'] = $oldDate;
+            $store['leads'][$id]['click_ts'] = $oldDate;
+            $store['leads'][$id]['klant_op'] = $oldDate;
+
+            return $store;
+        });
+        $report = schilders_offline_sync($config, static fn (): array => ['status' => 500, 'body' => 'no']);
+        assert_true($report['meta_skipped'] >= 1, 'dry-run slaat te oude Meta over');
+        assert_true(!str_contains(json_encode($report['errors']), 'event_too_old'), 'dry-run geen sync-fout');
+        assert_true(!empty($report['ok']), 'dry-run sync blijft ok');
+        $lead = schilders_leads_get($config, $id);
+        assert_same('pending', $lead['meta_status'], 'dry-run verbrandt Meta-status niet');
+        assert_true(($lead['meta_error'] ?? null) === null || $lead['meta_error'] === '');
+
+        // Akkoord/factuur-tijd: approved → detectietijd (nu), niet offertedatum.
+        $q = ['status' => 'approved', 'date' => '2020-01-01'];
+        $dt = schilders_rompslomp_quotation_datetime($q, [
+            'ontvangen_op' => (new DateTimeImmutable('-1 day'))->format('Y-m-d\TH:i:sP'),
+        ]);
+        $ts = strtotime($dt);
+        assert_true($ts !== false && (time() - $ts) < 120, 'approved gebruikt nu als akkoordmoment');
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('E7: Google-upload met lege/ongeldige results telt als failed', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    $config['dry_run'] = false;
+    try {
+        $id = schilders_leads_store_submission($config, [
+            'lead_id' => 'gbad000011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'granted',
+            'gclid' => 'gclid_bad_resp',
+            'email' => 'gbad@test.nl',
+        ]);
+        schilders_leads_mark_klant($config, $id, 79.0, schilders_amsterdam_now());
+        $http = static function (string $method, string $url, array $headers, ?string $body): array {
+            if (str_contains($url, 'oauth2.googleapis.com')) {
+                return ['status' => 200, 'body' => json_encode(['access_token' => 't'])];
+            }
+            if (str_contains($url, 'uploadClickConversions')) {
+                return ['status' => 200, 'body' => '{}'];
+            }
+
+            return ['status' => 404, 'body' => 'no'];
+        };
+        schilders_offline_sync($config, $http);
+        $lead = schilders_leads_get($config, $id);
+        assert_same('failed', $lead['google_status']);
+        assert_same('missing_results', $lead['google_error']);
+        assert_true(($lead['google_attempts'] ?? 0) >= 1);
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('E9: lege click_ts valt terug op ontvangen_op voor 90-dagenvenster', static function (): void {
+    $ontvangen = (new DateTimeImmutable('now', new DateTimeZone('Europe/Amsterdam')))
+        ->modify('-10 days')
+        ->format('Y-m-d\TH:i:sP');
+    $klant = (new DateTimeImmutable('now', new DateTimeZone('Europe/Amsterdam')))
+        ->format('Y-m-d\TH:i:sP');
+    $lead = [
+        'click_ts' => '',
+        'ontvangen_op' => $ontvangen,
+        'klant_op' => $klant,
+    ];
+    $clickTs = schilders_offline_effective_click_ts($lead);
+    assert_same($ontvangen, $clickTs);
+    assert_true(schilders_offline_within_click_window($clickTs, $klant, SCHILDERS_CLICK_RETENTION_DAYS));
+
+    $leadOld = [
+        'click_ts' => '',
+        'ontvangen_op' => (new DateTimeImmutable('-120 days'))->format('Y-m-d\TH:i:sP'),
+        'klant_op' => $klant,
+    ];
+    $oldTs = schilders_offline_effective_click_ts($leadOld);
+    assert_true(!schilders_offline_within_click_window($oldTs, $klant, SCHILDERS_CLICK_RETENTION_DAYS));
+});
+
+test('E10: testomgeving forceert aparte leads_dir en dry_run', static function (): void {
+    $prev = getenv('JPWEB_SCHILDERS_ENV');
+    putenv('JPWEB_SCHILDERS_ENV=test');
+    try {
+        assert_true(schilders_is_test_environment());
+        $config = schilders_ads_default_config();
+        assert_same(SCHILDERS_LEADS_DIR_TEST, $config['leads_dir']);
+        $loaded = schilders_ads_load_config('/nonexistent/schilders-ads-config.php');
+        assert_same(SCHILDERS_LEADS_DIR_TEST, $loaded['leads_dir']);
+        assert_true(!empty($loaded['dry_run']));
+    } finally {
+        if ($prev === false) {
+            putenv('JPWEB_SCHILDERS_ENV');
+        } else {
+            putenv('JPWEB_SCHILDERS_ENV=' . $prev);
+        }
+    }
+});
+
+test('E4: browser_ads_attach alleen met revoke_token; weigering wijzigt niets', static function (): void {
+    $dir = schilders_leads_test_tmpdir();
+    $config = schilders_leads_test_config($dir);
+    try {
+        $id = schilders_leads_store_submission($config, [
+            'lead_id' => 'attch0011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'unknown',
+            'company' => 'Attach BV',
+            'postcode_plaats' => 'Haarlem',
+            'revoke_token' => 'attachrevoketoken01',
+            'sent' => false,
+        ]);
+        $lead = schilders_leads_get($config, $id);
+        assert_same('', $lead['gclid']);
+        assert_same('unknown', $lead['ads_consent']);
+
+        $denied = schilders_leads_attach_ads_after_consent($config, $id, 'attachrevoketoken01', [
+            'ads_consent' => 'denied',
+            'gclid' => 'should_not_store',
+        ]);
+        assert_true(empty($denied['ok']));
+        assert_same('', schilders_leads_get($config, $id)['gclid']);
+
+        $wrong = schilders_leads_attach_ads_after_consent($config, $id, 'wrongrevoketoken0001', [
+            'ads_consent' => 'granted',
+            'gclid' => 'stolen',
+        ]);
+        assert_true(empty($wrong['ok']));
+        assert_same('', schilders_leads_get($config, $id)['gclid']);
+
+        $ok = schilders_leads_attach_ads_after_consent($config, $id, 'attachrevoketoken01', [
+            'ads_consent' => 'granted',
+            'ads_consent_ts' => schilders_amsterdam_now(),
+            'gclid' => 'gclid_after',
+            'fbclid' => 'fbclid_after',
+            'click_ts' => '2026-12-27T12:00:00+01:00',
+        ]);
+        assert_true(!empty($ok['ok']));
+        $updated = schilders_leads_get($config, $id);
+        assert_same('granted', $updated['ads_consent']);
+        assert_same('gclid_after', $updated['gclid']);
+        assert_same('fbclid_after', $updated['fbclid']);
+        assert_same('Attach BV', $updated['company']);
+    } finally {
+        schilders_leads_test_rmtree($dir);
+    }
+});
+
+test('E11: form log formaat zonder PII; HOST-2 geen duplicaat op retry', static function (): void {
+    require_once dirname(__DIR__) . '/lib/schilders_form_log.php';
+    $base = sys_get_temp_dir() . '/jpweb-formlog-' . bin2hex(random_bytes(4));
+    mkdir($base, 0700);
+    $leads = $base . '/schilders-leads';
+    mkdir($leads, 0700);
+    $cfg = ['leads_dir' => $leads];
+    try {
+        assert_true(schilders_form_log('mail_failed', 'eigen-aanvragen', $cfg));
+        $log = $base . '/schilders-form.log';
+        assert_true(is_file($log));
+        $line = trim((string) file_get_contents($log));
+        assert_true((bool) preg_match(
+            '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2} schilders form error mail_failed funnel=eigen-aanvragen$/',
+            $line
+        ), 'formaat: ' . $line);
+        assert_true(!str_contains($line, '@') && !str_contains($line, '06'));
+
+        $config = schilders_leads_test_config($leads);
+        $id1 = schilders_leads_store_submission($config, [
+            'lead_id' => 'host200011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'unknown',
+            'company' => 'Host2 BV',
+            'sent' => false,
+        ]);
+        $id2 = schilders_leads_store_submission($config, [
+            'lead_id' => 'host200011112222',
+            'funnel' => 'eigen-aanvragen',
+            'ads_consent' => 'unknown',
+            'company' => 'Andere Naam',
+            'sent' => true,
+        ]);
+        assert_same($id1, $id2);
+        assert_same(1, count(schilders_leads_read($config)['leads']));
+        $lead = schilders_leads_get($config, $id1);
+        assert_same('Host2 BV', $lead['company'], 'bestaande company blijft');
+        assert_true(!empty($lead['sent']), 'sent=true op retry');
+    } finally {
+        schilders_leads_test_rmtree($base);
+    }
+});
+
+test('E5/PAG: geen kruislinks tussen schilderspagina\'s', static function (): void {
+    $eigen = (string) file_get_contents(dirname(__DIR__) . '/schilders/eigen-aanvragen/index.html');
+    $voor = (string) file_get_contents(dirname(__DIR__) . '/schilders/voor-niets-rijden/index.html');
+    assert_true(!str_contains($eigen, 'Bekijk Digitale Opname'));
+    assert_true(!str_contains($eigen, '/schilders/voor-niets-rijden/">Bekijk'));
+    assert_true(!str_contains($voor, 'Bekijk Profielbeheer'));
+    assert_true(!str_contains($voor, '/schilders/eigen-aanvragen/">Bekijk'));
+    assert_true(!str_contains($eigen, 'schilders-crosslink'));
+    assert_true(!str_contains($voor, 'schilders-crosslink'));
+});
+
+test('E12: script vernieuwt lead_ref na success', static function (): void {
+    $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
+    assert_true(str_contains($js, 'renewSchildersLeadRefAfterSuccess'));
+    assert_true(str_contains($js, 'attachSchildersClickIdsAfterConsent'));
+    assert_true(str_contains($js, 'browser_ads_attach'));
+    assert_true(str_contains($js, 'get("contact") !== "success"'));
+});
+
+test('E4: late attach alleen voor pending lead van deze aanvraag', static function (): void {
+    $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
+    assert_true(str_contains($js, 'jpwc_schilders_attach_pending'));
+    assert_true(str_contains($js, 'rememberSchildersAttachPending'));
+    assert_true(str_contains($js, 'readSchildersAttachPending'));
+    assert_true(str_contains($js, 'clearSchildersAttachPending'));
+    // Mag niet meer alle revoke-paren uit localStorage nalopen.
+    $attachPos = strpos($js, 'const attachSchildersClickIdsAfterConsent');
+    assert_true($attachPos !== false);
+    $nextFn = strpos($js, "\nconst ", $attachPos + 10);
+    $attachBody = $nextFn === false
+        ? substr($js, $attachPos)
+        : substr($js, $attachPos, $nextFn - $attachPos);
+    assert_true(str_contains($attachBody, 'readSchildersAttachPending'));
+    assert_true(!str_contains($attachBody, 'SCHILDERS_REVOKE_STORAGE'));
+    assert_true(!str_contains($attachBody, 'forEach((row)'));
+    assert_true(str_contains($js, 'rememberSchildersAttachPending(leadInput.value, revokeInput.value)'));
+});
+
+test('E4: click-ID fragment overleeft 303 zonder storage vóór toestemming', static function (): void {
+    $js = (string) file_get_contents(dirname(__DIR__) . '/script.js');
+    assert_true(str_contains($js, 'jpwc_sclk'));
+    assert_true(str_contains($js, 'buildSchildersClickFragment'));
+    assert_true(str_contains($js, 'adoptSchildersClickFragmentIntoMemory'));
+    assert_true(str_contains($js, 'applySchildersClickFragmentToFormAction'));
+    assert_true(str_contains($js, 'applySchildersClickFragmentToFormAction(form)'));
+    assert_true(str_contains($js, '__jpwc_sclk_mem'));
+    // Weigering wist ook pending attach.
+    $consentPos = strpos($js, 'window.addEventListener("jpwc:consent"');
+    assert_true($consentPos !== false);
+    $consentBlock = substr($js, $consentPos, 900);
+    assert_true(str_contains($consentBlock, 'clearSchildersAttachPending'));
+});
+
+test('E4: synchroon head-script stript jpwc_sclk vóór GTM op beide schilderspagina\'s', static function (): void {
+    $root = dirname(__DIR__);
+    $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
+    assert_true(str_contains($build, 'SCHILDERS_CLICK_FRAGMENT_BOOT'));
+    assert_true(str_contains($build, '__jpwc_sclk_mem'));
+    foreach ([
+        '/schilders/eigen-aanvragen/index.html',
+        '/schilders/voor-niets-rijden/index.html',
+    ] as $rel) {
+        $html = (string) file_get_contents($root . $rel);
+        $bootPos = strpos($html, "var FLAG = 'jpwc_sclk'");
+        $gtmPos = strpos($html, 'googletagmanager.com/gtm.js');
+        $consentPos = strpos($html, "gtag('consent', 'default'");
+        assert_true($bootPos !== false, $rel . ': mist head-boot');
+        assert_true($gtmPos !== false, $rel . ': mist GTM');
+        assert_true($consentPos !== false, $rel . ': mist consent-default');
+        assert_true($bootPos < $consentPos, $rel . ': boot moet vóór consent-default');
+        assert_true($bootPos < $gtmPos, $rel . ': boot moet vóór GTM');
+        assert_true(str_contains($html, 'window.__jpwc_sclk_mem'));
+        $bootEnd = strpos($html, '</script>', $bootPos);
+        assert_true($bootEnd !== false, $rel . ': boot script einde');
+        $boot = substr($html, $bootPos, $bootEnd - $bootPos);
+        assert_true(!str_contains($boot, 'dataLayer'), $rel . ': boot mag dataLayer niet raken');
+    }
+});
+
+test('cache-bust: script.js overal op v=44 na E4 head-boot', static function (): void {
+    $root = dirname(__DIR__);
+    $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
+    assert_true(str_contains($build, 'SCRIPT_V = "44"'));
+    foreach ([
+        '/index.html',
+        '/schilders/eigen-aanvragen/index.html',
+        '/schilders/voor-niets-rijden/index.html',
+        '/404.html',
+    ] as $rel) {
+        $html = (string) file_get_contents($root . $rel);
+        assert_true(str_contains($html, 'script.js?v=44'), $rel . ' mist v=44');
+        assert_true(!str_contains($html, 'script.js?v=43'), $rel . ' heeft nog v=43');
     }
 });
