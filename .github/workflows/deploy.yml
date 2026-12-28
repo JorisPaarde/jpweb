@@ -189,8 +189,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
         with:
-          # HEAD^:sitemap.xml voor IndexNow-diff na productieverificatie.
-          fetch-depth: 2
+          # Volledige history zodat IndexNow github.event.before (hele push) kan diffen.
+          fetch-depth: 0
 
       - name: Validate SEO metadata
         run: python3 .github/scripts/check-seo.py
@@ -345,8 +345,14 @@ jobs:
           grep -q '"values":\[\]' <<< "$ai_scan_state"
 
       # Alleen productie (deze job), na geslaagde verificatie. Geen ping vanaf test of PR.
-      # Vergelijkt huidige sitemap met HEAD^; geen wijziging = geen ping. Fout = waarschuwing.
-      - name: Ping IndexNow for sitemap changes
+      # Diff t.o.v. github.event.before (hele push); inhoud van sitemap-pagina's + nieuwe/verwijderde URL's.
+      # Geen wijziging = geen ping. Fout = waarschuwing (continue-on-error).
+      - name: Ping IndexNow for changed public pages
         if: success()
         continue-on-error: true
+        env:
+          # Tip vóór deze push: dekt multi-commit pushes beter dan HEAD^.
+          # Beperking: bij concurrency kan een wachtende run worden vervangen; die
+          # tussengelegen push wordt dan niet apart gepingt (zie script-docstring).
+          INDEXNOW_BASE: ${{ github.event.before }}
         run: python3 .github/scripts/indexnow-ping.py

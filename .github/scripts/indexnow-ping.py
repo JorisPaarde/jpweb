@@ -1,17 +1,28 @@
 #!/usr/bin/env python3
-"""Notify IndexNow of sitemap URL changes after a production deploy.
+"""Notify IndexNow after a production deploy when public sitemap pages change.
 
-Compares the current sitemap.xml with a previous version and POSTs only
-new, changed (lastmod), or deleted public URLs. Never fails the deploy:
-network/API errors print a warning and exit 0 unless --strict is set.
+Detects:
+  - new or removed URLs in sitemap.xml
+  - HTML/PHP content changes for URLs that stay in the sitemap
+    (compares page files between a base git commit and the working tree)
+
+Base commit (multi-commit pushes / deploy concurrency):
+  Prefer INDEXNOW_BASE / --base / github.event.before (the tip before this
+  push). That covers every commit in the push, unlike HEAD^.
+  Limitation: with concurrency cancel-in-progress=false, a waiting deploy can
+  be replaced by a newer push. The newer run then diffs against its own
+  event.before, so URL changes that lived only in the skipped intermediate
+  push may not be pinged until a later change. Workflow_dispatch without
+  before falls back to HEAD^.
+
+Never fails the deploy: network/API errors warn and exit 0 unless --strict.
 
 Usage (CI, after production verify):
-  python3 .github/scripts/indexnow-ping.py
+  INDEXNOW_BASE=${{ github.event.before }} python3 .github/scripts/indexnow-ping.py
 
 Local dry-run / mock (no real ping):
-  python3 .github/scripts/indexnow-ping.py --dry-run
-  python3 .github/scripts/indexnow-ping.py --mock-http
-  python3 .github/scripts/indexnow-ping.py --previous /tmp/old-sitemap.xml --dry-run
+  python3 .github/scripts/indexnow-ping.py --base <sha> --dry-run
+  python3 .github/scripts/indexnow-ping.py --base <sha> --mock-http
 """
 
 from __future__ import annotations
@@ -34,6 +45,7 @@ ENDPOINT = "https://api.indexnow.org/indexnow"
 SITEMAP_NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 ROOT = Path(__file__).resolve().parents[2]
 KEY_RE = re.compile(r"^[0-9a-fA-F]{32}$")
+EMPTY_BEFORE = "0" * 40
 
 
 class RobotsMeta(HTMLParser):
@@ -79,27 +91,53 @@ def parse_sitemap(text: str) -> dict[str, str | None]:
     return out
 
 
-def load_previous_sitemap(repo: Path, previous_path: str | None) -> str | None:
-    if previous_path:
-        return Path(previous_path).read_text(encoding="utf-8")
+def git_ok(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", *args],
+        cwd=repo,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
 
-    try:
-        result = subprocess.run(
-            ["git", "show", "HEAD^:sitemap.xml"],
-            cwd=repo,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-    except FileNotFoundError:
-        print("Waarschuwing: git niet beschikbaar; IndexNow overgeslagen.", file=sys.stderr)
-        return None
 
+def git_show(repo: Path, rev: str, path: str) -> str | None:
+    result = git_ok(repo, "show", f"{rev}:{path}")
     if result.returncode != 0:
-        msg = (result.stderr or result.stdout or "").strip() or "onbekende git-fout"
-        print(f"Waarschuwing: vorige sitemap niet gevonden ({msg}); IndexNow overgeslagen.", file=sys.stderr)
         return None
     return result.stdout
+
+
+def resolve_base(repo: Path, explicit: str | None) -> str | None:
+    """Pick the git revision to diff against (before this deploy's commits)."""
+    candidates: list[str] = []
+    if explicit:
+        candidates.append(explicit.strip())
+    env_base = (os.environ.get("INDEXNOW_BASE") or "").strip()
+    if env_base:
+        candidates.append(env_base)
+    # github.event.before is often exported only via INDEXNOW_BASE in the workflow;
+    # keep a direct fallback for local experiments.
+    event_before = (os.environ.get("GITHUB_EVENT_BEFORE") or "").strip()
+    if event_before:
+        candidates.append(event_before)
+
+    for cand in candidates:
+        if not cand or cand == EMPTY_BEFORE or set(cand) == {"0"}:
+            continue
+        probe = git_ok(repo, "rev-parse", "--verify", f"{cand}^{{commit}}")
+        if probe.returncode == 0:
+            return probe.stdout.strip()
+        print(f"Waarschuwing: basis-commit {cand} niet in checkout; volgende fallback.", file=sys.stderr)
+
+    fallback = git_ok(repo, "rev-parse", "--verify", "HEAD^")
+    if fallback.returncode == 0:
+        sha = fallback.stdout.strip()
+        print(f"IndexNow: fallback basis HEAD^ ({sha[:12]}).")
+        return sha
+
+    print("Waarschuwing: geen basis-commit beschikbaar; IndexNow overgeslagen.", file=sys.stderr)
+    return None
 
 
 def local_page_path(repo: Path, url: str) -> Path | None:
@@ -120,6 +158,16 @@ def local_page_path(repo: Path, url: str) -> Path | None:
     return path
 
 
+def page_relpath(repo: Path, url: str) -> str | None:
+    page = local_page_path(repo, url)
+    if page is None:
+        return None
+    try:
+        return page.relative_to(repo).as_posix()
+    except ValueError:
+        return None
+
+
 def is_noindex(repo: Path, url: str) -> bool:
     page = local_page_path(repo, url)
     if page is None or not page.exists():
@@ -134,20 +182,49 @@ def is_noindex(repo: Path, url: str) -> bool:
     return any("noindex" in value.lower() for value in parser.robots)
 
 
-def diff_urls(
+def content_changed(repo: Path, base: str, url: str) -> bool:
+    """True when the public page file differs from the base commit."""
+    rel = page_relpath(repo, url)
+    if rel is None:
+        return False
+    previous = git_show(repo, base, rel)
+    page = local_page_path(repo, url)
+    if page is None or not page.exists():
+        # Still listed in sitemap but file gone — treat as change.
+        return previous is not None
+    current = page.read_text(encoding="utf-8", errors="replace")
+    if previous is None:
+        # File is new on disk while URL was already in the old sitemap.
+        return True
+    return previous != current
+
+
+def collect_changed_urls(
+    repo: Path,
+    base: str,
     previous: dict[str, str | None],
     current: dict[str, str | None],
 ) -> list[str]:
-    changed: list[str] = []
-    for loc, lastmod in current.items():
+    changed: set[str] = set()
+
+    for loc in current:
         if loc not in previous:
-            changed.append(loc)
-        elif previous[loc] != lastmod:
-            changed.append(loc)
+            changed.add(loc)
+            print(f"IndexNow: nieuw in sitemap: {loc}")
+
     for loc in previous:
         if loc not in current:
-            changed.append(loc)
-    return sorted(set(changed))
+            changed.add(loc)
+            print(f"IndexNow: verwijderd uit sitemap: {loc}")
+
+    for loc in current:
+        if loc not in previous:
+            continue
+        if content_changed(repo, base, loc):
+            changed.add(loc)
+            print(f"IndexNow: inhoud gewijzigd: {loc}")
+
+    return sorted(changed)
 
 
 def filter_public(repo: Path, urls: list[str]) -> list[str]:
@@ -215,16 +292,23 @@ def post_indexnow(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Ping IndexNow for sitemap URL changes.")
+    parser = argparse.ArgumentParser(
+        description="Ping IndexNow for changed public sitemap pages."
+    )
     parser.add_argument(
         "--current",
         default=str(ROOT / "sitemap.xml"),
         help="Path to the current sitemap.xml (default: repo root).",
     )
     parser.add_argument(
-        "--previous",
+        "--previous-sitemap",
         default=None,
-        help="Path to previous sitemap.xml (default: git HEAD^:sitemap.xml).",
+        help="Optional path to a previous sitemap.xml (default: git show BASE:sitemap.xml).",
+    )
+    parser.add_argument(
+        "--base",
+        default=None,
+        help="Git commit to diff page content against (default: INDEXNOW_BASE / event.before / HEAD^).",
     )
     parser.add_argument(
         "--dry-run",
@@ -246,7 +330,9 @@ def main(argv: list[str] | None = None) -> int:
     # Safety: never ping from a test/PR context even if someone calls the script.
     ref = os.environ.get("GITHUB_REF", "")
     event = os.environ.get("GITHUB_EVENT_NAME", "")
-    if event == "pull_request" or (ref and ref != "refs/heads/main" and not args.dry_run and not args.mock_http):
+    if event == "pull_request" or (
+        ref and ref != "refs/heads/main" and not args.dry_run and not args.mock_http
+    ):
         print("IndexNow overgeslagen: alleen productie op main (of --dry-run/--mock-http).")
         return 0
 
@@ -257,17 +343,30 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if args.strict else 0
 
     key_location = f"https://{HOST}/{key_path.name}"
+
+    base = resolve_base(ROOT, args.base)
+    if base is None:
+        return 0
+    print(f"IndexNow: basis-commit {base}")
+
     current_text = Path(args.current).read_text(encoding="utf-8")
     current = parse_sitemap(current_text)
 
-    previous_text = load_previous_sitemap(ROOT, args.previous)
-    if previous_text is None:
-        return 0
+    if args.previous_sitemap:
+        previous_text = Path(args.previous_sitemap).read_text(encoding="utf-8")
+    else:
+        previous_text = git_show(ROOT, base, "sitemap.xml")
+        if previous_text is None:
+            print(
+                f"Waarschuwing: sitemap.xml ontbreekt op basis {base[:12]}; IndexNow overgeslagen.",
+                file=sys.stderr,
+            )
+            return 0
     previous = parse_sitemap(previous_text)
 
-    candidates = diff_urls(previous, current)
+    candidates = collect_changed_urls(ROOT, base, previous, current)
     if not candidates:
-        print("IndexNow: geen sitemap-wijzigingen; geen ping.")
+        print("IndexNow: geen sitemap- of pagina-inhoudswijzigingen; geen ping.")
         return 0
 
     url_list = filter_public(ROOT, candidates)
