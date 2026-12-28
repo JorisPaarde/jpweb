@@ -454,14 +454,29 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     );
     assert_true(
         str_contains($schildersCss, 'cookie-banner-text a::after'),
-        'privacylink tikvlak via ::after'
+        'privacylink ::after-regel aanwezig (content:none in expanded)'
     );
     assert_true(
         preg_match(
-            '/cookie-banner\.is-expanded \.cookie-banner-text\s*\{[^}]*padding-top:\s*8px[^}]*padding-bottom:\s*8px/s',
+            '/cookie-banner\.is-expanded \.cookie-banner-text a\s*\{[^}]*min-height:\s*44px/s',
             $schildersCss
         ) === 1,
-        'compacte intro-padding boven/onder (drie opties)'
+        'privacylink tikvlak min-height 44px (geen overflow-clip)'
+    );
+    assert_true(
+        preg_match(
+            '/cookie-banner\.is-expanded \.cookie-banner-text a::after\s*\{[^}]*content:\s*none/s',
+            $schildersCss
+        ) === 1,
+        'geen uitstekende ::after meer op privacylink'
+    );
+    assert_true(
+        str_contains($consent, 'hintReserve'),
+        'banner-snap reserveert hint-hoogte (geen afgekapte optie)'
+    );
+    assert_true(
+        str_contains($schildersCss, 'min(56svh'),
+        'korte schermen 56svh zodat drie opties + 44px-link passen'
     );
     assert_true(
         preg_match(
