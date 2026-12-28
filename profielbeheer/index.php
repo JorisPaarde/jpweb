@@ -293,7 +293,7 @@ $fields = [
       </nav>
     </footer>
     <script src="/script.js?v=53"></script>
-    <script src="/consent.js?v=14" defer></script>
+    <script src="/consent.js?v=15" defer></script>
     <script defer src="/assets/js/jpwc-meet.js" data-pagina="profielbeheer"></script>
   </body>
 </html>

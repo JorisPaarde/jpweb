@@ -881,9 +881,12 @@ test('schilders offline: Rompslomp-waarde excl. btw; Profielbeheer eerste maand 
 test('schilders offline: conversietijd na klik/lead, nooit in de toekomst', static function (): void {
     $tz = new DateTimeZone('Europe/Amsterdam');
     $now = new DateTimeImmutable('now', $tz);
-    $click = $now->modify('-3 hours');
-    $received = $now->modify('-2 hours');
-    $noonSameDay = new DateTimeImmutable($received->format('Y-m-d') . ' 12:00:00', $tz);
+    // Vaste middag-setup op gisteren: noon 12:00 ligt altijd vóór de lead
+    // (15:00), ongeacht hoe vroeg CI vandaag draait.
+    $day = $now->modify('-1 day')->setTime(0, 0, 0);
+    $noonSameDay = $day->setTime(12, 0, 0);
+    $click = $day->setTime(14, 0, 0);
+    $received = $day->setTime(15, 0, 0);
     // Noon ligt vóór de middagklik → moet omhoog naar ná de lead.
     assert_true($noonSameDay < $received, 'testdata: noon vóór lead');
 
@@ -1807,7 +1810,8 @@ test('cache-bust: script.js overal op v=53', static function (): void {
     $root = dirname(__DIR__);
     $build = (string) file_get_contents($root . '/tools/build_schilders_pages.py');
     assert_true(str_contains($build, 'SCRIPT_V = "53"'));
-    assert_true(str_contains($build, 'SCHILDERS_CSS_V = "33"'));
+    assert_true(str_contains($build, 'SCHILDERS_CSS_V = "34"'));
+    assert_true(str_contains($build, 'CONSENT_V = "15"'));
     foreach ([
         '/index.html',
         '/schilders/eigen-aanvragen/index.html',

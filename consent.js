@@ -564,16 +564,38 @@
     if (!body) {
       return;
     }
+    var hint = banner.querySelector(".cookie-banner-more-hint");
+    // Hint tijdelijk weg: anders steelt hij hoogte en knipt de laatste volle optie.
+    if (hint) {
+      hint.hidden = true;
+    }
+    body.classList.remove("has-more-below");
+    banner.classList.remove("has-more-below");
     body.style.maxHeight = "";
+    void body.offsetHeight;
     var available = body.clientHeight;
     if (body.scrollHeight <= available + 1) {
-      body.classList.remove("has-more-below");
-      banner.classList.remove("has-more-below");
       var doneHint = banner.querySelector(".cookie-banner-more-hint");
       if (doneHint) {
         doneHint.hidden = true;
       }
       return;
+    }
+    // Reserveer hint-hoogte zodat de onderrand op een hele optie blijft
+    // nadat «Scroll voor meer keuzes» zichtbaar wordt.
+    var hintReserve = 0;
+    if (hint) {
+      hint.hidden = false;
+      banner.classList.add("has-more-below");
+      hintReserve = Math.ceil(hint.getBoundingClientRect().height);
+      hint.hidden = true;
+      banner.classList.remove("has-more-below");
+      void body.offsetHeight;
+      available = body.clientHeight;
+    }
+    var fitBudget = available - hintReserve;
+    if (fitBudget < 8) {
+      fitBudget = available;
     }
     var options = body.querySelectorAll(".cookie-option");
     if (!options.length) {
@@ -587,14 +609,16 @@
       var rect = options[i].getBoundingClientRect();
       var top = rect.top - bodyTop + body.scrollTop;
       var bottom = top + rect.height;
-      if (bottom <= available + 0.5) {
+      // +1 px tolerantie: subpixels (bijv. 183.875 vs fitBudget 183) mogen
+      // een hele optie niet laten afkappen.
+      if (bottom <= fitBudget + 1) {
         lastFullBottom = bottom;
-      } else if (top < available - 1) {
+      } else if (top < fitBudget - 1) {
         // Knip schoon tussen opties (geen midden-door-tekst). Hint + scrollbar
         // maken duidelijk dat er meer is — geen onzichtbare fade in lege ruimte.
         var snapTo = lastFullBottom > 0 ? lastFullBottom : top;
         if (snapTo > 8) {
-          body.style.maxHeight = Math.ceil(Math.min(available, snapTo)) + "px";
+          body.style.maxHeight = Math.ceil(Math.min(fitBudget + 1, snapTo)) + "px";
         }
         updateSchildersBannerScrollHint();
         return;

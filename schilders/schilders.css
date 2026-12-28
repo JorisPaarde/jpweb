@@ -32,8 +32,9 @@ body.landing-schilders {
     /*
      * Compact genoeg voor Meten + Advertenties + Noodzakelijk op 390×667,
      * met ruimte boven de banner voor formulierveld + label (FV-11).
+     * 56svh vangt het 44px-privacylink-tikvlak op zonder opties te verliezen.
      */
-    --schilders-banner-expanded-max: min(54svh, calc(100svh - 24px));
+    --schilders-banner-expanded-max: min(56svh, calc(100svh - 24px));
     --schilders-banner-expanded-pad: 36px;
   }
 }
@@ -99,7 +100,8 @@ body.landing-schilders .cookie-banner.is-expanded .cookie-banner-more-hint {
   display: none;
   flex: 0 0 auto;
   margin: 0;
-  padding: 6px 4px 2px;
+  /* Compact: houdt op korte schermen (390×600) een hele optie + hint in beeld. */
+  padding: 4px 4px 2px;
   font-size: 0.78rem;
   line-height: 1.3;
   font-weight: 600;
@@ -156,38 +158,33 @@ body.landing-schilders .cookie-banner.is-expanded .cookie-banner-actions {
 
 /*
  * UX-7 restpunt: korte intro als normale lopende zin (geen display:flex).
- * Compacte padding zodat drie opties vaker passen; tikvlak 44 px via ::after
- * binnen de alinea-padding (geen negatieve margin → geen dode zone).
- * Meten blijft vrij van het tikvlak.
+ * Tikvlak 44 px op de link zelf (inline-flex), zodat overflow-y: auto op
+ * .cookie-banner-body niets afkapt — geen uitstekende ::after buiten de flow.
+ * Geen negatieve margin (geen dode zone); Meten blijft vrij van het tikvlak.
  */
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-text {
-  margin: 0 0 6px;
-  /* Compact: alle drie opties passen vaker; tikvlak blijft in padding. */
-  padding-top: 8px;
-  padding-bottom: 8px;
+  margin: 0 0 4px;
+  padding-top: 0;
+  padding-bottom: 0;
   line-height: 1.3;
 }
 
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-text a {
   position: relative;
   z-index: 1;
-  display: inline-block;
-  min-height: 0;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
   margin: 0;
   line-height: 1.3;
   box-sizing: border-box;
-  vertical-align: baseline;
+  vertical-align: middle;
 }
 
+/* Geen uitstekende ::after meer — het linkvlak ís 44 px. */
 body.landing-schilders .cookie-banner.is-expanded .cookie-banner-text a::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  /* Onderkant in de padding-bottom; 44 px omhoog blijft in de alinea. */
-  bottom: -8px;
-  height: 44px;
+  content: none;
 }
 
 body.landing-schilders .cookie-banner.is-expanded .cookie-option {
