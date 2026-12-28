@@ -27,6 +27,7 @@ SAME_AS = [
     "https://www.linkedin.com/company/jpwebcreation",
     "https://trustoo.nl/noord-holland/haarlem/webdesign/jpwebcreation/",
 ]
+HAS_MAP = "https://www.google.com/maps?cid=10877726827564355710"
 BEDRIJF_ID = SITE + "#bedrijf"
 PERSON_ID = SITE + "#joris"
 
@@ -111,6 +112,7 @@ def bedrijf_graph(rel=""):
                 },
                 "areaServed": area_served,
                 "founder": {"@id": PERSON_ID},
+                "hasMap": HAS_MAP,
                 "sameAs": SAME_AS,
             },
             {
