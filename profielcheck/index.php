@@ -7,7 +7,10 @@ require_once dirname(__DIR__) . '/lib/profielcheck.php';
 ai_scan_security_headers();
 header('Content-Type: text/html; charset=UTF-8');
 header('X-Robots-Tag: noindex, nofollow');
-$values = ['company' => '', 'place' => '', 'website' => '', 'email' => ''];
+$values = array_merge(
+    ['company' => '', 'place' => '', 'website' => '', 'email' => ''],
+    profielcheck_utm_from([])
+);
 $errors = [];
 $method = ai_scan_request_method();
 if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
@@ -26,6 +29,9 @@ if ($method === 'POST') {
     if (($result['status'] ?? 0) === 429) {
         header('Retry-After: 30');
     }
+} else {
+    // Seed hidden UTM fields from the landing URL only (no cookies / storage).
+    $values = array_merge($values, profielcheck_utm_from($_GET));
 }
 $received = $method !== 'POST' && ($_GET['status'] ?? '') === 'ontvangen';
 $h = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -67,6 +73,26 @@ $firstError = isset($errors['form']) ? 'form' : array_key_first(array_intersect_
   <link rel="icon" href="/favicon.svg?v=20260714" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css?v=103">
   <link rel="stylesheet" href="/profielcheck/profielcheck.css?v=2">
+  <script>
+    /* UTM uit de URL in verborgen velden; geen cookies/localStorage/sessionStorage. */
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+        document.addEventListener('DOMContentLoaded', function () {
+          for (var i = 0; i < keys.length; i++) {
+            var key = keys[i];
+            var el = document.querySelector('form input[name="' + key + '"]');
+            if (!el) continue;
+            var raw = params.get(key);
+            if (typeof raw === 'string' && raw.trim() !== '') {
+              el.value = raw.trim().slice(0, 120);
+            }
+          }
+        });
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body class="profielcheck-page">
   <!-- Google Tag Manager (noscript) -->
@@ -102,6 +128,9 @@ $firstError = isset($errors['form']) ? 'form' : array_key_first(array_intersect_
           <span class="check-field-error" id="check-<?= $key ?>-error"><?= $h($errors[$key]) ?></span>
           <?php endif; ?>
         </div>
+        <?php endforeach; ?>
+        <?php foreach (PROFIELCHECK_UTM_KEYS as $utmKey): ?>
+        <input type="hidden" name="<?= $h($utmKey) ?>" value="<?= $h((string) ($values[$utmKey] ?? '')) ?>" maxlength="120" autocomplete="off">
         <?php endforeach; ?>
         <div class="check-trap" aria-hidden="true">
           <label for="check-confirm">Laat dit veld leeg</label>

@@ -5,6 +5,52 @@ declare(strict_types=1);
 require_once __DIR__ . '/http.php';
 require_once __DIR__ . '/normalize.php';
 
+/** UTM keys captured on /profielcheck/ (no utm_term). */
+const PROFIELCHECK_UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+const PROFIELCHECK_UTM_MAX = 120;
+
+/**
+ * Validate a single UTM value: length-capped, no CR/LF (mail-header safe), no PII-like patterns.
+ * Invalid values become empty (never a form error).
+ */
+function profielcheck_sanitize_utm(string $value): string
+{
+    $value = trim(str_replace(["\r", "\n", "\0"], '', $value));
+    if ($value === '') {
+        return '';
+    }
+    $length = function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
+    if ($length > PROFIELCHECK_UTM_MAX) {
+        return '';
+    }
+    if (str_contains($value, '@') || str_contains($value, ' ')) {
+        return '';
+    }
+    if (preg_match('/\d{8,}/', $value) === 1) {
+        return '';
+    }
+    if (preg_match('/^[\p{L}\p{N}._%+\-|]+$/u', $value) !== 1) {
+        return '';
+    }
+
+    return $value;
+}
+
+/**
+ * @param array<string, mixed> $source
+ * @return array{utm_source: string, utm_medium: string, utm_campaign: string, utm_content: string}
+ */
+function profielcheck_utm_from(array $source): array
+{
+    $out = ['utm_source' => '', 'utm_medium' => '', 'utm_campaign' => '', 'utm_content' => ''];
+    foreach (PROFIELCHECK_UTM_KEYS as $key) {
+        $raw = is_string($source[$key] ?? null) ? $source[$key] : '';
+        $out[$key] = profielcheck_sanitize_utm($raw);
+    }
+
+    return $out;
+}
+
 /** Validate an optional public domain URL without fetching or rewriting it. */
 function profielcheck_valid_website(string $value): bool
 {
@@ -62,14 +108,32 @@ function profielcheck_mail(array $values): bool
     $to = 'info@jpwebcreation.nl';
     $subject = 'Aanvraag gratis vindbaarheidsrapport (jpwebcreation.nl)';
     $replyTo = $values['email'];
-    $body = implode("\n", [
+    $lines = [
         'Nieuwe aanvraag via /profielcheck/.', '',
         'Bedrijfsnaam: ' . $values['company'],
         'Plaats: ' . $values['place'],
         'Website: ' . (($values['website'] ?? '') !== '' ? $values['website'] : '(niet ingevuld)'),
         'E-mail: ' . $replyTo, '',
-        'Het rapport wordt later door Joris gemaakt en verstuurd.',
-    ]);
+    ];
+    $utmLines = [];
+    foreach (PROFIELCHECK_UTM_KEYS as $key) {
+        $utmValue = (string) ($values[$key] ?? '');
+        if ($utmValue !== '') {
+            $utmLines[] = $key . ': ' . $utmValue;
+        }
+    }
+    if ($utmLines !== []) {
+        $lines[] = 'Bron (UTM):';
+        foreach ($utmLines as $utmLine) {
+            $lines[] = $utmLine;
+        }
+        $lines[] = '';
+    } else {
+        $lines[] = 'Bron (UTM): (niet meegegeven)';
+        $lines[] = '';
+    }
+    $lines[] = 'Het rapport wordt later door Joris gemaakt en verstuurd.';
+    $body = implode("\n", $lines);
     $headers = [
         'MIME-Version: 1.0',
         'From: JP Web Creation website <info@jpwebcreation.nl>',
@@ -95,7 +159,10 @@ function profielcheck_submit(array $post, string $ip): array
     if (isset($post['hp_bevestig']) && (!is_string($post['hp_bevestig']) || trim($post['hp_bevestig']) !== '')) {
         return ['received' => true, 'values' => [], 'errors' => []];
     }
-    $values = ['company' => '', 'place' => '', 'website' => '', 'email' => ''];
+    $values = array_merge(
+        ['company' => '', 'place' => '', 'website' => '', 'email' => ''],
+        profielcheck_utm_from($post)
+    );
     $errors = [];
     foreach (['company' => 160, 'place' => 160, 'email' => 254] as $key => $max) {
         $raw = is_string($post[$key] ?? null) ? trim($post[$key]) : '';

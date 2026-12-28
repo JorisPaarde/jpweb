@@ -46,6 +46,10 @@ test('profielcheck GET: four fields, optional website, one button and quiet copy
         foreach (['company', 'place', 'website', 'email'] as $name) {
             assert_same(1, $xp->query('//input[@name="' . $name . '"]')->length);
         }
+        foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'] as $utm) {
+            assert_same(1, $xp->query('//input[@type="hidden" and @name="' . $utm . '" and @maxlength="120"]')->length);
+            assert_same(0, $xp->query('//input[@name="utm_term"]')->length);
+        }
         assert_same(1, $xp->query('//input[@name="website" and @type="text" and @inputmode="url" and @autocomplete="url" and @placeholder="https://..." and @maxlength="2048" and not(@required)]')->length);
         assert_same('Website (optioneel)', $xp->query('//label[@for="check-website"]')->item(0)->textContent);
         assert_same(['company', 'place', 'website', 'email'], array_map(
@@ -54,6 +58,7 @@ test('profielcheck GET: four fields, optional website, one button and quiet copy
         ));
         assert_same(1, $xp->query('//button')->length);
         assert_same(0, $xp->query('//script[not(ancestor::head) and not(@src="/assets/js/jpwc-meet.js")]|//nav')->length);
+        assert_true(str_contains($r['body'], 'geen cookies/localStorage/sessionStorage'));
         assert_same(1, $xp->query('//img[@src="/assets/logo/logo-mark.svg"]')->length);
         $visible = $xp->query('//body')->item(0)->textContent;
         foreach (['Haveka', 'Supper', 'Mike', 'pijlers', 'API', 'noindex', 'keywords', 'JavaScript', 'SEO'] as $word) {
@@ -61,6 +66,27 @@ test('profielcheck GET: four fields, optional website, one button and quiet copy
         }
         assert_true(str_contains($r['body'], 'name="robots" content="noindex, nofollow"'));
         assert_same([], $r['mails']);
+    });
+});
+
+test('profielcheck GET with UTM query: hidden fields seeded from URL', static function (): void {
+    profielcheck_fixture(static function ($ip, $log): void {
+        $r = profielcheck_request('GET', [], [
+            'utm_source' => 'facebook',
+            'utm_medium' => 'social',
+            'utm_campaign' => 'dec-check',
+            'utm_content' => 'ad-a',
+            'utm_term' => 'should-ignore',
+        ], $ip, $log);
+        assert_same(200, $r['status']);
+        $dom = new DOMDocument();
+        @$dom->loadHTML($r['body']);
+        $xp = new DOMXPath($dom);
+        assert_same('facebook', $xp->query('//input[@name="utm_source"]')->item(0)->getAttribute('value'));
+        assert_same('social', $xp->query('//input[@name="utm_medium"]')->item(0)->getAttribute('value'));
+        assert_same('dec-check', $xp->query('//input[@name="utm_campaign"]')->item(0)->getAttribute('value'));
+        assert_same('ad-a', $xp->query('//input[@name="utm_content"]')->item(0)->getAttribute('value'));
+        assert_same(0, $xp->query('//input[@name="utm_term"]')->length);
     });
 });
 
@@ -76,10 +102,84 @@ test('profielcheck valid POST: PHP mail payload and PRG confirmation', static fu
         assert_true(in_array('Reply-To: ' . $post['email'], $mail['headers'], true));
         foreach ($post as $value) assert_true(str_contains($mail['body'], $value));
         assert_true(str_contains($mail['body'], 'Website: (niet ingevuld)'));
+        assert_true(str_contains($mail['body'], 'Bron (UTM): (niet meegegeven)'));
         $confirmed = profielcheck_request('GET', [], ['status' => 'ontvangen'], $ip, $log);
         assert_true(str_contains($confirmed['body'], 'Bedankt voor je aanvraag.'));
         assert_true(!str_contains($confirmed['body'], '<form'));
         assert_same(1, count($confirmed['mails']), 'GET never sends mail');
+    });
+});
+
+test('profielcheck POST with UTM: values appear in mail body, not headers', static function (): void {
+    profielcheck_fixture(static function ($ip, $log, $post): void {
+        $post += [
+            'utm_source' => 'linkedin',
+            'utm_medium' => 'cpc',
+            'utm_campaign' => 'profiel-q1',
+            'utm_content' => 'banner-1',
+            'utm_term' => 'ignored-term',
+        ];
+        $r = profielcheck_request('POST', $post, [], $ip, $log);
+        assert_same(303, $r['status']);
+        assert_same(1, count($r['mails']));
+        $mail = $r['mails'][0];
+        assert_true(str_contains($mail['body'], "Bron (UTM):\nutm_source: linkedin\nutm_medium: cpc\nutm_campaign: profiel-q1\nutm_content: banner-1"));
+        assert_true(!str_contains($mail['body'], 'utm_term'));
+        assert_true(!str_contains($mail['body'], 'ignored-term'));
+        foreach ($mail['headers'] as $header) {
+            assert_true(!str_contains(strtolower($header), 'utm_'), 'UTM never in mail headers');
+        }
+        assert_true(!str_contains($mail['subject'], "\n") && !str_contains($mail['subject'], "\r"));
+    });
+});
+
+test('profielcheck UTM: invalid values dropped; header-injection chars stripped', static function (): void {
+    profielcheck_fixture(static function ($ip, $log, $post): void {
+        $post += [
+            'utm_source' => "google\r\nBcc: evil@example.nl",
+            'utm_medium' => 'cpc with spaces',
+            'utm_campaign' => 'ok-campaign',
+            'utm_content' => 'user@example.nl',
+        ];
+        $r = profielcheck_request('POST', $post, [], $ip, $log);
+        assert_same(303, $r['status']);
+        $mail = $r['mails'][0];
+        assert_true(str_contains($mail['body'], 'utm_campaign: ok-campaign'));
+        assert_true(!str_contains($mail['body'], 'utm_source:'));
+        assert_true(!str_contains($mail['body'], 'utm_medium:'));
+        assert_true(!str_contains($mail['body'], 'utm_content:'));
+        assert_true(!str_contains($mail['body'], 'Bcc:'));
+        assert_true(!str_contains($mail['body'], 'evil@example.nl'));
+        foreach ($mail['headers'] as $header) {
+            assert_true(!str_contains($header, 'Bcc:'));
+            assert_true(!str_contains($header, 'evil@'));
+        }
+    });
+});
+
+test('profielcheck UTM retained on validation error without browser storage', static function (): void {
+    profielcheck_fixture(static function ($ip, $log, $post): void {
+        $r = profielcheck_request('POST', array_replace($post, [
+            'email' => 'fout',
+            'utm_source' => 'facebook',
+            'utm_medium' => 'social',
+            'utm_campaign' => 'retarget',
+            'utm_content' => 'slot-2',
+        ]), [], $ip, $log);
+        assert_same(422, $r['status']);
+        assert_same([], $r['mails']);
+        $dom = new DOMDocument();
+        @$dom->loadHTML($r['body']);
+        $xp = new DOMXPath($dom);
+        assert_same('facebook', $xp->query('//input[@name="utm_source"]')->item(0)->getAttribute('value'));
+        assert_same('social', $xp->query('//input[@name="utm_medium"]')->item(0)->getAttribute('value'));
+        assert_same('retarget', $xp->query('//input[@name="utm_campaign"]')->item(0)->getAttribute('value'));
+        assert_same('slot-2', $xp->query('//input[@name="utm_content"]')->item(0)->getAttribute('value'));
+        $src = file_get_contents(dirname(__DIR__) . '/profielcheck/index.php')
+            . file_get_contents(dirname(__DIR__) . '/lib/profielcheck.php');
+        assert_true(!str_contains($src, 'localStorage.setItem'));
+        assert_true(!str_contains($src, 'sessionStorage.setItem'));
+        assert_true(!str_contains($src, 'document.cookie'));
     });
 });
 
