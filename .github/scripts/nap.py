@@ -41,6 +41,10 @@ AREA_SERVED_OVERRIDE = {
         "@type": "Country",
         "name": "Nederland",
     },
+    "google-bedrijfsprofiel-schilders/index.html": {
+        "@type": "Country",
+        "name": "Nederland",
+    },
 }
 
 # Extra footerlinks per pagina (naast Contact, Privacyverklaring, Algemene voorwaarden).
