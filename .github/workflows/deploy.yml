@@ -188,6 +188,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
+        with:
+          # HEAD^:sitemap.xml voor IndexNow-diff na productieverificatie.
+          fetch-depth: 2
 
       - name: Validate SEO metadata
         run: python3 .github/scripts/check-seo.py
@@ -340,3 +343,10 @@ jobs:
           ai_scan_state="$(curl --fail --silent --show-error \
             "$BASE_URL/ai-scan.php?action=state")"
           grep -q '"values":\[\]' <<< "$ai_scan_state"
+
+      # Alleen productie (deze job), na geslaagde verificatie. Geen ping vanaf test of PR.
+      # Vergelijkt huidige sitemap met HEAD^; geen wijziging = geen ping. Fout = waarschuwing.
+      - name: Ping IndexNow for sitemap changes
+        if: success()
+        continue-on-error: true
+        run: python3 .github/scripts/indexnow-ping.py
