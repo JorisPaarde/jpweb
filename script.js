@@ -1640,6 +1640,154 @@ const wireSchildersFormBannerClearance = () => {
 };
 
 wireSchildersFormBannerClearance();
+
+/**
+ * FV193-O1: op schilderspagina's kan Chromium een touch op een deels zichtbaar
+ * formulierveld (vlak boven de cookiebanner) toewijzen aan .cookie-banner, terwijl
+ * elementFromPoint op het tikpunt wél het veld ziet; de click landt dan op de
+ * bannerrand en focus blijft op BODY. Bewaar touch-coördinaten en focust het
+ * veld alleen bij zo'n misdirigerede click. Geen pointer-events:none (padding
+ * moet de banner blijven vangen). Geen focus bij swipe/scroll, multitouch,
+ * pointercancel of toetsenbord; coördinaten wissen na gebruik.
+ */
+const wireSchildersBannerFieldTapRescue = () => {
+  if (!document.body.classList.contains("landing-schilders")) {
+    return;
+  }
+
+  /** @type {{ x: number, y: number, id: number } | null} */
+  let savedTap = null;
+  let clearTimer = 0;
+
+  const clearSavedTap = () => {
+    savedTap = null;
+    if (clearTimer) {
+      window.clearTimeout(clearTimer);
+      clearTimer = 0;
+    }
+  };
+
+  const formControlFromPoint = (x, y) => {
+    const hit = document.elementFromPoint(x, y);
+    if (!(hit instanceof Element) || hit.closest(".cookie-banner")) {
+      return null;
+    }
+    let el = hit;
+    if (
+      !(el instanceof HTMLInputElement)
+      && !(el instanceof HTMLSelectElement)
+      && !(el instanceof HTMLTextAreaElement)
+    ) {
+      el = hit.closest("input, select, textarea");
+    }
+    if (
+      !(el instanceof HTMLInputElement)
+      && !(el instanceof HTMLSelectElement)
+      && !(el instanceof HTMLTextAreaElement)
+    ) {
+      return null;
+    }
+    if (el.closest(".cookie-banner") || el.closest(".form-honeypot")) {
+      return null;
+    }
+    if (el.disabled) {
+      return null;
+    }
+    if (el instanceof HTMLInputElement && el.type === "hidden") {
+      return null;
+    }
+    return el;
+  };
+
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.pointerType !== "touch" || event.isPrimary === false) {
+        clearSavedTap();
+        return;
+      }
+      savedTap = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    },
+    true
+  );
+
+  document.addEventListener(
+    "pointermove",
+    (event) => {
+      if (!savedTap || event.pointerId !== savedTap.id) {
+        return;
+      }
+      const dx = event.clientX - savedTap.x;
+      const dy = event.clientY - savedTap.y;
+      // ~10px: onderscheid tik van scroll/swipe.
+      if (dx * dx + dy * dy > 100) {
+        clearSavedTap();
+      }
+    },
+    true
+  );
+
+  document.addEventListener(
+    "pointercancel",
+    (event) => {
+      if (savedTap && event.pointerId === savedTap.id) {
+        clearSavedTap();
+      }
+    },
+    true
+  );
+
+  document.addEventListener(
+    "pointerup",
+    (event) => {
+      if (!savedTap || event.pointerId !== savedTap.id) {
+        return;
+      }
+      // Click volgt synchroon ná pointerup; wis restant kort daarna.
+      if (clearTimer) {
+        window.clearTimeout(clearTimer);
+      }
+      clearTimer = window.setTimeout(() => {
+        clearSavedTap();
+      }, 50);
+    },
+    true
+  );
+
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (!savedTap) {
+        return;
+      }
+      const coords = savedTap;
+      clearSavedTap();
+
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest(".cookie-banner")) {
+        return;
+      }
+
+      // Echte banner-tik (incl. padding/knoppen): niet herstellen.
+      const hitAtTap = document.elementFromPoint(coords.x, coords.y);
+      if (hitAtTap instanceof Element && hitAtTap.closest(".cookie-banner")) {
+        return;
+      }
+
+      const field = formControlFromPoint(coords.x, coords.y);
+      if (!(field instanceof HTMLElement)) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      field.focus({ preventScroll: true });
+    },
+    true
+  );
+};
+
+wireSchildersBannerFieldTapRescue();
 renewSchildersLeadRefAfterSuccess();
 
 const syncSchildersToggleBlocks = (form) => {
