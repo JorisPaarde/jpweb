@@ -42,7 +42,7 @@ $fields = [
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Google-bedrijfsprofiel laten bijhouden | Profielbeheer | JP Web Creation</title>
+    <title>Google-bedrijfsprofiel laten bijhouden | JP Web Creation</title>
     <meta name="description" content="Ik houd je Google-bedrijfsprofiel actief: 4 lokale berichten per maand, foto's en diensten op orde en elke maand een overzicht. €79 per maand excl. btw.">
     <meta name="robots" content="max-image-preview:large">
     <link rel="canonical" href="https://jpwebcreation.nl/profielbeheer/">
