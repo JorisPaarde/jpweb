@@ -128,3 +128,6 @@ jobs:
 
       - name: Run schilders E4 attach-after-redirect browser tests
         run: node tests/browser/schilders-e4-attach-after-redirect.mjs
+
+      - name: Run schilders FV193-O1 banner tap focus browser tests
+        run: node tests/browser/schilders-fv193-banner-tap.mjs

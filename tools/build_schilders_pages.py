@@ -14,7 +14,7 @@ OUT = ROOT / "schilders"
 
 STYLES_V = "103"
 SCHILDERS_CSS_V = "34"
-SCRIPT_V = "53"
+SCRIPT_V = "54"
 CONSENT_V = "15"
 
 # Synchroon vóór GTM: #jpwc_sclk=… → paginageheugen, strip uit URL.

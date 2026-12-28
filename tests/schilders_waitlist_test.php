@@ -357,6 +357,51 @@ test('script.js: schilders calculator en bevestigingsteksten', static function (
     assert_true(str_contains($consent, 'landing-schilders'), 'cookiebanner-aanpassingen alleen op schilders');
     assert_true(str_contains($consent, 'snapSchildersBannerBody'), 'UX-7 snap knoppenrij tussen opties');
     assert_true(str_contains($js, 'wireSchildersFormBannerClearance'), 'FV-11 formulier-banner clearance');
+    assert_true(str_contains($js, 'wireSchildersBannerFieldTapRescue'), 'FV193-O1 touch-tap rescue bij cookiebanner');
+    assert_true(
+        preg_match(
+            '/const wireSchildersBannerFieldTapRescue = \(\) => \{([\s\S]*?)^};$/m',
+            $js,
+            $tapRescueMatch
+        ) === 1,
+        'FV193-O1 rescue-functie gevonden'
+    );
+    assert_true(
+        isset($tapRescueMatch[1]) && str_contains($tapRescueMatch[1], 'landing-schilders'),
+        'FV193-O1 alleen op schilderspagina\'s'
+    );
+    assert_true(
+        isset($tapRescueMatch[1]) && str_contains($tapRescueMatch[1], 'pointerType !== "touch"'),
+        'FV193-O1 alleen touch (geen muis/toetsenbord)'
+    );
+    assert_true(
+        isset($tapRescueMatch[1]) && str_contains($tapRescueMatch[1], 'isPrimary === false'),
+        'FV193-O1 geen multitouch-focus'
+    );
+    assert_true(
+        isset($tapRescueMatch[1]) && str_contains($tapRescueMatch[1], 'pointercancel'),
+        'FV193-O1 wis bij pointercancel'
+    );
+    assert_true(
+        isset($tapRescueMatch[1]) && str_contains($tapRescueMatch[1], 'elementFromPoint'),
+        'FV193-O1 herstel via elementFromPoint op bewaarde coördinaten'
+    );
+    assert_true(
+        isset($tapRescueMatch[1]) && str_contains($tapRescueMatch[1], 'cookie-banner'),
+        'FV193-O1 alleen bij misdirigerede banner-click'
+    );
+    assert_true(
+        isset($tapRescueMatch[1]) && str_contains($tapRescueMatch[1], 'clearSavedTap'),
+        'FV193-O1 wist bewaarde coördinaten na gebruik'
+    );
+    assert_true(
+        isset($tapRescueMatch[1]) && !str_contains($tapRescueMatch[1], 'pointer-events'),
+        'FV193-O1 geen pointer-events:none op banner'
+    );
+    assert_true(
+        isset($tapRescueMatch[1]) && str_contains($tapRescueMatch[1], 'preventScroll: true'),
+        'FV193-O1 focus zonder native scroll-strijd'
+    );
     assert_true(str_contains($js, 'clearSchildersUtmStorage'), 'URG6-2 UTM wissen bij intrekken');
     assert_true(str_contains($consent, 'clearSchildersUtmStorage'), 'URG6-2 UTM wissen in consent.js');
     // URG6-2: wissen alleen zonder meten én zonder ads; alleen-meten of alleen-ads behoudt UTM.
